@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>رادار المصادر المفتوحة — أحدث الإصدارات</title>
+    <link>https://ahmedx512.github.io/android-radar/</link>
+    <description>أحدث إصدارات تطبيقات أندرويد APK ومحركات القرآن والهندسة العكسية مفتوحة المصدر من GitHub.</description>
+    <language>ar</language>
+    <lastBuildDate>Sun, 20 Dec 2026 22:56:08 +0000</lastBuildDate>
+    <atom:link href="https://ahmedx512.github.io/android-radar/feed.xml" rel="self" type="application/rss+xml"></atom:link>
+    <item>
+      <title>lexi-game-translator v1.6.0 [APK]</title>
+      <link>https://github.com/lexi-apps/lexi-game-translator/releases/download/v1.6.0/Lexi-Game-Translator-1.6.0-arm64.apk</link>
+      <guid isPermaLink="false">lexi-apps/lexi-game-translator@v1.6.0</guid>
+      <pubDate>Sun, 20 Dec 2026 22:51:40 +0000</pubDate>
+      <description>APK جاهز • 50.7 MB • arm64-v8a&#xA;&#xA;★ 6 • Radar Score: 71/100 (قوي)&#xA;&#xA;Game translator for Windows, Linux / Steam Deck (Beta) &amp; Android ARM64 APK — 18 PC engines, 5-engine Android APK patcher, Universal Live Screen OCR, Save Editor, auto font patch &amp; 13 UI languages.&#xA;&#xA;الجديد:&#xA;Lexi Game Translator™ v1.6.0&#xA;What&#39;s New&#xA;• Desktop UI v2 (Svelte 5): A brand-new modular desktop interface now ships across Windows and Linux/Steam Deck (--web), featuring 8 fluid color worlds, lazy module loading, desktop-native 13-language interactive Lexi™ mascot voices, and zero idle GPU draw when the window is in the background.&#xA;• Compact Editor &amp; QA...</description>
+      <category>هندسة عكسية APK</category>
+    </item>
+    <item>
+      <title>cotapdf v0.1.9 [APK]</title>
+      <link>https://github.com/robexe7/cotapdf/releases/download/v0.1.9/CotaPDF-0.1.9.apk</link>
+      <guid isPermaLink="false">robexe7/cotapdf@v0.1.9</guid>
+      <pubDate>Sun, 20 Dec 2026 22:36:40 +0000</pubDate>
+      <description>APK جاهز • 4.7 MB&#xA;&#xA;★ 83 • Radar Score: 84/100 (ممتاز)&#xA;&#xA;Fast, lightweight all-in-one PDF reader, editor, stylus note-taking app &amp; CAD measurement tool built from scratch in Rust (Windows, macOS &amp; Android)&#xA;&#xA;الجديد:&#xA;What&#39;s New in v0.1.9&#xA;Major Engine Speedup (0 new dependencies)&#xA;• Up to 9.5x faster rendering on complex/heavy PDFs (parallel speculative DEFLATE decompression, compiled SIMD Type 4 PostScript shading functions, lazy packed XRef streams for huge documents, parallel page-tree indexing, and faster raster/shading/transparency pipelines) while staying at 33/33...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>Quran.com.pascal v1.0.0</title>
+      <link>https://github.com/Al-Muhandis/Quran.com.pascal/releases/tag/v1.0.0</link>
+      <guid isPermaLink="false">al-muhandis/quran.com.pascal@v1.0.0</guid>
+      <pubDate>Sun, 20 Dec 2026 20:59:45 +0000</pubDate>
+      <description>★ 3 • Radar Score: 68/100 (قوي)&#xA;&#xA;Quran.com API framework for FreePascal&#xA;&#xA;الجديد:&#xA;First stable release.&#xA;Highlights&#xA;• Typed client TQuranClient for the Quran.com API v4: chapters, verses in every script variant (Uthmani, Imlaei, Uthmani-tajweed), translations, tafsirs, recitation audio with timing segments, search, juzs, mushafs&#xA;• Automatic pagination for verse and recitation listings&#xA;• UTF-8-safe string handling: Arabic and Cyrillic su...</description>
+      <category>محركات القرآن والذكاء الاصطناعي</category>
+    </item>
+    <item>
+      <title>Mihrab v2.47.0 [APK]</title>
+      <link>https://github.com/MihrabHQ/Mihrab/releases/download/v2.47.0/Mihrab-v2.47.0.apk</link>
+      <guid isPermaLink="false">mihrabhq/mihrab@v2.47.0</guid>
+      <pubDate>Sun, 20 Dec 2026 20:22:04 +0000</pubDate>
+      <description>APK جاهز • 118.7 MB&#xA;&#xA;★ 131 • Radar Score: 86/100 (ممتاز)&#xA;&#xA;Open-source, offline-first Muslim companion: prayer times matching published timetables, adhan, Madinah Quran (mushaf, tajweed, recitation, hifz), sound hadith, qibla, duas &amp; journal. No ads, no tracking — Android (F-Droid/Play), iOS, macOS, Windows, Linux &amp; Web.&#xA;&#xA;الجديد:&#xA;What&#39;s Changed&#xA;• Quran search: a verse typed in ordinary spelling finds its ayah by @RdyhALzbydy&#xA;New Contributors&#xA;• @RdyhALzbydy made their first contribution</description>
+      <category>برامج دينية شاملة</category>
+    </item>
+    <item>
+      <title>tasks 15.15 [APK]</title>
+      <link>https://github.com/tasks/tasks/releases/download/15.15/tasks-fdroid-15.15.apk</link>
+      <guid isPermaLink="false">tasks/tasks@15.15</guid>
+      <pubDate>Sun, 20 Dec 2026 19:05:02 +0000</pubDate>
+      <description>APK جاهز • 24.9 MB&#xA;&#xA;★ 5894 • Radar Score: 99/100 (ممتاز)&#xA;&#xA;Bringing Astrid Tasks back from the dead&#xA;&#xA;الجديد:&#xA;What&#39;s Changed&#xA;• Translations update from Hosted Weblate by @weblate&#xA;• Translations update from Hosted Weblate by @weblate&#xA;• Translations update from Hosted Weblate by @weblate&#xA;• Translations update from Hosted Weblate by @weblate</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>KArchiver v2026.12.3-beta [APK]</title>
+      <link>https://github.com/sysrv64/KArchiver/releases/download/v2026.12.3-beta/KArchiver-2026.12.3-beta-release.apk</link>
+      <guid isPermaLink="false">sysrv64/karchiver@v2026.12.3-beta</guid>
+      <pubDate>Sun, 20 Dec 2026 18:37:32 +0000</pubDate>
+      <description>APK جاهز • 21.4 MB&#xA;&#xA;★ 43 • Radar Score: 76/100 (قوي)&#xA;&#xA;KArchiver - Android file manager and archiver built with Kotlin / Rust and Material 3 Expressive&#xA;&#xA;الجديد:&#xA;What&#39;s New in v2026.12.3-beta&#xA;Important Beta Notice: KArchiver is still under active development. Always keep a backup of sensitive or irreplaceable data before performing archive or file operations. The developer is not responsible for any data loss.&#xA;Changes Since v2026.12.2-beta&#xA;• Low-space extraction (Beta, off by default): Replaced the legacy standalo...</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>KillerNotes v2.0.0 [APK]</title>
+      <link>https://github.com/SteveTheKiller/KillerNotes/releases/download/v2.0.0/KillerNotes.apk</link>
+      <guid isPermaLink="false">stevethekiller/killernotes@v2.0.0</guid>
+      <pubDate>Sun, 20 Dec 2026 17:50:47 +0000</pubDate>
+      <description>APK جاهز • 40.6 MB&#xA;&#xA;★ 45 • Radar Score: 82/100 (ممتاز)&#xA;&#xA;Searchable rich-text and Markdown notes for techs on Windows, Linux and Android. One encrypted notepad instead of 80 Notepad tabs: SQLite FTS5 search, SQLCipher protection, wikilinks and a link graph, images and tables, tear-off .knote sharing.&#xA;&#xA;الجديد:&#xA;2.0.0 brings KillerNotes to Linux and Android, puts note tabs in the title bar when they fit, and fixes Greek search, checks on shared notes and right-to-left arrows.&#xA;Fixed&#xA;• Searching in Greek finds words that end in ς whichever case you type, so ΣΊΣΥΦΟΣ finds Σίσυφος, in the sidebar, in Find and in wikilinks.&#xA;• A crafted shared note can no longer hide a...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>OmiComic v1.2.24 [APK]</title>
+      <link>https://github.com/lorcinv/OmiComic/releases/download/v1.2.24/OmiComic-1.2.24-android.apk</link>
+      <guid isPermaLink="false">lorcinv/omicomic@v1.2.24</guid>
+      <pubDate>Sun, 20 Dec 2026 17:37:21 +0000</pubDate>
+      <description>APK جاهز • 15.6 MB&#xA;&#xA;★ 171 • Radar Score: 84/100 (ممتاز)&#xA;&#xA;Windows、macOS 和 Android 本地漫画阅读器，支持图片、压缩包、PDF、EPUB、无 DRM 的 MOBI，以及书架、标签和续读。Local comic reader for Windows, macOS and Android.&#xA;&#xA;الجديد:&#xA;OmiComic 1.2.24&#xA;2026-12-21&#xA;• 大图翻页更快、更跟手（Windows）：修好了单双页用滚轮和方向键连翻时偶尔没反应、偏慢的问题，也解决了双页看高清大图时「页码已经变了、画面还在等加载」的卡顿。现在连续翻页提前多准备几页，大图加载更快；实在跳到还没来得及缓存的高清页时，底部会冒出一个小小的加载提示，出图自动消失。&#xA;• 全景阅读和长条漫画更顺滑（Windows、Android）：优化了进出全景模式和连续拖动时的衔接，画面更稳、更跟手；修好了长条漫画连续拼接拖动时偶尔闪现黑线缝隙的问题。&#xA;• 自定义快捷键和目录封面（Windows、Android）：桌面端新增快捷键自定义，阅读器、书库和详情页常用操作都能按自己习惯改键；双端支持给文件夹自定义封面（可随时设为封面或重置），书库点开目录也...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>AIxPlayer v0.2.5 [APK]</title>
+      <link>https://github.com/youppos/AIxPlayer/releases/download/v0.2.5/AIxPlayer-v0.2.5-arm64-v8a.apk</link>
+      <guid isPermaLink="false">youppos/aixplayer@v0.2.5</guid>
+      <pubDate>Sun, 20 Dec 2026 17:00:35 +0000</pubDate>
+      <description>APK جاهز • 41.7 MB • arm64-v8a&#xA;&#xA;★ 22 • Radar Score: 81/100 (ممتاز)&#xA;&#xA;Open-source offline-first TikTok-style vertical video player for local storage &amp; LAN SMB NAS (Flutter / Android / iOS / Desktop) | 开源离线本地与局域网 NAS (SMB) 短视频刷片播放器&#xA;&#xA;الجديد:&#xA;AIxPlayer v0.2.5&#xA;📥 安装包下载 (Android)&#xA;• AIxPlayer-v0.2.5-arm64-v8a.apk：适用于主流 64 位 Android 手机与平板（arm64-v8a，Android 7.0+）&#xA;• SHA-256：80441b51dc5077e7f44f088d97a39595c0d3d0da434cb255c9cb44c9e9f3b5e0&#xA;已使用官方 Release 签名证书签名，后续版本可直接覆盖安装升级并保留本地媒体库、标签与书签数据。</description>
+      <category>ميديا وفيديو وصوت</category>
+    </item>
+    <item>
+      <title>skrin v0.27.0 [APK]</title>
+      <link>https://github.com/basswaves/skrin/releases/download/v0.27.0/skrin-android.apk</link>
+      <guid isPermaLink="false">basswaves/skrin@v0.27.0</guid>
+      <pubDate>Sun, 20 Dec 2026 16:55:54 +0000</pubDate>
+      <description>APK جاهز • 52.1 MB&#xA;&#xA;★ 77 • Radar Score: 84/100 (ممتاز)&#xA;&#xA;Free, open-source local media library and video player for movies and TV shows — no server, no account. 4K HDR, Dolby Vision, Atmos passthrough. Windows, Linux and Android TV. Tauri + React + mpv.&#xA;&#xA;الجديد:&#xA;What&#39;s new in 0.27.0&#xA;• A little movement (#39). A title&#39;s page fades in, and the panels beside the film (audio and subtitles, episodes, chapters, stats) slide in from the right. Nothing waits for it, so keys feel the same. Turn it off in Settings → Playback → Movement. It is also off in the Light look and when your system asks for reduced motion.&#xA;• New ti...</description>
+      <category>ميديا وفيديو وصوت</category>
+    </item>
+    <item>
+      <title>PS5-Tools v1.1.0 [APK]</title>
+      <link>https://github.com/maxjivi05/PS5-Tools/releases/download/v1.1.0/PS5-Tools-Remote-1.1.0.apk</link>
+      <guid isPermaLink="false">maxjivi05/ps5-tools@v1.1.0</guid>
+      <pubDate>Sun, 20 Dec 2026 16:45:22 +0000</pubDate>
+      <description>APK جاهز • 13.0 MB&#xA;&#xA;★ 56 • Radar Score: 78/100 (قوي)&#xA;&#xA;Save backup, payload manager, file manager and remote access for jailbroken PS5 consoles, with an Android companion app&#xA;&#xA;الجديد:&#xA;PS5-Tools 1.1.0&#xA;Everything that&#39;s new since 1.0.0, in one place: a web UI that updates live, every web page on your console as a tab in the app, game art everywhere, backups to your own network, a console that no longer drops into rest mode mid-task, and an experimental offline jailbreak for firmware 14.00 and 14.10.&#xA;Highlights&#xA;• Live everywhere. Pages up...</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>Continuum-Explorer-Memories 10 [APK]</title>
+      <link>https://github.com/johakovi/Continuum-Explorer-Memories/releases/download/10/CEM10.apk</link>
+      <guid isPermaLink="false">johakovi/continuum-explorer-memories@10</guid>
+      <pubDate>Sun, 20 Dec 2026 16:43:51 +0000</pubDate>
+      <description>APK جاهز • 106.4 MB&#xA;&#xA;★ 76 • Radar Score: 82/100 (ممتاز)&#xA;&#xA;A desktop-class multimedia file manager for Android optimized for DeX, tablets, phones and mouse/keyboard productivity. Now with integrated Game Manager, PDF reader and text editor!&#xA;&#xA;الجديد:&#xA;Memories M10 update! Making app to be more polished!&#xA;This time update came much later than what previous updates were released and there is reason for that. M10 update is important milestone for this app and I want to make it be as polish as it can be! I knew that in this app there is some bugs, but I was not expected of this much! I tested almost every f...</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>scancore v3.6.2 [APK]</title>
+      <link>https://github.com/medium-gh/scancore/releases/download/v3.6.2/SCANCORE-3.6.2-android-arm64.apk</link>
+      <guid isPermaLink="false">medium-gh/scancore@v3.6.2</guid>
+      <pubDate>Sun, 20 Dec 2026 16:36:50 +0000</pubDate>
+      <description>APK جاهز • 59.2 MB • arm64-v8a, armeabi-v7a&#xA;&#xA;★ 154 • Radar Score: 87/100 (ممتاز)&#xA;&#xA;Open-source manga and light novel reader with an anime player for Android, Windows, macOS, Linux and iOS. Import Mihon backups, read offline and sync across devices.&#xA;&#xA;الجديد:&#xA;Preview a page before jumping, keep your place when a video fails and merge reading data from another device. Full changelog&#xA;| System | Download |&#xA;| --- | --- |&#xA;| Windows | windows-x64-setup.exe or portable .zip |&#xA;| macOS 13+ | macos-universal.dmg |</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>Neko 3.8.9 [APK]</title>
+      <link>https://github.com/nekomangaorg/Neko/releases/download/3.8.9/neko-universal.apk</link>
+      <guid isPermaLink="false">nekomangaorg/neko@3.8.9</guid>
+      <pubDate>Sun, 20 Dec 2026 16:17:02 +0000</pubDate>
+      <description>APK جاهز • 61.0 MB • arm64-v8a, armeabi-v7a, universal, x86, x86_64&#xA;&#xA;★ 2833 • Radar Score: 96/100 (ممتاز)&#xA;&#xA;Unofficial MangaDex Reader for Android 8+&#xA;&#xA;الجديد:&#xA;Note: if you were using Mullvad DoH you will need to manually update&#xA;• fix: build the app from a checkout path with a space (#3681) (@mods-hd)&#xA;• fix: give a zoomed webtoon the same touch slop as at 1x (#3675) (@mods-hd)&#xA;• fix: keep a zoomed webtoon page under the fingers during a pinch (#3672) (@mods-hd)&#xA;• fix: log each stack trace once and in full in rel...</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>Tadwina 2.3.0 [APK]</title>
+      <link>https://github.com/mohamedazzaz-stack/Tadwina/releases/download/2.3.0/Tadwina2.3.0.apk</link>
+      <guid isPermaLink="false">mohamedazzaz-stack/tadwina@2.3.0</guid>
+      <pubDate>Sun, 20 Dec 2026 16:08:26 +0000</pubDate>
+      <description>APK جاهز • 4.0 MB&#xA;&#xA;★ 19 • Radar Score: 80/100 (ممتاز)&#xA;&#xA;Offline, open-source Android notes app (100% local storage). Enhanced fork of Graphite Flow featuring a password manager, to-do lists, nested folders, table editor, biometric lock &amp; 15+ themes.&#xA;&#xA;الجديد:&#xA;Tadwina v2.3.0 — Unified Design, Upgraded Menus &amp; Editor Fixes&#xA;What&#39;s New &amp; Improved&#xA;• Security &amp; Settings: Merged App lock and Set password into a single Security section and resolved duplicate conflicting groups.&#xA;• Unified Folders &amp; Collections Layout: Folders, subfolders, Pinned, Favorites, Hidden, Archive, and tags now share the Home screen design (he...</description>
+      <category>خصوصية وأمان</category>
+    </item>
+    <item>
+      <title>ripplefocus.github.io v0.1.43 [APK]</title>
+      <link>https://github.com/ripplefocus/ripplefocus.github.io/releases/download/v0.1.43/ripple-v0.1.43.apk</link>
+      <guid isPermaLink="false">ripplefocus/ripplefocus.github.io@v0.1.43</guid>
+      <pubDate>Sun, 20 Dec 2026 15:32:24 +0000</pubDate>
+      <description>APK جاهز • 11.7 MB&#xA;&#xA;★ 32 • Radar Score: 75/100 (قوي)&#xA;&#xA;涟漪 (Ripple) · Free Android &amp; iOS (Screen Time API) app blocker with 15m monotonic cooldown, Shorts/Reels/WeChat Channels feed blocker, parent unlock code &amp; anti-uninstall · 免费无广告的安卓与iOS戒短视频及防卸载管手机工具&#xA;&#xA;الجديد:&#xA;What&#39;s New (Android v0.1.43)&#xA;• Added automatic suggestions for daily limits and focus schedules on the Limits tab based on your past 7 days of usage. Suggestions are calculated locally on your phone and never loosen existing rules.&#xA;• System Settings is now blocked during focus schedules, Complete Lock, daily limits, usage windows, and whole-phone rest bre...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>file-manager v1.0.0 [APK]</title>
+      <link>https://github.com/FurryR/file-manager/releases/download/v1.0.0/app-debug_universal.apk</link>
+      <guid isPermaLink="false">furryr/file-manager@v1.0.0</guid>
+      <pubDate>Sun, 20 Dec 2026 15:04:28 +0000</pubDate>
+      <description>APK جاهز • 22.7 MB • arm64-v8a, armeabi-v7a, universal, x86, x86_64&#xA;&#xA;★ 5 • Radar Score: 77/100 (قوي)&#xA;&#xA;Yet another &#34;File&#34; for Android&#xA;&#xA;الجديد:&#xA;What&#39;s Changed&#xA;• 统一 native 工具，添加 here 与终端 AI agent 并修复终端默认行为 by @XiaoLan9999&#xA;• Build native daemon in Nix dev shell by @srcres258&#xA;• Revert &#34;Build native daemon in Nix dev shell&#34; by @FurryR&#xA;• Add Nix dev shell and CI that builds the debug APK by @srcres258</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>tentako v1.2.0 [APK]</title>
+      <link>https://github.com/ProfessorEngineergit/tentako/releases/download/v1.2.0/tentako-v1.2.0.apk</link>
+      <guid isPermaLink="false">professorengineergit/tentako@v1.2.0</guid>
+      <pubDate>Sun, 20 Dec 2026 15:03:36 +0000</pubDate>
+      <description>APK جاهز • 6.4 MB&#xA;&#xA;★ 20 • Radar Score: 80/100 (ممتاز)&#xA;&#xA;Free and open source Android client for GitHub&#xA;&#xA;الجديد:&#xA;• � Hold to merge, with a few seconds to undo&#xA;• � Merged and closed threads show their mark&#xA;• � Swipes and pull to refresh crumble into a coloured grid&#xA;• � Follow a running Actions run live (Live Update on Android 16)&#xA;• � Saved replies, also from your GitHub account</description>
+      <category>أدوات نظام ومطورين</category>
+    </item>
+    <item>
+      <title>tibyan v2.0.3 [APK]</title>
+      <link>https://github.com/helalrules7/tibyan/releases/download/v2.0.3/tibyan-2.0.3-android-universal.apk</link>
+      <guid isPermaLink="false">helalrules7/tibyan@v2.0.3</guid>
+      <pubDate>Sun, 20 Dec 2026 14:24:48 +0000</pubDate>
+      <description>APK جاهز • 264.6 MB • arm64-v8a, armeabi-v7a, universal, x86_64&#xA;&#xA;★ 4 • Radar Score: 79/100 (قوي)&#xA;&#xA;تبيان — Free, open-source, non-profit Quran app (Flutter): mushaf, tafsir, recitation with word highlighting, memorization and on-device tasmee. No ads, no tracking.&#xA;&#xA;الجديد:&#xA;Added&#xA;• «مكتبة الأذكار»: أصوات «الصلاة على النبي» بأصوات المشايخ طه الفشني وعبد الباسط عبد الصمد ومحمد عمران وسيد النقشبندي ونصر الدين طوبار البهتيمي وياسر الدوسري، بجانب الشيخ المنشاوي. تُختار من «إعدادات الأذكار» و«إعدادات الأذان» بصورة الشيخ واسمه كما في اختيار المؤذن، وتُحمَّل وتُحذف من «مركز التحميلات».&#xA;• «شاشة الأذان» تُظهر صورة الشيخ الذي اختاره ال...</description>
+      <category>تطبيقات القرآن</category>
+    </item>
+    <item>
+      <title>episteme v1.0.62-oss [APK]</title>
+      <link>https://github.com/Aryan-Raj3112/episteme/releases/download/v1.0.62-oss/Episteme-oss-v1.0.62-oss-release.apk</link>
+      <guid isPermaLink="false">aryan-raj3112/episteme@v1.0.62-oss</guid>
+      <pubDate>Sun, 20 Dec 2026 14:24:03 +0000</pubDate>
+      <description>APK جاهز • 31.7 MB&#xA;&#xA;★ 1653 • Radar Score: 93/100 (ممتاز)&#xA;&#xA;A multi-platform document and e-book reader.&#xA;&#xA;الجديد:&#xA;What&#39;s New&#xA;Winter theme&#xA;• Added a Winter theme (toggleable in App Theme) with falling snow, settling snow drifts, and frosted Continue Reading and book cards across the home library.&#xA;• Respects reduced motion and e-ink display mode by rendering static settled snow without continuous animation.&#xA;BYOK AI &amp; TTS</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>claviger v1.0.6 [APK]</title>
+      <link>https://github.com/xiaolai/claviger/releases/download/v1.0.6/Claviger-1.0.6-android.apk</link>
+      <guid isPermaLink="false">xiaolai/claviger@v1.0.6</guid>
+      <pubDate>Sun, 20 Dec 2026 14:06:22 +0000</pubDate>
+      <description>APK جاهز • 63.7 MB&#xA;&#xA;★ 15 • Radar Score: 76/100 (قوي)&#xA;&#xA;Cross-platform Bitwarden-compatible password manager for Apple, Android, Web, and Browser</description>
+      <category>خصوصية وأمان</category>
+    </item>
+    <item>
+      <title>nudge v1.36.1 [APK]</title>
+      <link>https://github.com/astraedus/nudge/releases/download/v1.36.1/nudge-v1.36.1.apk</link>
+      <guid isPermaLink="false">astraedus/nudge@v1.36.1</guid>
+      <pubDate>Sun, 20 Dec 2026 13:46:31 +0000</pubDate>
+      <description>APK جاهز • 4.4 MB&#xA;&#xA;★ 73 • Radar Score: 86/100 (ممتاز)&#xA;&#xA;Privacy-first ADHD Android app blocker with delay-to-open, reel/click counters, and per-app time budgets.&#xA;&#xA;الجديد:&#xA;What&#39;s Changed&#xA;• test(qa): nuke_search retries its row read; default Keep label is &#39;Keep Notes&#39; by @astraedus&#xA;• fix: a damaged settings file no longer crashes every read (K024) by @astraedus</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>islamic-tv-os v6.3.1 [APK]</title>
+      <link>https://github.com/Islamicdevcoder/islamic-tv-os/releases/download/v6.3.1/Islamic-TV-AndroidTV.apk</link>
+      <guid isPermaLink="false">islamicdevcoder/islamic-tv-os@v6.3.1</guid>
+      <pubDate>Sun, 20 Dec 2026 13:19:07 +0000</pubDate>
+      <description>APK جاهز • 2.5 MB&#xA;&#xA;★ 7 • Radar Score: 80/100 (ممتاز)&#xA;&#xA;A calm, 100% local Islamic home screen, prayer-time dashboard &amp; Mushaf for LG webOS &amp; Android TV, Windows/macOS/Linux desktop, Chrome/Edge/Firefox New Tab, Mobile PWA &amp; live wallpaper — 15 languages, offline Adhan, Ramadan mode &amp; zero tracking.&#xA;&#xA;الجديد:&#xA;[!TIP]&#xA;Not sure which file to pick? The device picker detects your device and offers the right download.&#xA;Or try the live demo in your browser without installing anything.&#xA;Downloads&#xA;My TV</description>
+      <category>برامج دينية شاملة</category>
+    </item>
+    <item>
+      <title>read-aware v0.7.1 [APK]</title>
+      <link>https://github.com/ahpxex/read-aware/releases/download/v0.7.1/ReadAware-android-arm64.apk</link>
+      <guid isPermaLink="false">ahpxex/read-aware@v0.7.1</guid>
+      <pubDate>Sun, 20 Dec 2026 13:16:53 +0000</pubDate>
+      <description>APK جاهز • 59.6 MB • arm64-v8a&#xA;&#xA;★ 549 • Radar Score: 91/100 (ممتاز)&#xA;&#xA;ReadAware = modern Calibre + elegant reader + extensible reading agent&#xA;&#xA;الجديد:&#xA;ReadAware 0.7.1 「Recalire」 gives your account a home of its own, makes sync something you can see and trust across desktop, iPhone and Android, and adds reading reminders and exporting your original book files.&#xA;Account has its own page. Your plan, storage, devices and recovery kit moved out of Data &amp; Sync to Settings → Account, the first entry in Settings...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>solomd v5.6.5 [APK]</title>
+      <link>https://github.com/zhitongblog/solomd/releases/download/v5.6.5/SoloMD_5.6.5_universal.apk</link>
+      <guid isPermaLink="false">zhitongblog/solomd@v5.6.5</guid>
+      <pubDate>Sun, 20 Dec 2026 13:04:32 +0000</pubDate>
+      <description>APK جاهز • 94.5 MB • arm64-v8a, armeabi-v7a, universal, x86_64&#xA;&#xA;★ 1977 • Radar Score: 95/100 (ممتاز)&#xA;&#xA;Free open-source Typora &amp; Obsidian alternative (~15 MB, Tauri/Rust). Pure WYSIWYG, whole-note mindmap, tldraw/Excalidraw whiteboards, 5-platform E2EE sync, 9-format export, local AI &amp; 16-tool MCP server.&#xA;&#xA;الجديد:&#xA;SoloMD v5.6.5&#xA;Highlights / 核心更新&#xA;• Critical Hotfix — Settings Panel &amp; Modal Stability + Windows MSI Updater&#xA;• Fixed a TDZ crash in SettingsPanel.vue (props.open watched before defineProps) introduced in v5.6.3 that broke opening Settings and subsequent modals (About, Help, UnsavedDialog), and added a permanent [vue-props-tdz] static check to the quality ga...</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>MiruShin v3.3.12 [APK]</title>
+      <link>https://github.com/emp0ry/MiruShin/releases/download/v3.3.12/MiruShin-android-v3.3.12.apk</link>
+      <guid isPermaLink="false">emp0ry/mirushin@v3.3.12</guid>
+      <pubDate>Sun, 20 Dec 2026 12:37:21 +0000</pubDate>
+      <description>APK جاهز • 249.7 MB&#xA;&#xA;★ 15 • Radar Score: 79/100 (قوي)&#xA;&#xA;A New Way to Watch. A cross-platform media player, manga reader and personal library with AniList tracking, addons and Watch with Friends.&#xA;&#xA;الجديد:&#xA;MiruShin · A New Way to Watch.&#xA;What&#39;s New&#xA;• Filter your AniList inbox by anime, manga, unread status and 22 event types, including episode releases and related titles.&#xA;• Choose the AniList events you want on each device, including title changes, replies, mentions, messages and forum activity.&#xA;• Pair a personal Cloudflare Worker from the iOS, Android or ma...</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>XFiles v1.8.0 [APK]</title>
+      <link>https://github.com/Local1stDotApp/XFiles/releases/download/v1.8.0/XFiles-1.8.0.apk</link>
+      <guid isPermaLink="false">local1stdotapp/xfiles@v1.8.0</guid>
+      <pubDate>Sun, 20 Dec 2026 12:34:36 +0000</pubDate>
+      <description>APK جاهز • 3.8 MB&#xA;&#xA;★ 138 • Radar Score: 82/100 (ممتاز)&#xA;&#xA;Offline, open-source Android file manager (X-plore-style, Material 3 Expressive). No network, no telemetry.&#xA;&#xA;الجديد:&#xA;XFiles 1.8.0 · build 125 (61e0e87aa3a21e05e53046fdcd673326b2f5cf63). Offline, open-source file manager — no network, no telemetry.&#xA;Changes since v1.7.0&#xA;• Move the code into a library module, with no visible change&#xA;• Drop the unused network state permission the media player added&#xA;• Fix the Indonesian translation falling back to English</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>keestone v1.1.0 [APK]</title>
+      <link>https://github.com/lyj404/keestone/releases/download/v1.1.0/KeeStone-v1.1.0-android-arm64-v8a.apk</link>
+      <guid isPermaLink="false">lyj404/keestone@v1.1.0</guid>
+      <pubDate>Sun, 20 Dec 2026 12:28:41 +0000</pubDate>
+      <description>APK جاهز • 15.5 MB • arm64-v8a, armeabi-v7a, x86_64&#xA;&#xA;★ 27 • Radar Score: 84/100 (ممتاز)&#xA;&#xA;Free and open-source KeePass-compatible password manager for Windows, Linux, and Android.&#xA;&#xA;الجديد:&#xA;Downloads / 下载&#xA;| Platform / 平台 | Download / 下载 |&#xA;| --- | --- |&#xA;| | ZIP / 压缩包: []( []( Installer / 安装程序: []( []( |&#xA;| | []( []( |</description>
+      <category>خصوصية وأمان</category>
+    </item>
+    <item>
+      <title>tidal-app v0.8.5 [APK]</title>
+      <link>https://github.com/yyan115/tidal-app/releases/download/v0.8.5/opentune-0.8.5.apk</link>
+      <guid isPermaLink="false">yyan115/tidal-app@v0.8.5</guid>
+      <pubDate>Sun, 20 Dec 2026 11:21:55 +0000</pubDate>
+      <description>APK جاهز • 6.8 MB&#xA;&#xA;★ 51 • Radar Score: 78/100 (قوي)&#xA;&#xA;Unofficial open source Android music player for TIDAL.&#xA;&#xA;الجديد:&#xA;Please open an issue at if you find a problem or have feedback. If you like OpenTune or find it helpful, please consider starring the repository. Thank you all for the support!&#xA;Added&#xA;• Message when the USB DAC has no bit-perfect format for a song&#xA;Changed&#xA;• Track number beside the cover in playlist and mix rows</description>
+      <category>ميديا وفيديو وصوت</category>
+    </item>
+    <item>
+      <title>ComicReader v1.9.0 [APK]</title>
+      <link>https://github.com/jnesew/ComicReader/releases/download/v1.9.0/ComicViewer-Android-v1.9.0.apk</link>
+      <guid isPermaLink="false">jnesew/comicreader@v1.9.0</guid>
+      <pubDate>Sun, 20 Dec 2026 10:11:39 +0000</pubDate>
+      <description>APK جاهز • 0.5 MB&#xA;&#xA;★ 6 • Radar Score: 74/100 (قوي)&#xA;&#xA;Local, private, permission free. Android comic, webtoon and manga reader application. Supports cbz, pdf, zip, and image based epub formats. RTL, LTR,  webtoon style  scrolling support.  Metadata based series grouping.&#xA;&#xA;الجديد:&#xA;PComics 1.9.0&#xA;• Large CBZ comics open faster and use less temporary storage when PComics&#xA;can read them directly without copying the entire file.&#xA;• PComics starts loading your page before indexing the rest of the comic.&#xA;• During bulk imports and folder scans, the first comic appears immediately</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>Ciallo-Reader v1.9.14.2 [APK]</title>
+      <link>https://github.com/roxycon-dev/Ciallo-Reader/releases/download/v1.9.14.2/Ciallo-Reader-v1.9.14.2.apk</link>
+      <guid isPermaLink="false">roxycon-dev/ciallo-reader@v1.9.14.2</guid>
+      <pubDate>Sun, 20 Dec 2026 10:05:05 +0000</pubDate>
+      <description>APK جاهز • 34.4 MB&#xA;&#xA;★ 669 • Radar Score: 91/100 (ممتاز)&#xA;&#xA;Android 小说、漫画与电子书阅读器；支持 TXT、EPUB、CBZ、本地书架、多源搜索、下载与离线阅读。 Android novel, manga &amp; ebook reader.&#xA;&#xA;الجديد:&#xA;1.9.14.2 (versionCode 319)&#xA;• 聚合搜索移除突兀 Pixiv 画师卡片：ComicAggregateSearch 在聚合搜索（及单源重试）中过滤 isPixivArtistBook 伪条目，并移除聚合双列网格中的画师卡片分支，保持结果计数与作品数一致；单源 Pixiv 搜索仍保留顶部全宽画师卡片。&#xA;• Pixiv 详情页底栏重构与书架下载反馈：底部悬浮操作栏改用区分度更高的图标与紧凑短标签（收藏/已收藏、存相册、全屏、评论、下书架/已入书架），图片操作菜单同步为 AddPhotoAlternate；点击「下书架」增加触感反馈、加载圈与悬浮提示（正在加入书架下载… → 已加入书架下载 / Pixiv 作品无法下载），提示底边距上调至 104.dp 防止遮挡。&#xA;• 修复 Pixiv...</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>ArgonMusic-releases v3.9.37 [APK]</title>
+      <link>https://github.com/Divyaansh22312/ArgonMusic-releases/releases/download/v3.9.37/ArgonMusic-v3.9.37-universal.apk</link>
+      <guid isPermaLink="false">divyaansh22312/argonmusic-releases@v3.9.37</guid>
+      <pubDate>Sun, 20 Dec 2026 10:00:43 +0000</pubDate>
+      <description>APK جاهز • 209.2 MB • arm64-v8a, armeabi-v7a, universal, x86_64&#xA;&#xA;★ 18 • Radar Score: 75/100 (قوي)&#xA;&#xA;Official Ed25519-signed Windows, Android &amp; Android TV releases for ArgonMusic (1,297+ downloads across 58 releases) — ad-free Rust audio player with 6 spatial DSP profiles, synced 1080p/4K Music Videos, Vinyl Mode &amp; Editorial Studio UI. Independent project; not affiliated with any third-party brand.&#xA;&#xA;الجديد:&#xA;﻿## ArgonMusic v3.9.37&#xA;What&#39;s New&#xA;• PS5-Style Opening Animation: Golden concentric shockwaves, sweeping specular emblem glare, radiant horizon flare, and zoom-through reveal on startup.&#xA;• Default Gold Theme: Dark (Gold) is now the default ArgonMusic theme.&#xA;• Redesigned Vinyl Now Playing Stage: Blurred full-bleed artwork backdrop, spinning black LP with co...</description>
+      <category>ميديا وفيديو وصوت</category>
+    </item>
+    <item>
+      <title>Yugen android-v0.1.7 [APK]</title>
+      <link>https://github.com/Project-DeepSync/Yugen/releases/download/android-v0.1.7/Yugen-v0.1.7.apk</link>
+      <guid isPermaLink="false">project-deepsync/yugen@android-v0.1.7</guid>
+      <pubDate>Sun, 20 Dec 2026 08:50:44 +0000</pubDate>
+      <description>APK جاهز • 35.0 MB&#xA;&#xA;★ 27 • Radar Score: 81/100 (ممتاز)&#xA;&#xA;Yugen : a manga, light-novel reader and anime player.  Yugen is the Android app of Project DeepSync with a  full AniList / MyAnimeList / MangaBaka tracker sync and a Material 3 Expressive design.&#xA;&#xA;الجديد:&#xA;Changelog&#xA;Changes since 0.1.6-patch.1.&#xA;Added&#xA;• Community plugins. Browse previews in Settings → Plugins → System → Community browser. Install an interface or choose fonts, dock icons and list animations independently.&#xA;• Dropsausage support. The optional community plugin adds centered search, outlined filters, grouped Explore shortcuts, rounded covers and...</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>AF-File-Manager v0.53.0 [APK]</title>
+      <link>https://github.com/sinegard/AF-File-Manager/releases/download/v0.53.0/AF-File-Manager-0.53.0-arm64-v8a.apk</link>
+      <guid isPermaLink="false">sinegard/af-file-manager@v0.53.0</guid>
+      <pubDate>Sun, 20 Dec 2026 08:19:36 +0000</pubDate>
+      <description>APK جاهز • 22.1 MB • arm64-v8a, armeabi-v7a, x86, x86_64&#xA;&#xA;★ 21 • Radar Score: 71/100 (قوي)&#xA;&#xA;Privacy-first Android file manager with secure operations and signed self-updates&#xA;&#xA;الجديد:&#xA;• If a file with the same name is already in your receiving folder, you can edit the suggested name, replace the existing file or skip it. The rest of the transfer can continue.&#xA;• Fixed a problem that prevented some phones from starting an encrypted transfer when using certain regional date formats.&#xA;• On Android 10 and newer, scan the temporary group&#39;s QR...</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>ZenFile v3.9.8 [APK]</title>
+      <link>https://github.com/l930203811/ZenFile/releases/download/v3.9.8/ZenFile_v3.9.8-arm64-v8a-release.APK</link>
+      <guid isPermaLink="false">l930203811/zenfile@v3.9.8</guid>
+      <pubDate>Sun, 20 Dec 2026 07:03:31 +0000</pubDate>
+      <description>APK جاهز • 44.4 MB • arm64-v8a, armeabi-v7a, x86_64&#xA;&#xA;★ 240 • Radar Score: 84/100 (ممتاز)&#xA;&#xA;一款现代化、精美、丰富的安卓文件管理器 。 Modern, elegant, and fully-featured - a next-gen file manager for Android.&#xA;&#xA;الجديد:&#xA;ZenFile v3.9.8 (2026-12-20)&#xA;✨ 新增 / 优化&#xA;· 恢复多选批量拖放：多选后可整体拖放移动 / 复制；长按已选中项直接弹多选操作弹窗——按住不动弹菜单、拖动即拖放，互不冲突&#xA;· 多选滑动取消勾选：已勾选条目再次左右滑即可取消该项勾选（浏览页 + 分类页）&#xA;· 拖放悬停自动导航：拖动悬停在子文件夹或「…」父目录上会自动打开该目录，松手即完成移动 / 复制；支持拖入其他子目录、向上拖到父目录，双窗口模式下可直接拖到另一窗口</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>ordo v1.1.8 [APK]</title>
+      <link>https://github.com/BEKO2210/ordo/releases/download/v1.1.8/ordo-1.1.8.apk</link>
+      <guid isPermaLink="false">beko2210/ordo@v1.1.8</guid>
+      <pubDate>Sun, 20 Dec 2026 05:51:01 +0000</pubDate>
+      <description>APK جاهز • 83.7 MB&#xA;&#xA;★ 15 • Radar Score: 79/100 (قوي)&#xA;&#xA;Free, open-source file manager for Android with on-device AI, music and video player, storage analysis, encrypted vault and backup. No ads, no tracking.&#xA;&#xA;الجديد:&#xA;Ordo 1.1.8 – safer with your files&#xA;• � Moving, copying and saving keep your data safe even when a connection drops, a USB stick is pulled or the app is closed&#xA;• � Undo right after moving items to the trash&#xA;• � AI commands: see every affected file before you confirm&#xA;• � Optional crash report you read and send yourself – nothing leaves the phone without you...</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>Kototoro v2.7.4 [APK]</title>
+      <link>https://github.com/Kototoro-app/Kototoro/releases/download/v2.7.4/Kototoro-2.7.4-arm64-v8a-release.apk</link>
+      <guid isPermaLink="false">kototoro-app/kototoro@v2.7.4</guid>
+      <pubDate>Sun, 20 Dec 2026 05:33:41 +0000</pubDate>
+      <description>APK جاهز • 101.1 MB • arm64-v8a, armeabi-v7a, x86, x86_64&#xA;&#xA;★ 775 • Radar Score: 88/100 (ممتاز)&#xA;&#xA;Manga, Novel, and Video reader for Android&#xA;&#xA;الجديد:&#xA;Kototoro 2.7.4&#xA;Android&#xA;• 批量选择（#1163）：支持长按拖动多选，新增悬浮操作栏和已选作品预览，部分批量操作可撤销。&#xA;Batch selection (#1163): Long-press and drag to select a range, review selected titles in a dedicated overlay, and undo supported batch actions.&#xA;• 收藏封面（#1169）：明确选用原来源或追踪站封面后，收藏列表和网格会沿用该选择。</description>
+      <category>مانجا وروايات</category>
+    </item>
+    <item>
+      <title>plain-app v4.0.11 [APK]</title>
+      <link>https://github.com/plainhub/plain-app/releases/download/v4.0.11/PlainApp-4.0.11-64bit-Recommended.apk</link>
+      <guid isPermaLink="false">plainhub/plain-app@v4.0.11</guid>
+      <pubDate>Sun, 20 Dec 2026 04:11:03 +0000</pubDate>
+      <description>APK جاهز • 76.1 MB&#xA;&#xA;★ 7434 • Radar Score: 98/100 (ممتاز)&#xA;&#xA;🔥 PlainApp is an open-source app that lets you securely manage your phone from a web browser. Access files, media, contacts, SMS, calls, and more through a simple, easy-to-use interface on your desktop.&#xA;&#xA;الجديد:&#xA;What&#39;s Changed&#xA;• [feature] Manage apps and notifications in the Google Play edition.&#xA;• [feature] Connect to PlainApp Desktop on macOS over USB.&#xA;• [improvement] Choose notification filters and select apps on the same screen.&#xA;• [improvement] Scroll through long notification filter lists more smoothly.</description>
+      <category>إنتاجية وملاحظات</category>
+    </item>
+    <item>
+      <title>LocalViewer 1.14.25 [APK]</title>
+      <link>https://github.com/zmz125000/LocalViewer/releases/download/1.14.25/LocalViewer-1.14.25-default-universal.apk</link>
+      <guid isPermaLink="false">zmz125000/localviewer@1.14.25</guid>
+      <pubDate>Sun, 20 Dec 2026 02:28:03 +0000</pubDate>
+      <description>APK جاهز • 67.0 MB • arm64-v8a, armeabi-v7a, universal, x86_64&#xA;&#xA;★ 284 • Radar Score: 89/100 (ممتاز)&#xA;&#xA;LocalViewer is a fast and full-featured Android SMB/WebDAV/CBZ/RAW photo/comic/ebook viewer and video and DSD music player with folder and library support.&#xA;&#xA;الجديد:&#xA;There are an alist apk (unsafe) and an openlist apk for mounting cloud storages.&#xA;Music player swipe left to dismiss, swipe right to dock.&#xA;Video player two-finger tap to pause, swipe down to PiP.&#xA;More privacy safety settings.&#xA;1. media3 screen capture.</description>
+      <category>مديرو ملفات</category>
+    </item>
+    <item>
+      <title>rexpocket v0.3.10 [APK]</title>
+      <link>https://github.com/leizhiyuan/rexpocket/releases/download/v0.3.10/RexPocket-0.3.10.apk</link>
+      <guid isPermaLink="false">leizhiyuan/rexpocket@v0.3.10</guid>
+      <pubDate>Sun, 20 Dec 2026 02:10:29 +0000</pubDate>
+      <description>APK جاهز • 47.4 MB&#xA;&#xA;★ 186 • Radar Score: 82/100 (ممتاز)&#xA;&#xA;Android client for Rex, the terminal multiplexer: see every host, session and tab, and open any pane as a full-screen terminal (Ghostty emulator). Made for driving AI coding agents - pi, Claude Code, Codex, Gemini - from your phone, over LAN or a built-in Tailscale node.&#xA;&#xA;الجديد:&#xA;build: release 0.3.10&#xA;RexPocket adds an Fn panel of desk keys and symbols to the key bar, a setting for the C-c key, scrolls to the newest output on key bar keys and paste, and aligns the Catppuccin Mocha theme with the desktop terminal palette.&#xA;• Add an Fn panel of desk keys and symbols to the key bar (#130). Fn pins a panel above the key bar with Home,...</description>
+      <category>أدوات نظام ومطورين</category>
+    </item>
+  </channel>
+</rss>
