@@ -1,15 +1,29 @@
 const FAV_KEY = "open_radar_favorites_v2";
+const CMP_KEY = "open_radar_compare_v1";
 const THEME_KEY = "open_radar_theme_v1";
 const VIEW_KEY = "open_radar_view_v1";
-const THEMES = ["obsidian", "emerald", "violet"];
-const THEME_LABELS = { obsidian: "أزرق أوبسيديان", emerald: "زمردي فخم", violet: "بنفسجي سيبراني" };
-const THEME_COLORS = { obsidian: "#050811", emerald: "#040d0a", violet: "#090612" };
+
+const THEMES = ["obsidian", "emerald", "violet", "amber"];
+const THEME_LABELS = {
+  obsidian: "أزرق أوبسيديان",
+  emerald: "زمردي فخم",
+  violet: "بنفسجي سيبراني",
+  amber: "كهرماني تكتيكي"
+};
+const THEME_COLORS = {
+  obsidian: "#040710",
+  emerald: "#030b08",
+  violet: "#080512",
+  amber: "#0b0804"
+};
+
 const LANG_COLORS = {
   Kotlin: "#A97BFF", Java: "#B07219", Python: "#3572A5", Dart: "#00B4AB",
   Rust: "#DEA584", "C++": "#F34B7D", C: "#94a3b8", JavaScript: "#F1E05A",
   TypeScript: "#3178C6", Go: "#00ADD8", Shell: "#89E051", HTML: "#E34C26",
   CSS: "#8b5cf6", Smali: "#10B981", "Jupyter Notebook": "#DA5B0B", Swift: "#F05138"
 };
+
 const AR_LIVE_MAP = [
   ["هندسة عكسية", "android reverse engineering apk"],
   ["هندسه عكسيه", "android reverse engineering apk"],
@@ -30,13 +44,17 @@ const AR_LIVE_MAP = [
   ["تفكيك", "apk decompiler"]
 ];
 
+const FOSS_VARIANTS = new Set(["FOSS", "F-Droid", "NoGMS", "Izzy"]);
+
 const state = {
   items: [], categories: [], catMap: new Map(), engine: "", stats: null,
-  activeCat: "all", catModalType: "all", activeType: "all", activeLang: "all",
-  activeTopic: "", hotOnly: false, apkOnly: false, scoreOnly: false, compact: false,
+  activeCat: "all", catModalType: "all", activeType: "all",
+  activeLang: "all", activeAbi: "all", activeTopic: "",
+  new24Only: false, hotOnly: false, apkOnly: false, scoreOnly: false, compact: false,
   liveMode: false, liveQuery: "", liveUsedQuery: "", liveItems: [],
-  filtered: [], visibleLimit: 24,
-  offline: !navigator.onLine, swReady: false, installPrompt: null, pendingRepo: ""
+  filtered: [], freshItems: [], compare: [], visibleLimit: 24,
+  offline: !navigator.onLine, swReady: false, installPrompt: null,
+  pendingRepo: "", pendingCompare: []
 };
 
 const $ = (id) => document.getElementById(id);
@@ -46,16 +64,30 @@ const fmtNum = (n) => {
   const v = Number(n || 0);
   return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(v);
 };
+
 const fmtDate = (iso) => {
   if (!iso) return "غير معروف";
   const d = new Date(iso);
   if (isNaN(d)) return "غير معروف";
-  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  const hrs = Math.floor((Date.now() - d.getTime()) / 3600000);
+  if (hrs >= 0 && hrs < 1) return "الآن";
+  if (hrs >= 1 && hrs < 24) return `منذ ${hrs} س`;
+  const days = Math.floor(hrs / 24);
   if (days <= 0) return "اليوم";
   if (days === 1) return "أمس";
   if (days < 30) return `منذ ${days} يوم`;
   return d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
 };
+
+function isItemNew24h(item) {
+  if (!item) return false;
+  if (item.is_new_24h === true) return true;
+  if (!item.has_release || !item.release_date) return false;
+  const ts = new Date(item.release_date).getTime();
+  if (isNaN(ts)) return false;
+  const diff = Date.now() - ts;
+  return diff >= 0 && diff <= 86400000;
+}
 
 function catIcon(cat) {
   if (!cat || cat.id === "all") return "🧭";
@@ -87,6 +119,28 @@ function scoreBar(item) {
   return `<div class="score-track" aria-label="تقييم الرادار ${s} من 100"><div class="score-fill ${scoreTier(s)}" style="width:${s}%"></div></div>`;
 }
 
+function trendBadge(item) {
+  const d7 = Number(item?.stars_7d || 0);
+  const d24 = Number(item?.stars_24h || 0);
+  if (d7 <= 0 && d24 <= 0) return "";
+  const gain = d7 > 0 ? d7 : d24;
+  const days = Number(item?.stars_delta_days || 0);
+  const period = d7 > 0 ? (days > 0 && days < 7 ? `${days}ي` : "7ي") : "24س";
+  const cls = item.trend_label === "تريند ساخن" || gain >= 50 ? "trend-hot" : "trend-up";
+  return `<span class="badge ${cls} ltr">🔥 +${fmtNum(gain)} ★ / ${period}</span>`;
+}
+
+function abiChipsHtml(item, maxTotal = 4) {
+  const abis = Array.isArray(item?.apk_abis) ? item.apk_abis : [];
+  const vars = Array.isArray(item?.apk_variants) ? item.apk_variants : [];
+  if (!abis.length && !vars.length) return "";
+  const chips = [
+    ...abis.slice(0, 3).map((x) => `<span class="abi-chip abi ltr">${esc(x)}</span>`),
+    ...vars.slice(0, 2).map((x) => `<span class="abi-chip variant ltr">${esc(x)}</span>`)
+  ].slice(0, maxTotal);
+  return `<div class="abi-row">${chips.join("")}</div>`;
+}
+
 function toast(msg) {
   const el = document.createElement("div");
   el.className = "toast";
@@ -107,6 +161,7 @@ function applyTheme(name) {
   try { localStorage.setItem(THEME_KEY, chosen); } catch {}
 }
 
+/* Favorites */
 function loadFavs() {
   try { const p = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(p) ? p : []; }
   catch { return []; }
@@ -126,6 +181,150 @@ function toggleFav(item) {
   renderList();
 }
 
+/* Side-by-Side Comparison (Up to 3 items) */
+function loadCompare() {
+  try { const p = JSON.parse(localStorage.getItem(CMP_KEY) || "[]"); return Array.isArray(p) ? p.slice(0, 3) : []; }
+  catch { return []; }
+}
+function saveCompare() {
+  try { localStorage.setItem(CMP_KEY, JSON.stringify(state.compare)); } catch {}
+  renderCompareDock();
+}
+const isCompared = (fn) => state.compare.some((c) => c.full_name === fn);
+
+function toggleCompare(item) {
+  if (!item?.full_name) return;
+  const idx = state.compare.findIndex((c) => c.full_name === item.full_name);
+  if (idx >= 0) {
+    state.compare.splice(idx, 1);
+    toast(`اتشال ${item.name} من المقارنة`);
+  } else {
+    if (state.compare.length >= 3) {
+      toast("أقصى عدد للمقارنة 3 مشاريع — شيل واحد الأول");
+      return;
+    }
+    state.compare.push(item);
+    toast(`اتضاف ${item.name} للمقارنة (${state.compare.length}/3)`);
+  }
+  saveCompare();
+  renderList();
+}
+
+function clearCompare(silent = false) {
+  state.compare = [];
+  saveCompare();
+  closeOverlay("compare-overlay");
+  renderList();
+  if (!silent) toast("تم مسح قائمة المقارنة");
+}
+
+function renderCompareDock() {
+  const dock = $("compare-dock");
+  if (!dock) return;
+  const n = state.compare.length;
+  dock.classList.toggle("open", n > 0);
+  document.body.classList.toggle("has-compare-dock", n > 0);
+  $("cmp-count").textContent = n;
+  $("cmp-names").textContent = n ? state.compare.map((i) => i.name).join("  vs  ") : "اختار تطبيقين أو 3 للمقارنة";
+  const openBtn = $("cmp-open-btn");
+  if (openBtn) openBtn.textContent = n >= 2 ? "قارن الآن" : "اختار تاني";
+}
+
+function openCompareModal() {
+  if (state.compare.length < 2) {
+    toast("اختار تطبيقين على الأقل للمقارنة");
+    return;
+  }
+  const list = state.compare;
+  const maxScore = Math.max(...list.map((i) => Number(i.radar_score || 0)));
+  const maxStars = Math.max(...list.map((i) => Number(i.stars || 0)));
+  const maxTrend = Math.max(...list.map((i) => Number(i.stars_7d || 0)));
+  const maxForks = Math.max(...list.map((i) => Number(i.forks || 0)));
+  const sizes = list.map((i) => Number(i.apk_size_mb || 0)).filter((v) => v > 0);
+  const minSize = sizes.length ? Math.min(...sizes) : 0;
+  const dates = list.map((i) => {
+    const t = new Date(i.release_date || i.pushed_at || 0).getTime();
+    return isNaN(t) ? 0 : t;
+  });
+  const newestTs = Math.max(...dates);
+
+  const headCols = list.map((i) => {
+    const owner = i.owner || (i.full_name || "G").split("/")[0];
+    const init = (i.name || owner || "R").charAt(0).toUpperCase();
+    return `<th>
+      <div class="cmp-head-cell">
+        <div class="avatar-box" style="width:36px;height:36px;border-radius:10px" data-initial="${esc(init)}"><img src="https://github.com/${encodeURIComponent(owner)}.png?size=72" alt="" referrerpolicy="no-referrer" /></div>
+        <div class="cmp-app-name ltr">${esc(i.name)}</div>
+        <button type="button" class="cmp-remove" data-cmp-remove="${esc(i.full_name)}">إزالة ×</button>
+      </div>
+    </th>`;
+  }).join("");
+
+  const row = (label, cells) => `<tr><td class="cmp-lbl">${label}</td>${cells.join("")}</tr>`;
+  const hasTrendAny = maxTrend > 0;
+
+  const rows = [
+    row("تقييم الرادار", list.map((i) => {
+      const s = Number(i.radar_score || 0);
+      return `<td class="${s > 0 && s === maxScore ? "win" : ""} ltr">${s > 0 ? `${s}/100` : "—"}${i.score_label ? ` (${esc(i.score_label)})` : ""}</td>`;
+    })),
+    row("النجوم", list.map((i) => {
+      const s = Number(i.stars || 0);
+      return `<td class="${s > 0 && s === maxStars ? "win" : ""} ltr">★ ${s.toLocaleString("en-US")}</td>`;
+    })),
+    hasTrendAny ? row("صعود الأسبوع", list.map((i) => {
+      const t = Number(i.stars_7d || 0);
+      return `<td class="${t > 0 && t === maxTrend ? "win" : ""} ltr">${t > 0 ? `+${fmtNum(t)} ★` : "—"}</td>`;
+    })) : "",
+    row("حجم APK", list.map((i) => {
+      const sz = Number(i.apk_size_mb || 0);
+      return `<td class="${sz > 0 && sz === minSize ? "win" : ""} ltr">${sz > 0 ? `${sz} MB` : "—"}</td>`;
+    })),
+    row("آخر إصدار", list.map((i, idx) => {
+      const ts = dates[idx];
+      return `<td class="${ts > 0 && ts === newestTs ? "win" : ""}">${esc(fmtDate(i.release_date || i.pushed_at))}<div class="ltr" style="font-size:0.68rem;color:var(--muted)">${esc(i.tag || "source")}</div></td>`;
+    })),
+    row("المعمارية APK", list.map((i) => {
+      const abis = (i.apk_abis || []).join(", ");
+      const vars = (i.apk_variants || []).join(", ");
+      return `<td class="ltr" style="font-size:0.71rem">${abis ? esc(abis) : "—"}${vars ? `<div style="color:#6ee7b7">${esc(vars)}</div>` : ""}</td>`;
+    })),
+    row("النوع / اللغة", list.map((i) => `<td>${i.type === "app" ? "APK جاهز" : "محرك"}${i.language ? `<div class="ltr" style="color:var(--accent);font-size:0.71rem">${esc(i.language)}</div>` : ""}</td>`)),
+    row("Forks / الرخصة", list.map((i) => {
+      const f = Number(i.forks || 0);
+      return `<td class="${f > 0 && f === maxForks ? "win" : ""} ltr">${fmtNum(f)}${i.license ? `<div style="color:var(--muted);font-size:0.69rem">${esc(i.license)}</div>` : ""}</td>`;
+    })),
+    row("إجراء سريع", list.map((i) => `<td><a class="btn btn-primary" style="height:30px;padding:0 10px;font-size:0.72rem" href="${esc(safeUrl(i.primary_url || i.html_url))}" target="_blank" rel="noopener">${i.has_apk ? "تحميل APK" : "فتح"}</a></td>`))
+  ].filter(Boolean).join("");
+
+  const box = $("compare-content");
+  $("compare-subtitle").textContent = `مقارنة ${list.length} مشاريع — الأفضل في كل صف مظلّل بالأخضر`;
+  box.innerHTML = `<div class="compare-wrap"><table class="compare-table"><thead><tr><th class="cmp-lbl">المعيار</th>${headCols}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end">
+      <button type="button" class="chip-action" id="cmp-share-btn">نسخ رابط المقارنة المباشر</button>
+    </div>`;
+
+  box.querySelectorAll(".avatar-box img").forEach((img) => {
+    img.addEventListener("error", () => { if (img.parentElement) img.parentElement.textContent = img.parentElement.dataset.initial || "R"; }, { once: true });
+  });
+  box.querySelectorAll("[data-cmp-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fn = btn.dataset.cmpRemove;
+      state.compare = state.compare.filter((x) => x.full_name !== fn);
+      saveCompare();
+      renderList();
+      if (state.compare.length < 2) closeOverlay("compare-overlay");
+      else openCompareModal();
+    });
+  });
+  $("cmp-share-btn")?.addEventListener("click", () => {
+    const slugs = list.map((i) => i.full_name).join(",");
+    const u = `${location.origin}${location.pathname}?cmp=${encodeURIComponent(slugs)}`;
+    copyText(u, "اتنسخ رابط المقارنة المباشر ✓");
+  });
+  openOverlay("compare-overlay");
+}
+
 function getRepoSlug() {
   const h = location.hostname;
   if (h.endsWith(".github.io")) {
@@ -138,10 +337,12 @@ function getRepoSlug() {
 function setupLinks() {
   const slug = getRepoSlug();
   $("api-url-box").textContent = new URL("./apps.json", location.href).href;
+  const rssBox = $("rss-url-box");
+  if (rssBox) rssBox.textContent = new URL("./feed.xml", location.href).href;
   const t = encodeURIComponent("اقتراح إضافة مشروع: ");
   const b = encodeURIComponent("رابط المستودع على GitHub:\nالتصنيف المقترح:\nنوعه (تطبيق APK / محرك):\nوصف مختصر:");
-  ["suggest-top", "info-suggest-link"].forEach((id) => ($(id).href = `https://github.com/${slug}/issues/new?title=${t}&body=${b}`));
-  $("info-repo-link").href = `https://github.com/${slug}`;
+  ["suggest-top", "info-suggest-link"].forEach((id) => { if ($(id)) $(id).href = `https://github.com/${slug}/issues/new?title=${t}&body=${b}`; });
+  if ($("info-repo-link")) $("info-repo-link").href = `https://github.com/${slug}`;
 }
 
 /* URL Deep Linking */
@@ -153,15 +354,29 @@ function readUrlState() {
     const q = sp.get("q");
     const sort = sp.get("sort");
     const lang = sp.get("lang");
+    const abi = sp.get("abi");
     const topic = sp.get("topic");
     const repo = sp.get("repo");
+    const cmp = sp.get("cmp");
     if (cat) state.activeCat = cat;
-    if (type && ["all", "app", "engine", "favorites"].includes(type)) state.activeType = type;
+    if (type && ["all", "trending", "app", "engine", "favorites"].includes(type)) state.activeType = type;
     if (q) { $("search").value = q; $("clear-search").classList.add("show"); }
-    if (sort && $("sort")?.querySelector(`option[value="${CSS.escape(sort)}"]`)) $("sort").value = sort;
+    if (sort && $("sort")) {
+      const ok = Array.from($("sort").options).some((o) => o.value === sort);
+      if (ok) $("sort").value = sort;
+    }
     if (lang) state.activeLang = lang;
+    if (abi && $("abi-filter")) {
+      const ok = Array.from($("abi-filter").options).some((o) => o.value === abi);
+      if (ok) { state.activeAbi = abi; $("abi-filter").value = abi; }
+    }
+    if (sp.get("new24") === "1") { state.new24Only = true; $("new24-only")?.classList.add("active"); }
+    if (sp.get("hot") === "1") { state.hotOnly = true; $("hot-only")?.classList.add("active"); }
+    if (sp.get("apk") === "1") { state.apkOnly = true; $("apk-only")?.classList.add("active"); }
+    if (sp.get("score70") === "1") { state.scoreOnly = true; $("score-only")?.classList.add("active"); }
     if (topic) state.activeTopic = topic;
     if (repo) state.pendingRepo = repo.toLowerCase();
+    if (cmp) state.pendingCompare = cmp.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 3);
   } catch {}
 }
 
@@ -175,6 +390,11 @@ function syncUrlState() {
     if (q) sp.set("q", q);
     if (sort !== "score") sp.set("sort", sort);
     if (state.activeLang !== "all") sp.set("lang", state.activeLang);
+    if (state.activeAbi !== "all") sp.set("abi", state.activeAbi);
+    if (state.new24Only) sp.set("new24", "1");
+    if (state.hotOnly) sp.set("hot", "1");
+    if (state.apkOnly) sp.set("apk", "1");
+    if (state.scoreOnly) sp.set("score70", "1");
     if (state.activeTopic) sp.set("topic", state.activeTopic);
     const qs = sp.toString();
     const next = `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`;
@@ -256,6 +476,11 @@ function renderEngineInfo() {
       <div class="mini-stat"><strong class="ltr">${esc(sec)}</strong><span>زمن المسح</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(st.etag_hits ?? 0)} / ${esc(st.api_calls ?? 0)}</strong><span>ETag 304 / API</span></div>
     </div>
+    <div class="sheet-stats">
+      <div class="mini-stat"><strong class="ltr">${esc(st.released_24h ?? state.freshItems.length)}</strong><span>نزل خلال 24س</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.rising_count ?? 0)}</strong><span>مشاريع صاعدة</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.history_days ?? 0)} يوم</strong><span>سجل التريند</span></div>
+    </div>
     <div style="font-size:0.78rem;color:var(--text-soft);margin:8px 0">حالة PWA: <strong style="color:var(--hot)">${pwaText}</strong></div>
     <div class="btn-grid">
       <button type="button" class="btn btn-primary" id="info-refresh-btn">تحديث الفهرس الآن</button>
@@ -293,6 +518,45 @@ function populateLanguages() {
   sel.innerHTML = `<option value="all">اللغة: الكل</option>` + langs.map((l) => `<option value="${esc(l)}">${esc(l)} (${counts[l]})</option>`).join("");
   if (state.activeLang !== "all" && counts[state.activeLang]) sel.value = state.activeLang;
   else state.activeLang = "all";
+}
+
+/* Today's Fresh Strip ("نزل النهاردة") */
+function renderFreshStrip() {
+  const strip = $("fresh-strip");
+  if (!strip) return;
+  const fresh = state.items
+    .filter((i) => isItemNew24h(i))
+    .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "") || (b.radar_score || 0) - (a.radar_score || 0));
+  state.freshItems = fresh;
+
+  if (!fresh.length) {
+    strip.hidden = true;
+    return;
+  }
+  strip.hidden = false;
+  $("fresh-count").textContent = fresh.length;
+  $("fresh-filter-btn").textContent = state.new24Only ? "عرض الكل ✕" : "تصفية الكل ◂";
+
+  const rail = $("fresh-rail");
+  rail.innerHTML = fresh.slice(0, 14).map((a, idx) => {
+    const owner = a.owner || (a.full_name || "G").split("/")[0];
+    const init = (a.name || owner || "R").charAt(0).toUpperCase();
+    const avatar = `https://github.com/${encodeURIComponent(owner)}.png?size=64`;
+    return `<button type="button" class="fresh-item" data-fresh="${idx}">
+      <div class="fresh-item-top">
+        <div class="fresh-item-ico" data-initial="${esc(init)}"><img src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>
+        <div class="fresh-item-name ltr">${esc(a.name)}</div>
+      </div>
+      <div class="fresh-item-meta">
+        <span class="fresh-item-tag ltr">${esc(a.tag || "جديد")}</span>
+        <span>${esc(fmtDate(a.release_date))}</span>
+      </div>
+    </button>`;
+  }).join("");
+
+  rail.querySelectorAll(".fresh-item-ico img").forEach((img) => {
+    img.addEventListener("error", () => { if (img.parentElement) img.parentElement.textContent = img.parentElement.dataset.initial || "R"; }, { once: true });
+  });
 }
 
 const catCount = (cid) => (cid === "all" ? state.items.length : state.items.filter((i) => (i.categories || []).includes(cid)).length);
@@ -343,19 +607,29 @@ function renderCatsHub() {
 }
 
 function updateFilterUI() {
-  const n = (state.activeLang !== "all" ? 1 : 0) + (state.hotOnly ? 1 : 0) + (state.apkOnly ? 1 : 0) + (state.scoreOnly ? 1 : 0) + (state.activeTopic ? 1 : 0);
+  const n =
+    (state.activeLang !== "all" ? 1 : 0) +
+    (state.activeAbi !== "all" ? 1 : 0) +
+    (state.new24Only ? 1 : 0) +
+    (state.hotOnly ? 1 : 0) +
+    (state.apkOnly ? 1 : 0) +
+    (state.scoreOnly ? 1 : 0) +
+    (state.activeTopic ? 1 : 0);
   const badge = $("filter-count");
-  if (badge) { badge.hidden = n === 0; badge.textContent = n ? `(${n})` : ""; }
+  if (badge) { badge.hidden = n === 0; badge.textContent = n ? `${n}` : ""; }
   const rst = $("reset-filters");
   if (rst) rst.hidden = n === 0 && ($("sort")?.value || "score") === "score";
 }
 
 function resetFilters(silent = false) {
-  state.activeLang = "all"; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false; state.activeTopic = "";
-  $("lang-filter").value = "all";
-  $("sort").value = "score";
-  ["hot-only", "apk-only", "score-only"].forEach((id) => $(id)?.classList.remove("active"));
+  state.activeLang = "all"; state.activeAbi = "all"; state.activeTopic = "";
+  state.new24Only = false; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false;
+  if ($("lang-filter")) $("lang-filter").value = "all";
+  if ($("abi-filter")) $("abi-filter").value = "all";
+  if ($("sort")) $("sort").value = "score";
+  ["new24-only", "hot-only", "apk-only", "score-only"].forEach((id) => $(id)?.classList.remove("active"));
   state.visibleLimit = 24;
+  renderFreshStrip();
   updateFilterUI();
   if (!silent) { renderList(); toast("تمت إعادة ضبط الفلاتر"); }
 }
@@ -372,11 +646,13 @@ function setActiveType(type, skipRender = false) {
   if (!skipRender) { renderCatTrigger(); renderList(); }
 }
 
-/* Smart Local Multi-Token + Arabic Search */
+/* Smart Local Multi-Token + Arabic + ABI Search */
 function buildSearchIndex(items) {
   items.forEach((a) => {
     const catLabels = (a.categories || []).map((cid) => state.catMap.get(cid)?.label || cid).join(" ");
-    a._hay = `${a.name} ${a.full_name} ${a.description} ${a.language} ${(a.topics || []).join(" ")} ${catLabels}`.toLowerCase();
+    const abis = (a.apk_abis || []).join(" ");
+    const vars = (a.apk_variants || []).join(" ");
+    a._hay = `${a.name} ${a.full_name} ${a.description} ${a.language} ${a.license} ${abis} ${vars} ${(a.topics || []).join(" ")} ${catLabels}`.toLowerCase();
   });
 }
 
@@ -414,6 +690,10 @@ function searchEverywhere() {
   toast("تم عرض النتائج من كل الأقسام ✓");
 }
 
+function hasTrendHistory() {
+  return state.items.some((i) => Number(i.stars_7d || 0) > 0 || Number(i.stars_24h || 0) > 0);
+}
+
 function renderBanner() {
   const b = $("banner");
   if (state.offline) {
@@ -435,6 +715,16 @@ function renderBanner() {
     $("clear-topic").addEventListener("click", () => { state.activeTopic = ""; state.visibleLimit = 24; updateFilterUI(); renderList(); });
     return;
   }
+  if (state.activeType === "trending") {
+    b.hidden = false; b.className = "banner trend";
+    const hasHist = hasTrendHistory();
+    const hDays = Number(state.stats?.history_days || 0);
+    b.innerHTML = hasHist
+      ? `<span>🔥 <strong>تريند الأسبوع:</strong> أسرع المشاريع صعودًا في النجوم (${state.filtered.length} مشروع • سجل ${hDays || 2} يوم)</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`
+      : `<span>🔥 <strong>تريند الأسبوع:</strong> تم تسجيل لقطة النجوم الأولى — أرقام الصعود (+★) تبدأ تلقائيًا من الغد؛ حاليًا تُعرض أنشط المشاريع.</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`;
+    $("exit-trend").addEventListener("click", () => setActiveType("all"));
+    return;
+  }
   if (state.activeCat !== "all" && state.activeType !== "favorites") {
     const c = state.catMap.get(state.activeCat);
     b.hidden = false; b.className = "banner";
@@ -452,25 +742,49 @@ function renderBanner() {
   b.hidden = true;
 }
 
+function matchesAbiFilter(item) {
+  if (state.activeAbi === "all") return true;
+  if (state.activeAbi === "foss") {
+    return (item.apk_variants || []).some((v) => FOSS_VARIANTS.has(v));
+  }
+  return (item.apk_abis || []).includes(state.activeAbi);
+}
+
 function computeFiltered() {
   if (state.liveMode) {
     return state.liveItems.filter((a) => (!state.hotOnly || a.activity_status === "hot") && (state.activeLang === "all" || a.language === state.activeLang));
   }
   const q = $("search").value.trim();
-  const sortBy = $("sort")?.value || "score";
+  const sortBy = state.activeType === "trending" ? "trend" : ($("sort")?.value || "score");
   const base = state.activeType === "favorites" ? loadFavs() : state.items;
+  const hasHist = hasTrendHistory();
+
   const res = base.filter((a) => {
     if (state.activeType === "app" && a.type !== "app") return false;
     if (state.activeType === "engine" && a.type !== "engine") return false;
+    if (state.activeType === "trending") {
+      if (hasHist && Number(a.stars_7d || 0) <= 0 && Number(a.stars_24h || 0) <= 0) return false;
+      if (!hasHist && a.activity_status !== "hot") return false;
+    }
     if (state.activeType !== "favorites" && state.activeCat !== "all" && !(a.categories || []).includes(state.activeCat)) return false;
     if (state.activeLang !== "all" && a.language !== state.activeLang) return false;
+    if (!matchesAbiFilter(a)) return false;
+    if (state.new24Only && !isItemNew24h(a)) return false;
     if (state.hotOnly && a.activity_status !== "hot") return false;
     if (state.apkOnly && !a.has_apk) return false;
     if (state.scoreOnly && Number(a.radar_score || 0) < 70) return false;
     if (state.activeTopic && !(a.topics || []).includes(state.activeTopic)) return false;
     return matchesQuery(a, q);
   });
+
   res.sort((a, b) => {
+    if (sortBy === "trend") {
+      return (Number(b.stars_7d || 0) - Number(a.stars_7d || 0))
+        || (Number(b.stars_24h || 0) - Number(a.stars_24h || 0))
+        || ((isItemNew24h(b) ? 1 : 0) - (isItemNew24h(a) ? 1 : 0))
+        || (Number(b.radar_score || 0) - Number(a.radar_score || 0))
+        || ((b.stars || 0) - (a.stars || 0));
+    }
     if (sortBy === "score") {
       return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
         || (Number(b.radar_score || 0) - Number(a.radar_score || 0))
@@ -481,7 +795,7 @@ function computeFiltered() {
     if (sortBy === "forks") return (b.forks || 0) - (a.forks || 0);
     if (sortBy === "pushed") return (b.pushed_at || "").localeCompare(a.pushed_at || "");
     if (sortBy === "size") return (a.apk_size_mb > 0 ? a.apk_size_mb : 9e5) - (b.apk_size_mb > 0 ? b.apk_size_mb : 9e5);
-    return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || (b.release_date || b.pushed_at || "").localeCompare(a.release_date || a.pushed_at || "");
+    return (b.release_date || b.pushed_at || "").localeCompare(a.release_date || a.pushed_at || "");
   });
   return res;
 }
@@ -496,7 +810,7 @@ function renderEmptyState() {
     return;
   }
   const q = $("search").value.trim();
-  const isScoped = state.activeCat !== "all" || state.activeType !== "all" || state.activeLang !== "all" || state.hotOnly || state.apkOnly || state.scoreOnly || Boolean(state.activeTopic);
+  const isScoped = state.activeCat !== "all" || state.activeType !== "all" || state.activeLang !== "all" || state.activeAbi !== "all" || state.new24Only || state.hotOnly || state.apkOnly || state.scoreOnly || Boolean(state.activeTopic);
   const globalHits = !state.liveMode && q && isScoped ? countGlobalMatches(q) : 0;
 
   let actions = "";
@@ -531,23 +845,35 @@ function renderList() {
   list.innerHTML = slice.map((a, idx) => {
     const act = actBadge(a.activity_status);
     const saved = isFav(a.full_name);
+    const compared = isCompared(a.full_name);
+    const isNew = isItemNew24h(a);
+    const isTrend = Number(a.stars_7d || 0) >= 20 || a.trend_label === "تريند ساخن";
+    const cardCls = `card${isNew ? " is-new" : isTrend ? " is-trending" : a.pinned ? " is-pinned" : ""}`;
     const owner = a.owner || (a.full_name || "G").split("/")[0];
     const init = (a.name || owner || "R").charAt(0).toUpperCase();
     const avatar = `https://github.com/${encodeURIComponent(owner)}.png?size=84`;
     const color = LANG_COLORS[a.language] || "var(--accent)";
     const pText = a.has_apk ? "تحميل APK" : a.has_release ? "آخر إصدار" : "فتح المشروع";
     const topics = (a.topics || []).slice(0, 3).map((t) => `<button type="button" class="topic-chip ltr" data-topic="${esc(t)}">#${esc(t)}</button>`).join("");
-    return `<article class="card"><div>
+
+    return `<article class="${cardCls}"><div>
       <div class="card-top">
         <div class="card-identity" data-detail="${idx}">
           <div class="avatar-box" data-initial="${esc(init)}"><img src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>
           <div class="title-group"><h2 class="app-title ltr">${esc(a.name)}</h2><div class="repo-sub ltr">${esc(a.full_name)}</div></div>
         </div>
-        <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-fav="${idx}" aria-label="حفظ في المفضلة">
-          <svg viewBox="0 0 24 24" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        </button>
+        <div class="card-top-actions">
+          <button type="button" class="cmp-btn ${compared ? "selected" : ""}" data-cmp="${idx}" aria-label="إضافة للمقارنة" title="مقارنة سريعة">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+          </button>
+          <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-fav="${idx}" aria-label="حفظ في المفضلة" title="المفضلة">
+            <svg viewBox="0 0 24 24" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+        </div>
       </div>
       <div class="badges">
+        ${isNew ? `<span class="badge new-24h">⚡ جديد 24س</span>` : ""}
+        ${trendBadge(a)}
         ${scoreBadge(a)}
         <span class="badge ${act.cls}"><span class="dot"></span>${act.text}</span>
         ${a.type === "engine" ? `<span class="badge engine">محرك / تقنية</span>` : `<span class="badge active">APK جاهز</span>`}
@@ -563,6 +889,7 @@ function renderList() {
         ${a.language ? `<span class="meta-chip ltr"><span class="lang-dot" style="background:${color}"></span>${esc(a.language)}</span>` : ""}
         ${a.apk_size_mb > 0 ? `<span class="meta-chip ltr">${esc(a.apk_size_mb)} MB</span>` : ""}
       </div>
+      ${abiChipsHtml(a, 4)}
       ${topics ? `<div class="topics-row">${topics}</div>` : ""}
       <div class="card-actions">
         <a class="btn btn-primary" href="${esc(safeUrl(a.primary_url || a.html_url))}" target="_blank" rel="noopener">${pText}</a>
@@ -592,6 +919,8 @@ function openDetail(item) {
   const radarShareUrl = `${location.origin}${location.pathname}?repo=${encodeURIComponent(item.full_name || "")}`;
   const assets = Array.isArray(item.assets) ? item.assets : [];
   const sc = Math.min(100, Math.max(0, Number(item.radar_score || 0)));
+  const compared = isCompared(item.full_name);
+
   const scoreHtml = sc > 0 ? `
     <div class="score-box">
       <div class="score-box-head">
@@ -601,24 +930,59 @@ function openDetail(item) {
       <div class="score-track" style="margin:0 0 6px"><div class="score-fill ${scoreTier(sc)}" style="width:${sc}%"></div></div>
       <div class="score-box-note">حداثة الإصدار (30) • جاهزية APK/الإصدار (25) • النجوم والـ Forks (25) • الوصف والرخصة والوسوم (20)</div>
     </div>` : "";
+
+  const notesHtml = item.release_notes ? `
+    <div class="notes-box">
+      <div class="notes-box-head">
+        <span>إيه الجديد في ${esc(item.tag || "آخر إصدار")}؟</span>
+        <span style="font-size:0.68rem;color:var(--muted)">متاح أوفلاين ✓</span>
+      </div>
+      <div class="notes-body" dir="auto">${esc(item.release_notes)}</div>
+    </div>` : "";
+
   const assetsHtml = assets.length
-    ? assets.map((v) => `<div class="asset-row"><span class="asset-name ltr">${esc(v.name)}</span><div class="asset-meta"><span class="asset-size ltr">${esc(v.size_mb)} MB</span><a class="btn btn-primary" style="height:30px;padding:0 10px" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">تحميل</a></div></div>`).join("")
+    ? assets.map((v) => {
+        const tags = [
+          v.abi ? `<span class="abi-chip abi ltr">${esc(v.abi)}</span>` : "",
+          v.variant ? `<span class="abi-chip variant ltr">${esc(v.variant)}</span>` : ""
+        ].filter(Boolean).join("");
+        return `<div class="asset-row">
+          <div class="asset-main">
+            <span class="asset-name ltr">${esc(v.name)}</span>
+            ${tags ? `<div class="asset-tags">${tags}</div>` : ""}
+          </div>
+          <div class="asset-meta">
+            <span class="asset-size ltr">${esc(v.size_mb)} MB</span>
+            <a class="btn btn-primary" style="height:30px;padding:0 10px" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">تحميل</a>
+          </div>
+        </div>`;
+      }).join("")
     : `<div style="font-size:0.8rem;color:var(--muted)">مفيش ملفات محفوظة حاليًا — جرّب الفحص اللحظي تحت.</div>`;
+
   const cats = (item.categories || []).map((cid) => `<span class="badge active">${esc(state.catMap.get(cid)?.label || cid)}</span>`).join("");
+  const starDeltaNote = Number(item.stars_7d || 0) > 0 ? ` (+${fmtNum(item.stars_7d)})` : "";
+
   const box = $("detail-content");
   box.innerHTML = `
     <div class="sheet-head">
       <div style="display:flex;gap:12px;align-items:center;min-width:0">
-        <div class="avatar-box" style="width:52px;height:52px;border-radius:14px" data-initial="${esc(init)}"><img src="https://github.com/${encodeURIComponent(owner)}.png?size=96" alt="" referrerpolicy="no-referrer" /></div>
+        <div class="avatar-box" style="width:50px;height:50px;border-radius:14px" data-initial="${esc(init)}"><img src="https://github.com/${encodeURIComponent(owner)}.png?size=96" alt="" referrerpolicy="no-referrer" /></div>
         <div style="min-width:0"><h2 class="sheet-title ltr" id="sheet-title">${esc(item.name)}</h2><div class="repo-sub ltr">${esc(item.full_name)}</div></div>
       </div>
       <button type="button" class="icon-btn" id="detail-close" aria-label="إغلاق">×</button>
     </div>
-    <div class="badges">${cats || `<span class="badge steady">نتيجة بحث حي</span>`}${item.license ? `<span class="badge pin ltr">${esc(item.license)}</span>` : ""}</div>
+    <div class="badges">
+      ${isItemNew24h(item) ? `<span class="badge new-24h">⚡ جديد 24س</span>` : ""}
+      ${trendBadge(item)}
+      ${cats || `<span class="badge steady">نتيجة بحث حي</span>`}
+      ${item.license ? `<span class="badge pin ltr">${esc(item.license)}</span>` : ""}
+    </div>
     <p style="font-size:0.86rem;line-height:1.7;color:var(--text-soft);margin:8px 0 0" dir="auto">${esc(item.description || "لا يوجد وصف متاح.")}</p>
+    ${abiChipsHtml(item, 6)}
     ${scoreHtml}
+    ${notesHtml}
     <div class="sheet-stats">
-      <div class="mini-stat"><strong class="ltr">★ ${Number(item.stars || 0).toLocaleString("en-US")}</strong><span>نجوم</span></div>
+      <div class="mini-stat"><strong class="ltr">★ ${Number(item.stars || 0).toLocaleString("en-US")}${starDeltaNote}</strong><span>نجوم</span></div>
       <div class="mini-stat"><strong class="ltr">${Number(item.forks || 0).toLocaleString("en-US")}</strong><span>Forks</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(item.tag || "source")}</strong><span>آخر إصدار</span></div>
     </div>
@@ -626,9 +990,10 @@ function openDetail(item) {
       <a class="btn btn-primary" href="${esc(safeUrl(item.primary_url || item.html_url))}" target="_blank" rel="noopener">${item.has_apk ? "تحميل أفضل APK" : "فتح الإصدار"}</a>
       <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة GitHub</a>
       <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
-      <button type="button" class="btn" id="d-copy-atom">نسخ Atom Feed</button>
+      <button type="button" class="btn" id="d-cmp-toggle">${compared ? "في المقارنة ✓" : "أضف للمقارنة"}</button>
       <button type="button" class="btn" id="d-share">مشاركة رابط الرادار</button>
       <button type="button" class="btn" id="d-check-live">فحص آخر إصدار الآن</button>
+      <button type="button" class="btn" id="d-copy-atom" style="grid-column:1/-1">نسخ رابط Atom Feed للتحديثات</button>
     </div>
     <div id="live-release-zone"></div>
     <div class="sheet-section"><h3>ملفات الإصدار (${assets.length})</h3>${assetsHtml}</div>
@@ -637,11 +1002,16 @@ function openDetail(item) {
       <span>تحديث الكود: <strong style="color:var(--text)">${esc(fmtDate(item.pushed_at))}</strong></span>
       <span>Issues: <strong class="ltr" style="color:var(--text)">${esc(item.open_issues ?? 0)}</strong></span>
     </div></div>`;
+
   const img = box.querySelector(".avatar-box img");
   img?.addEventListener("error", () => { img.parentElement.textContent = img.parentElement.dataset.initial || "R"; }, { once: true });
   $("detail-close").addEventListener("click", () => closeOverlay("detail-overlay"));
   $("d-copy-obt").addEventListener("click", () => copyText(baseUrl, "اتنسخ رابط Obtainium ✓"));
   $("d-copy-atom").addEventListener("click", () => copyText(atomUrl, "اتنسخ رابط Atom Feed ✓"));
+  $("d-cmp-toggle").addEventListener("click", () => {
+    toggleCompare(item);
+    $("d-cmp-toggle").textContent = isCompared(item.full_name) ? "في المقارنة ✓" : "أضف للمقارنة";
+  });
   $("d-share").addEventListener("click", async () => {
     const shareUrl = item.full_name ? radarShareUrl : baseUrl;
     if (navigator.share) { try { await navigator.share({ title: `${item.name} — رادار المصادر المفتوحة`, text: item.description || item.full_name, url: shareUrl }); } catch {} }
@@ -650,274 +1020,3 @@ function openDetail(item) {
   $("d-check-live").addEventListener("click", () => checkLatestLive(item));
   openOverlay("detail-overlay");
 }
-
-async function checkLatestLive(item) {
-  if (!navigator.onLine) { toast("الفحص اللحظي يحتاج اتصال بالإنترنت"); return; }
-  const parts = (item.full_name || "").split("/");
-  if (parts.length !== 2) return;
-  const btn = $("d-check-live"), zone = $("live-release-zone");
-  btn.disabled = true; btn.textContent = "جاري الفحص...";
-  zone.innerHTML = `<div class="live-box">جاري الاتصال مباشر بـ GitHub API...</div>`;
-  try {
-    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(parts[0])}/${encodeURIComponent(parts[1])}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
-    if (res.status === 404) { zone.innerHTML = `<div class="live-box">مفيش إصدار رسمي منشور (Latest Release) حاليًا للمشروع ده.</div>`; return; }
-    if (res.status === 403 || res.status === 429) { zone.innerHTML = `<div class="live-box">وصلت لحد الفحص اللحظي المؤقت من GitHub — استنى شوية وجرّب تاني.</div>`; return; }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const rel = await res.json();
-    const apks = (rel.assets || []).filter((a) => (a.name || "").toLowerCase().endsWith(".apk") && (a.browser_download_url || "").startsWith("https://"));
-    const apkHtml = apks.slice(0, 4).map((a) => `<div class="asset-row" style="margin-top:6px"><span class="asset-name ltr">${esc(a.name)}</span><div class="asset-meta"><span class="asset-size ltr">${((a.size || 0) / 1048576).toFixed(1)} MB</span><a class="btn btn-primary" style="height:28px;padding:0 9px" href="${esc(safeUrl(a.browser_download_url))}" target="_blank" rel="noopener">APK</a></div></div>`).join("");
-    zone.innerHTML = `<div class="live-box"><strong style="color:var(--hot)">أحدث إصدار حي: <span class="ltr">${esc(rel.tag_name || "latest")}</span></strong> (${esc(fmtDate(rel.published_at))})${apkHtml}<div style="margin-top:8px" dir="auto">${esc((rel.body || "لا توجد ملاحظات إصدار.").slice(0, 700))}</div></div>`;
-  } catch { zone.innerHTML = `<div class="live-box">تعذّر الفحص اللحظي حاليًا. تأكد من الإنترنت وجرّب تاني.</div>`; }
-  finally { btn.disabled = false; btn.textContent = "فحص آخر إصدار الآن"; }
-}
-
-function translateArabicQuery(raw) {
-  let out = raw, changed = false;
-  for (const [ar, en] of AR_LIVE_MAP) {
-    if (out.includes(ar)) { out = out.replaceAll(ar, ` ${en} `); changed = true; }
-  }
-  return changed ? out.replace(/\s+/g, " ").trim() : raw;
-}
-
-async function runLiveSearch() {
-  if (!navigator.onLine) { toast("البحث الحي يحتاج اتصال بالإنترنت"); return; }
-  const raw = $("search").value.trim();
-  if (!raw) { toast("اكتب كلمة البحث الأول فوق"); $("search").focus(); return; }
-  const mapped = translateArabicQuery(raw);
-  const btn = $("live-btn"), lbl = btn.querySelector("span") || btn;
-  btn.disabled = true; lbl.textContent = "جاري...";
-  try {
-    const res = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${mapped} archived:false`)}&sort=stars&order=desc&per_page=18`, { headers: { Accept: "application/vnd.github+json" } });
-    if (res.status === 403 || res.status === 429) { toast("وصلت لحد البحث الحي المؤقت (حوالي 10/دقيقة)"); return; }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    state.liveItems = (data.items || []).map((r) => {
-      const p = r.pushed_at || "";
-      const days = p ? (Date.now() - new Date(p).getTime()) / 86400000 : 999;
-      return {
-        id: (r.full_name || "").toLowerCase(), name: r.name || "", full_name: r.full_name || "",
-        owner: (r.full_name || "").split("/")[0] || "", description: r.description || "",
-        html_url: r.html_url || "", primary_url: r.html_url ? `${r.html_url}/releases` : "",
-        type: "engine", has_release: false, has_apk: false, pinned: false,
-        stars: r.stargazers_count || 0, forks: r.forks_count || 0, open_issues: r.open_issues_count || 0,
-        language: r.language || "", license: r.license && r.license.spdx_id !== "NOASSERTION" ? r.license.spdx_id : "",
-        topics: (r.topics || []).slice(0, 8), categories: [], tag: "حي", release_date: p, pushed_at: p,
-        activity_status: days <= 30 ? "hot" : days <= 120 ? "active" : "steady", prerelease: false, apk_size_mb: 0, assets: [],
-        radar_score: 0, score_label: ""
-      };
-    });
-    state.liveQuery = raw; state.liveUsedQuery = mapped; state.liveMode = true; state.visibleLimit = 24;
-    renderCatTrigger(); renderCatsHub(); renderList(); toast(`جابلك ${state.liveItems.length} نتيجة مباشرة`);
-  } catch { toast("تعذّر الاتصال بـ GitHub حاليًا"); }
-  finally { btn.disabled = false; lbl.textContent = "بحث حي"; }
-}
-
-function downloadFile(name, content, mime) {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url); toast(`تم تنزيل ${name} ✓`);
-}
-
-function bindEvents() {
-  $("theme-btn").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") || "obsidian";
-    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-    applyTheme(next); toast(`الثيم: ${THEME_LABELS[next]}`);
-  });
-
-  const searchEl = $("search"), clearBtn = $("clear-search");
-  let debounceTimer = null;
-  $("search-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    clearTimeout(debounceTimer);
-    if (state.liveMode) { runLiveSearch(); return; }
-    renderList();
-    if (!state.filtered.length && !countGlobalMatches(searchEl.value.trim())) runLiveSearch();
-    else searchEl.blur();
-  });
-  searchEl.addEventListener("input", () => {
-    clearBtn.classList.toggle("show", searchEl.value.length > 0);
-    if (state.liveMode) return;
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => { state.visibleLimit = 24; renderList(); }, 110);
-  });
-  clearBtn.addEventListener("click", () => {
-    clearTimeout(debounceTimer);
-    searchEl.value = ""; clearBtn.classList.remove("show");
-    if (state.liveMode) { state.liveMode = false; renderCatTrigger(); renderCatsHub(); }
-    state.visibleLimit = 24; renderList();
-  });
-  $("live-btn").addEventListener("click", runLiveSearch);
-
-  $("filter-toggle").addEventListener("click", (e) => {
-    const open = $("filter-drawer").classList.toggle("open");
-    e.currentTarget.classList.toggle("open", open);
-    e.currentTarget.setAttribute("aria-expanded", String(open));
-  });
-  $("sort").addEventListener("change", () => { state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("lang-filter").addEventListener("change", (e) => { state.activeLang = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("hot-only").addEventListener("click", (e) => { state.hotOnly = !state.hotOnly; e.currentTarget.classList.toggle("active", state.hotOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("apk-only").addEventListener("click", (e) => { state.apkOnly = !state.apkOnly; e.currentTarget.classList.toggle("active", state.apkOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("score-only")?.addEventListener("click", (e) => { state.scoreOnly = !state.scoreOnly; e.currentTarget.classList.toggle("active", state.scoreOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("reset-filters")?.addEventListener("click", () => resetFilters(false));
-
-  document.querySelectorAll("[data-stat-action]").forEach((el) => {
-    const act = () => {
-      const a = el.dataset.statAction;
-      if (a === "cats") { renderCatsHub(); openOverlay("cats-overlay"); }
-      else setActiveType(a);
-    };
-    el.addEventListener("click", act);
-    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
-  });
-
-  $("type-tabs").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn"); if (!btn) return;
-    setActiveType(btn.dataset.type);
-  });
-
-  $("cat-trigger").addEventListener("click", () => { renderCatsHub(); openOverlay("cats-overlay"); });
-  $("cats-type-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn"); if (!btn) return;
-    state.catModalType = btn.dataset.ctype;
-    document.querySelectorAll("#cats-type-tabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderCatsHub();
-  });
-  $("cats-grid").addEventListener("click", (e) => {
-    const card = e.target.closest(".cat-card"); if (!card) return;
-    state.liveMode = false;
-    state.activeCat = card.dataset.cat;
-    state.visibleLimit = 24;
-    if (state.activeType === "favorites") setActiveType("all", true);
-    renderCatTrigger(); renderCatsHub(); renderList();
-    closeOverlay("cats-overlay");
-  });
-
-  $("view-toggle").addEventListener("click", () => {
-    state.compact = !state.compact;
-    try { localStorage.setItem(VIEW_KEY, state.compact ? "compact" : "grid"); } catch {}
-    $("view-label").textContent = state.compact ? "قائمة" : "شبكة";
-    renderList();
-  });
-
-  $("list").addEventListener("click", (e) => {
-    const fav = e.target.closest("[data-fav]");
-    if (fav) { toggleFav(state.filtered[Number(fav.dataset.fav)]); return; }
-    const cp = e.target.closest("[data-copy]");
-    if (cp) {
-      const it = state.filtered[Number(cp.dataset.copy)];
-      if (it) copyText(safeUrl(it.html_url), it.has_apk ? "اتنسخ رابط Obtainium ✓" : "اتنسخ رابط المشروع ✓");
-      return;
-    }
-    const tp = e.target.closest("[data-topic]");
-    if (tp) { state.liveMode = false; state.activeTopic = tp.dataset.topic; state.visibleLimit = 24; updateFilterUI(); renderCatTrigger(); renderList(); scrollTo({ top: 0, behavior: "smooth" }); return; }
-    const dt = e.target.closest("[data-detail]");
-    if (dt) openDetail(state.filtered[Number(dt.dataset.detail)]);
-  });
-
-  $("more-btn").addEventListener("click", () => { state.visibleLimit += 24; renderList(); });
-  $("export-open-btn").addEventListener("click", () => { $("export-subtitle").textContent = `${state.filtered.length} عنصر في القائمة الحالية`; openOverlay("export-overlay"); });
-  $("info-open-btn").addEventListener("click", () => { renderEngineInfo(); openOverlay("info-overlay"); });
-  $("copy-api-btn").addEventListener("click", () => copyText(new URL("./apps.json", location.href).href, "اتنسخ رابط apps.json ✓"));
-
-  $("exp-md").addEventListener("click", () => {
-    if (!state.filtered.length) return;
-    const lines = ["# قائمة من رادار المصادر المفتوحة", "", `التاريخ: ${new Date().toISOString().slice(0, 10)} — العدد: ${state.filtered.length}`, ""];
-    state.filtered.forEach((i) => {
-      const sc = Number(i.radar_score || 0) > 0 ? ` • Score ${i.radar_score}/100` : "";
-      lines.push(`- **[${i.name}](${safeUrl(i.html_url)})** — ★ ${i.stars || 0}${sc} • \`${i.tag || "source"}\`${i.has_apk ? ` • [APK](${safeUrl(i.primary_url)})` : ""}${i.description ? ` — ${i.description.replace(/\s+/g, " ").trim()}` : ""}`);
-    });
-    downloadFile("radar-awesome-list.md", lines.join("\n"), "text/markdown;charset=utf-8");
-  });
-  $("exp-json").addEventListener("click", () => {
-    if (!state.filtered.length) return;
-    downloadFile("radar-export.json", JSON.stringify({ exported_at: new Date().toISOString(), count: state.filtered.length, items: state.filtered }, null, 2), "application/json;charset=utf-8");
-  });
-  $("exp-txt").addEventListener("click", () => {
-    if (!state.filtered.length) return;
-    downloadFile("radar-links.txt", state.filtered.map((i) => safeUrl(i.html_url)).join("\n"), "text/plain;charset=utf-8");
-  });
-  $("exp-copy").addEventListener("click", () => {
-    if (!state.filtered.length) return;
-    copyText(state.filtered.map((i) => safeUrl(i.html_url)).join("\n"), `اتنسخ ${state.filtered.length} رابط ✓`);
-  });
-
-  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
-  document.querySelectorAll(".overlay").forEach((ov) => ov.addEventListener("click", (e) => { if (e.target === ov) closeOverlay(ov.id); }));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { document.querySelectorAll(".overlay.open").forEach((ov) => closeOverlay(ov.id)); return; }
-    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
-      e.preventDefault(); searchEl.focus();
-    }
-  });
-}
-
-async function loadData(silent = false) {
-  if (!silent) $("status-text").textContent = "جاري تحميل الفهرس...";
-  $("list").setAttribute("aria-busy", "true");
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
-  try {
-    const res = await fetch(`./apps.json?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    state.offline = res.headers.get("X-Radar-Offline") === "1" || !navigator.onLine;
-    const data = await res.json();
-    state.items = Array.isArray(data.apps) ? data.apps : [];
-    state.categories = Array.isArray(data.categories) ? data.categories : [];
-    state.catMap = new Map(state.categories.map((c) => [c.id, c]));
-    state.engine = data.engine || "";
-    state.stats = data.stats || null;
-    if (state.activeCat !== "all" && !state.catMap.has(state.activeCat)) state.activeCat = "all";
-    buildSearchIndex(state.items);
-
-    const st = data.stats || {};
-    animateCounter($("st-total"), st.total ?? state.items.length);
-    animateCounter($("st-apps"), st.apps_count ?? state.items.filter((i) => i.type === "app").length);
-    animateCounter($("st-engines"), st.engines_count ?? state.items.filter((i) => i.type === "engine").length);
-    animateCounter($("st-cats"), st.categories_count ?? state.categories.length);
-    $("status-text").textContent = state.offline
-      ? `وضع أوفلاين • نسخة ${fmtDate(data.generated_at)}`
-      : `محدّث: ${fmtDate(data.generated_at)}${state.engine ? ` • ${state.engine}` : ""}`;
-
-    populateLanguages();
-    setActiveType(state.activeType, true);
-    renderEngineInfo();
-    renderCatTrigger();
-    renderCatsHub();
-    updateFilterUI();
-    renderList();
-
-    if (state.pendingRepo) {
-      const target = state.items.find((i) => (i.full_name || "").toLowerCase() === state.pendingRepo);
-      state.pendingRepo = "";
-      if (target) openDetail(target);
-    }
-    if (silent) toast("تم تحديث الفهرس بأحدث بيانات ✓");
-  } catch (err) {
-    $("status-text").textContent = "تعذّر تحميل الفهرس";
-    if (!state.items.length) {
-      const msg = err.name === "AbortError" ? "انتهت مهلة الاتصال بملف apps.json." : `الخطأ: ${esc(err.message || "غير معروف")}`;
-      $("list").innerHTML = `<div class="empty">تعذّر تحميل ملف <strong>apps.json</strong> حاليًا.<br>${msg}<br><button type="button" class="more-btn" id="retry-load" style="margin-top:12px">إعادة المحاولة</button></div>`;
-      $("retry-load")?.addEventListener("click", () => loadData(false));
-    } else {
-      toast("تعذّر التحديث حاليًا — شغال على النسخة المحفوظة");
-    }
-  } finally {
-    clearTimeout(timer);
-    $("list").setAttribute("aria-busy", "false");
-  }
-}
-
-function init() {
-  try { applyTheme(localStorage.getItem(THEME_KEY) || "obsidian"); } catch { applyTheme("obsidian"); }
-  try { state.compact = localStorage.getItem(VIEW_KEY) === "compact"; $("view-label").textContent = state.compact ? "قائمة" : "شبكة"; } catch {}
-  readUrlState();
-  saveFavs(loadFavs());
-  setupLinks();
-  bindEvents();
-  registerSW();
-  loadData(false);
-}
-
-init();
