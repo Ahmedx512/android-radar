@@ -1,14 +1,14 @@
-const SW_VERSION = "v5";
+const SW_VERSION = "v6";
 const SHELL_CACHE = `open-radar-shell-${SW_VERSION}`;
 const DATA_CACHE = `open-radar-data-${SW_VERSION}`;
 const MEDIA_CACHE = `open-radar-media-${SW_VERSION}`;
-const MAX_MEDIA_ITEMS = 120;
+const MAX_MEDIA_ITEMS = 150;
 
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=4",
-  "./app.js?v=4",
+  "./style.css?v=5",
+  "./app.js?v=5",
   "./icon.svg",
   "./manifest.json"
 ];
@@ -71,8 +71,8 @@ self.addEventListener("message", (event) => {
   }
 });
 
-async function handleDataRequest(request) {
-  const cleanKey = toScopeUrl("./apps.json");
+async function handleDataRequest(request, cleanPath, isFeed = false) {
+  const cleanKey = toScopeUrl(cleanPath);
   const cache = await caches.open(DATA_CACHE);
   try {
     const res = await fetchWithTimeout(request.url, { cache: "no-store" }, 7000);
@@ -91,6 +91,12 @@ async function handleDataRequest(request) {
         status: cached.status,
         statusText: cached.statusText,
         headers
+      });
+    }
+    if (isFeed) {
+      return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>Offline</title></channel></rss>", {
+        status: 503,
+        headers: { "Content-Type": "application/rss+xml; charset=utf-8", "X-Radar-Offline": "1" }
       });
     }
     return new Response(JSON.stringify({ error: "offline", apps: [], categories: [] }), {
@@ -154,7 +160,12 @@ self.addEventListener("fetch", (event) => {
   const isSameOrigin = url.origin === self.location.origin;
 
   if (isSameOrigin && url.pathname.endsWith("/apps.json")) {
-    event.respondWith(handleDataRequest(request));
+    event.respondWith(handleDataRequest(request, "./apps.json", false));
+    return;
+  }
+
+  if (isSameOrigin && url.pathname.endsWith("/feed.xml")) {
+    event.respondWith(handleDataRequest(request, "./feed.xml", true));
     return;
   }
 
