@@ -1,227 +1,164 @@
 <div align="center">
 
-<a href="https://ahmedx512.github.io/android-radar/">
-  <img src="https://ahmedx512.github.io/android-radar/icon.svg" alt="شعار رادار المصادر المفتوحة" width="96" height="96" />
-</a>
+<img src="./icon.svg" width="96" height="96" alt="شعار رادار المصادر المفتوحة" />
 
-# رادار المصادر المفتوحة — Open Android Radar
+# رادار المصادر المفتوحة
 
-**رادار حي ومؤتمت يرصد أحدث تطبيقات أندرويد مفتوحة المصدر (APK) ومحركات القرآن والتجويد والهندسة العكسية والذكاء الاصطناعي من GitHub — بتقييم جودة `Radar Score` وتحديث تلقائي كل 3 ساعات.**
+**فهرس عربي حيّ يرصد أحدث تطبيقات أندرويد (APK) ومحركات القرآن والهندسة العكسية والذكاء الاصطناعي من GitHub — بتحديث تلقائي كل 3 ساعات، من غير سيرفر، ومن غير زحمة في سجل التحديثات.**
 
 <p>
-  <a href="https://ahmedx512.github.io/android-radar/">
-    <img src="https://img.shields.io/badge/Live_Radar-GitHub_Pages-0284c7?style=for-the-badge&logo=githubpages&logoColor=white" alt="الموقع المباشر" />
-  </a>
-  <a href="https://github.com/Ahmedx512/android-radar/actions/workflows/go.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Ahmedx512/android-radar/go.yml?branch=main&style=for-the-badge&label=Go%20Engine&logo=githubactions&logoColor=white" alt="حالة محرك Go" />
-  </a>
-  <img src="https://img.shields.io/badge/Go-1.22%2B_Stdlib_Only-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="محرك Go" />
-  <a href="https://github.com/Ahmedx512/android-radar/commits/main">
-    <img src="https://img.shields.io/github/last-commit/Ahmedx512/android-radar?style=for-the-badge&color=10b981&label=Last%20Sync" alt="آخر تحديث" />
-  </a>
-  <a href="https://github.com/Ahmedx512/android-radar/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-6366f1?style=for-the-badge" alt="رخصة MIT" />
-  </a>
-  <a href="https://github.com/Ahmedx512/android-radar/stargazers">
-    <img src="https://img.shields.io/github/stars/Ahmedx512/android-radar?style=for-the-badge&color=f59e0b" alt="النجوم" />
-  </a>
+  <a href="https://ahmedx512.github.io/android-radar/"><img src="https://img.shields.io/badge/Live_Radar-Online-0ea5e9?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Radar" /></a>
+  <a href="#كيف-يعمل-المحرك"><img src="https://img.shields.io/badge/Engine-go--radar_4.0-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go Radar Engine 4.0" /></a>
+  <a href="#النشر-النظيف"><img src="https://img.shields.io/badge/Deploy-Zero_Commit_Pages-22c55e?style=for-the-badge&logo=githubactions&logoColor=white" alt="Zero Commit Deploy" /></a>
+  <a href="#أبرز-الميزات"><img src="https://img.shields.io/badge/PWA-Offline_Ready-7c3aed?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Offline Ready" /></a>
+  <a href="https://ahmedx512.github.io/android-radar/feed.xml"><img src="https://img.shields.io/badge/RSS-feed.xml-fb923c?style=for-the-badge&logo=rss&logoColor=white" alt="RSS Feed" /></a>
+  <a href="#الثيمات-والتجربة-على-الموبايل"><img src="https://img.shields.io/badge/Themes-4_Dark_Modes-f59e0b?style=for-the-badge" alt="4 Dark Themes" /></a>
 </p>
 
-<p>
-  <a href="https://ahmedx512.github.io/android-radar/"><strong>تصفّح الرادار مباشرة</strong></a>
-  &nbsp;•&nbsp;
-  <a href="#معمارية-النظام">المعمارية</a>
-  &nbsp;•&nbsp;
-  <a href="#نظام-التقييم-radar-score">Radar Score</a>
-  &nbsp;•&nbsp;
-  <a href="#خريطة-التصنيفات">التصنيفات</a>
-  &nbsp;•&nbsp;
-  <a href="#واجهة-البيانات-للمطورين-json-api">JSON API</a>
-  &nbsp;•&nbsp;
-  <a href="https://github.com/Ahmedx512/android-radar/issues/new">اقترح مشروعًا</a>
-</p>
-
-<table>
-  <tr>
-    <td align="center" width="160"><h3>345+</h3><sub>إجمالي المشاريع النشطة</sub></td>
-    <td align="center" width="160"><h3>261+</h3><sub>تطبيق APK جاهز للتحميل</sub></td>
-    <td align="center" width="160"><h3>84+</h3><sub>محرك وأداة تقنية</sub></td>
-    <td align="center" width="160"><h3>11</h3><sub>تصنيفًا متخصصًا</sub></td>
-    <td align="center" width="160"><h3>3h</h3><sub>دورة التحديث التلقائي</sub></td>
-  </tr>
-</table>
-
-<sub>الأرقام أعلاه لقطة حديثة من الفهرس وتتجدد تلقائيًا في <a href="https://ahmedx512.github.io/android-radar/">الموقع المباشر</a> مع كل تشغيل للمحرك.</sub>
+**[افتح الرادار المباشر](https://ahmedx512.github.io/android-radar/)** • **[واجهة البيانات `apps.json`](https://ahmedx512.github.io/android-radar/apps.json)** • **[قناة RSS (`feed.xml`)](https://ahmedx512.github.io/android-radar/feed.xml)** • **[اقترح مشروعًا](https://github.com/Ahmedx512/android-radar/issues/new?title=%D8%A7%D9%82%D8%AA%D8%B1%D8%A7%D8%AD+%D8%A5%D8%B6%D8%A7%D9%81%D8%A9+%D9%85%D8%B4%D8%B1%D9%88%D8%B9%3A+)**
 
 </div>
 
 ---
 
-## لماذا رادار المصادر المفتوحة؟
+## أبرز الميزات
 
-البحث عن تطبيق أندرويد مفتوح المصدر نشط أو متابعة محركات القرآن والهندسة العكسية داخل GitHub يستهلك وقتًا بين مشاريع مهجورة، أو مستودعات بلا ملفات APK، أو نتائج بحث عشوائية.
-
-| التحدّي | البحث اليدوي في GitHub | رادار المصادر المفتوحة (`go-radar/3.0`) |
-| :--- | :--- | :--- |
-| **التحقق من وجود APK** | تفتح كل مستودع ثم Releases يدويًا | يتحقق تلقائيًا ويختار أفضل ملف (`universal` / `arm64-v8a` / `foss`) |
-| **فلترة المشاريع المهجورة** | نتائج قديمة ومؤرشفة تتصدّر البحث | يستبعد المؤرشف والـ Forks ويقيّم حداثة آخر إصدار بدقة |
-| **الجودة قبل الضجيج** | الاعتماد على النجوم فقط | ترتيب ذكي عبر **`Radar Score` (0–100)** + قائمة **`pinned`** منتقاة |
-| **متابعة التحديثات** | تفقد عشرات الصفحات المتفرقة | نسخ فوري لـ **Obtainium** و**Atom Feed** وتصدير `.txt` دفعة واحدة |
-| **التجربة العربية للموبايل** | واجهة إنجليزية معقدة على الهاتف | واجهة عربية كاملة (RTL) بـ 3 ثيمات وشبكة تصنيفات سريعة |
-
-> [!TIP]
-> **لمستخدمي Obtainium:** افتح أي قسم يعجبك في الموقع ← اضغط أيقونة التصدير ⬇ بالأعلى ← اختار **روابط Obtainium (`.txt`)** أو انسخ رابط أي تطبيق بضغطة واحدة من زر **Obtainium** داخل الكارت.
+| الميزة | ما تقدمه لك عمليًا |
+| :--- | :--- |
+| **محرك `go-radar/4.0` (Go قياسي)** | مبني بالمكتبات القياسية فقط دون اعتماديات خارجية، مع 8 Workers متوازيين وكاش `ETag 304` ومحدّد معدل بحث ذكي |
+| **تريند الأسبوع (Rising Stars)** | يحفظ لقطات يومية للنجوم داخل كاش Actions ويحسب الصعود الفعلي (`stars_7d` و`stars_24h`) لاكتشاف المشاريع المتصاعدة |
+| **شريط «نزل النهاردة»** | صف أفقي سريع يعرض أحدث التطبيقات التي صدر لها تحديث خلال آخر 24 ساعة مع تصفية بضغطة واحدة |
+| **تقييم ذكي (Radar Score)** | درجة من `0` إلى `100` لكل مشروع تقيس الحداثة وجاهزية الـ APK والشعبية وجودة التوثيق |
+| **فرز معمارية ونسخ الـ APK** | استخراج تلقائي لوسوم `arm64-v8a` و`universal` و`armeabi-v7a` و`x86_64` ونسخ `FOSS` / `F-Droid` / `NoGMS` |
+| **ملاحظات الإصدار أوفلاين** | تلخيص نظيف لأهم ما جاء في آخر إصدار (خالي من صور وروابط Markdown الطويلة) متاح حتى بدون إنترنت |
+| **مقارنة سريعة جنبًا إلى جنب** | اختر حتى 3 مشاريع لمقارنتها في جدول واحد مع تظليل الأفضل بالأخضر وإمكانية مشاركة رابط المقارنة |
+| **بحث عربي وذكي عابر للأقسام** | بحث محلي متعدد الكلمات يفهم العربية، يكشف النتائج خارج القسم الحالي، مع بحث حي مباشر من GitHub API |
+| **تطبيق ويب تقدمي (PWA)** | يعمل أوفلاين عبر Service Worker بآخر فهرس محفوظ، قابل للتثبيت على الموبايل مع زر لمسح الكاش |
+| **قناة RSS وتصدير فوري** | توليد تلقائي لـ `feed.xml` (آخر 40 إصدارًا)، وتصدير القائمة الحالية إلى Markdown أو JSON أو روابط Obtainium |
 
 ---
 
-## معمارية النظام
-
-يعتمد المشروع على معمارية **Zero-Server / Zero-Dependencies**: محرك مبني بلغة **Go** (بمكتبات اللغة القياسية فقط) يعمل داخل GitHub Actions ويغذّي واجهة ساكنة فائقة السرعة على GitHub Pages.
+## كيف يعمل المحرك
 
 ```mermaid
 flowchart LR
-    A["GitHub Actions<br/>Cron Every 3 Hours"] --> B["Go Engine (go-radar/3.0)<br/>go vet + go build"]
-    C["categories.json<br/>11 Categories + Pinned"] --> B
-    D["actions/cache<br/>.radar-cache.json (ETag 304)"] <--> B
-    B -->|"8 Parallel Workers"| E["GitHub REST & Search API"]
-    E -->|"Releases + APK + Metadata"| B
-    B -->|"Radar Score (0-100)"| F["apps.json<br/>Schema v2"]
-    F --> G["GitHub Pages Web App<br/>HTML / CSS / JS"]
-    F --> H["Obtainium & Atom Feeds"]
-    F --> I["External Apps & Bots"]
+    A["categories.json"] --> B["go-radar/4.0<br/>Go Engine"]
+    C["GitHub API"] <-->|"8 Workers + ETag 304"| B
+    D[("Actions Cache<br/>.radar-cache.json")] <-->|"ETags + Star History"| B
+    B --> E["apps.json"]
+    B --> F["feed.xml (RSS 2.0)"]
+    E --> G["GitHub Pages Artifact<br/>Zero main Commits"]
+    F --> G
+    G --> H["PWA Web App<br/>Offline sw.js"]
 ```
 
-### أبرز نقاط قوة محرك `go-radar/3.0`
+### النشر النظيف
 
-* **توازي حقيقي (8 Workers):** فحص إصدارات مئات المستودعات بالتوازي باستخدام Goroutines بدل الفحص التسلسلي البطيء.
-* **كاش ذكي (`ETag / 304 Not Modified`):** يحفظ الـ `ETag` في `actions/cache` (بصلاحية 30 يومًا)؛ المستودع الذي لم يتغير يرجع `304` دون استهلاك رصيد REST API.
-* **حماية ضد Rate Limits:** تحكم آلي بمعدل استعلامات البحث واحترام ترويسة `Retry-After` مع الاحتفاظ بالبيانات المخزنة عند أي انقطاع مؤقت.
-* **اعتماديات صفر (Zero Dependencies):** يعتمد على المكتبة القياسية للغة Go فقط، مع فحص `go vet ./...` وبناء تنفيذي مضغوط `-trimpath -ldflags="-s -w"`.
+تم فصل التحديثات الآلية تمامًا عن سجل الفرع الرئيسي `main`:
 
----
-
-## نظام التقييم (`Radar Score`)
-
-بدل الاعتماد على عدد النجوم وحده، يحسب محرك Go درجة من **0 إلى 100** لكل مشروع لضمان صعود المشاريع النشيطة والجاهزة للأعلى:
-
-| المعيار | الوزن البصري | الحد الأقصى | كيف يُحسب؟ |
-| :--- | :---: | :---: | :--- |
-| **حداثة آخر إصدار** | `██████░░░░` | **30** | من `30` نقطة (آخر 7 أيام) وحتى `2` نقطة (أقدم من سنة) |
-| **جاهزية APK / الإصدار** | `█████░░░░░` | **25** | أولوية لإصدارات APK المستقرة (`25`)، ثم التجريبية (`20`)، ثم المحركات |
-| **الانتشار والمجتمع** | `█████░░░░░` | **25** | مقياس لوغاريتمي متوازن للنجوم (`18`) والـ Forks (`7`) |
-| **جودة التوثيق والملفات** | `████░░░░░░` | **20** | وصف واضح (`6`) + رخصة معروفة (`6`) + وسوم (`4`) + تعدّد الملفات (`4`) |
-
-<div align="center">
-
-`80–100` **ممتاز** &nbsp;|&nbsp; `65–79` **قوي** &nbsp;|&nbsp; `45–64` **جيد** &nbsp;|&nbsp; `< 45` **ناشئ**
-
-</div>
+* يعمل سير العمل `.github/workflows/go.yml` تلقائيًا كل 3 ساعات (`0 */3 * * *`) أو يدويًا عبر `workflow_dispatch`.
+* تُحفظ بيانات الكاش ولقطات النجوم التاريخية داخل **GitHub Actions Cache** عبر `.radar-cache.json`.
+* تُنشر ملفات الموقع و`apps.json` و`feed.xml` مباشرةً كـ **GitHub Pages Artifact** (`deploy-pages`) بدون أي `git commit` آلي على `main`.
+* يتجاهل الـ Workflow التعديلات النصية على `README.md` و`LICENSE` لتجنّب تشغيلات غير ضرورية.
 
 ---
 
-## مميزات الواجهة
+## نظام التقييم (`Radar Score`) والتريند
 
-<table>
-  <tr>
-    <th align="right" width="50%">التصميم وتجربة الموبايل</th>
-    <th align="right" width="50%">الأدوات والبحث والتصدير</th>
-  </tr>
-  <tr>
-    <td valign="top">
-      <ul>
-        <li><strong>3 ثيمات ليلية:</strong> أزرق أوبسيديان، زمردي فخم، وبنفسجي سيبراني بتحميل فوري بدون وميض.</li>
-        <li><strong>لوحة تصنيفات شبكية (Category Hub):</strong> تعرض الـ 11 قسمًا بوضوح مع تصفية سريعة (الكل / APK / محركات).</li>
-        <li><strong>شريط إحصائيات تفاعلي:</strong> ضغطة على أي رقم تنقلك فورًا للتصنيف أو النوع المطابق.</li>
-        <li><strong>وضعان للعرض:</strong> شبكة كروت متكاملة أو قائمة مدمجة سريعة.</li>
-        <li><strong>مُهيّأة كـ PWA:</strong> قابلة للتثبيت على الشاشة الرئيسية مع SEO وOpen Graph.</li>
-      </ul>
-    </td>
-    <td valign="top">
-      <ul>
-        <li><strong>بحث محلي + بحث حي في GitHub:</strong> مع ترجمة تلقائية للمصطلحات العربية الشائعة.</li>
-        <li><strong>فلاتر وترتيب متقدم:</strong> حسب <code>Radar Score</code>، الحجم، النجوم، اللغة، الوسوم، تقييم <code>70+</code>، أو النشط خلال 30 يومًا.</li>
-        <li><strong>فحص لحظي لآخر إصدار:</strong> يجلب أحدث Release وملاحظاته وروابط الـ APK مباشرة من GitHub API.</li>
-        <li><strong>مفضلة محلية (<code>localStorage</code>):</strong> حفظ التطبيقات بدون حساب.</li>
-        <li><strong>مركز تصدير شامل:</strong> <code>Markdown</code>، و<code>JSON</code>، وملف <code>.txt</code> لـ Obtainium، ونسخ الكل.</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+يحصل كل مشروع داخل الفهرس على تقييم رقمي من **100 نقطة** موزع على 4 محاور:
+
+| المحور | الوزن | ما يقيسه |
+| :--- | :---: | :--- |
+| **حداثة الإصدار والنشاط** | `30` | قرب تاريخ آخر إصدار رسمي (أو آخر Push) من اليوم |
+| **جاهزية الـ APK / الإصدار** | `25` | أولوية للإصدارات المستقرة الجاهزة بملف APK مباشر |
+| **الشعبية والتفاعل** | `25` | حساب لوغاريتمي للنجوم (`18`) والـ Forks (`7`) لضمان توازن الفرص |
+| **التوثيق وجودة العرض** | `20` | توفر الوصف، الرخصة، الوسوم (`topics`)، وتعدّد ملفات الإصدار |
+
+**تصنيف الدرجات:** `80–100` **ممتاز** • `65–79` **قوي** • `45–64` **جيد** • `<45` **ناشئ**
+
+أما تبويب **«تريند الأسبوع»** فيعتمد على مقارنة نجوم اليوم مع لقطة سابقة محفوظة (أقرب لقطة من 5–10 أيام لحساب `stars_7d`، ومن 1–3 أيام لحساب `stars_24h`) مع عرض عدد أيام القياس الفعلية بدقة.
 
 ---
 
-## خريطة التصنيفات
+## فرز معمارية ونسخ الـ APK
 
-يغطي الرادار **11 تصنيفًا** مقسمة بين **تطبيقات أندرويد APK جاهزة** و**محركات وأدوات تقنية**:
+يحلّل المحرك أسماء ملفات الـ APK المرفقة بكل إصدار ليرتّب أفضل رابط تحميل تلقائيًا ويمكّنك من التصفية حسب جهازك:
 
-| القسم | المعرّف (`id`) | النوع | التركيز |
-| :--- | :--- | :---: | :--- |
-| 🛠️ هندسة عكسية APK | `reverse-engineering` | `APK` | فحص وتحليل وتعديل وتفكيك ملفات APK وSmali |
-| ⚙️ محركات وأدوات RE | `re-tools` | `Engine` | محركات تفكيك وتحليل وأدوات CLI وملحقات |
-| 📚 مانجا وروايات | `manga-novels` | `APK` | قارئات المانجا والمانهوا والروايات الخفيفة مفتوحة المصدر |
-| 📁 مديرو ملفات | `file-managers` | `APK` | مديرو ملفات متقدمون بالأرشفة والشبكة وتخصيص الواجهة |
-| 📖 تطبيقات القرآن | `quran-apps` | `APK` | مصاحف وتطبيقات قراءة وحفظ واستماع وتدبر |
-| 🕌 برامج دينية شاملة | `islamic-apps` | `APK` | الأذكار والحديث ومواقيت الصلاة والقبلة والمكتبات |
-| 🎙️ محركات القرآن والذكاء الاصطناعي | `quran-tech-engines` | `Engine` | التعرف على التلاوة ASR، التجويد، القراءات، والـ APIs |
-| ⚡ إنتاجية وملاحظات | `productivity` | `APK` | ملاحظات Markdown، مهام، مذاكرة، وقراءة PDF |
-| 🎬 ميديا وفيديو وصوت | `media-players` | `APK` | مشغلات فيديو وصوت وبودكاست بدون إعلانات |
-| 🛡️ خصوصية وأمان | `privacy-security` | `APK` | مديرو كلمات مرور، جدران حماية، وتشفير للأندرويد |
-| 📦 أدوات نظام ومطورين | `dev-android-tools` | `APK` | متتبعات التحديثات من GitHub، وتطبيقات Terminal والنظام |
+* **المعماريات:** `arm64-v8a` (معظم الهواتف الحديثة) • `universal` (نسخة شاملة) • `armeabi-v7a` (32-bit) • `x86_64` • `x86`
+* **النسخ البديلة:** `FOSS` • `F-Droid` • `NoGMS` • `Izzy` • `Full` • `Lite` • `Beta`
 
 ---
 
-## واجهة البيانات للمطورين (`JSON API`)
+## الثيمات والتجربة على الموبايل
 
-يمكنك استخدام `apps.json` كمصدر بيانات مباشر ومجاني في تطبيقاتك أو بوتاتك أو مشاريعك:
+* **4 ثيمات داكنة فورية (بدون وميض عند الفتح):** `obsidian` (أزرق أوبسيديان) • `emerald` (زمردي فخم) • `violet` (بنفسجي سيبراني) • `amber` (كهرماني تكتيكي)
+* **أداء سلس على أندرويد:** واجهة عربية `RTL` خفيفة بدون مكتبات أو إطارات عمل، وتمرير ناعم مع عرض كامل للشاشة على الهواتف وشريط تنقل ثابت على سطح المكتب.
+* **اختصارات لوحة المفاتيح:** اضغط `/` للتركيز السريع على البحث، و`Esc` لإغلاق أي نافذة منبثقة.
+* **طرق التصدير:** `Markdown (Awesome List)` • `JSON` • روابط جاهزة لـ **Obtainium** (`.txt`) • نسخ جميع الروابط • نسخ رابط `feed.xml`.
 
-```text
-[https://ahmedx512.github.io/android-radar/apps.json](https://ahmedx512.github.io/android-radar/apps.json)
-```
+---
 
-```bash
-curl -s [https://ahmedx512.github.io/android-radar/apps.json](https://ahmedx512.github.io/android-radar/apps.json) | jq '.stats'
-```
+## الربط المباشر والبيانات المفتوحة (`API` & `Deep Linking`)
+
+* **ملف البيانات الرئيسي (JSON):** `https://ahmedx512.github.io/android-radar/apps.json`
+* **قناة التحديثات (RSS 2.0):** `https://ahmedx512.github.io/android-radar/feed.xml`
 
 <details>
-<summary><strong>عرض نموذج لهيكل الاستجابة (<code>schema_version: 2</code>)</strong></summary>
+<summary><strong>عرض معاملات الروابط المباشرة (Deep Linking)</strong></summary>
+
+يمكنك مشاركة أي تصفية أو تطبيق أو مقارنة مباشرة عبر الرابط:
+
+| المعامل | مثال | الوظيفة |
+| :--- | :--- | :--- |
+| `?type=` | `?type=trending` | التبديل بين `all` و`trending` و`app` و`engine` و`favorites` |
+| `?cat=` | `?cat=<id>` | فتح تصنيف محدد مباشرة |
+| `?q=` | `?q=quran` أو `?q=arm64` | تنفيذ بحث فوري عند فتح الصفحة |
+| `?sort=` | `?sort=trend` | الترتيب حسب `score` / `trend` / `release` / `stars` / `forks` / `pushed` / `size` |
+| `?abi=` | `?abi=arm64-v8a` | فلترة حسب المعمارية أو `foss` |
+| `?lang=` | `?lang=Kotlin` | فلترة حسب لغة البرمجة |
+| `?new24=1` | `?new24=1` | عرض إصدارات آخر 24 ساعة فقط |
+| `?hot=1` | `?hot=1` | عرض المشاريع النشطة خلال 30 يومًا |
+| `?apk=1` | `?apk=1` | عرض المشاريع ذات ملف APK جاهز فقط |
+| `?score70=1` | `?score70=1` | عرض المشاريع بتقييم `70+` فقط |
+| `?topic=` | `?topic=android` | تصفية بوسم GitHub محدد |
+| `?repo=` | `?repo=owner/name` | فتح نافذة تفاصيل مشروع بعينه مباشرة |
+| `?cmp=` | `?cmp=a/b,c/d` | فتح جدول مقارنة جاهز بين مشروعين أو 3 |
+
+</details>
+
+<details>
+<summary><strong>عرض نموذج مختصر لهيكل <code>apps.json</code></strong></summary>
 
 ```json
 {
   "schema_version": 2,
-  "generated_at": "2026-12-20T18:00:00Z",
-  "engine": "go-radar/3.0",
+  "generated_at": "2026-12-20T00:00:00Z",
+  "engine": "go-radar/4.0",
+  "feed_url": "[https://ahmedx512.github.io/android-radar/feed.xml](https://ahmedx512.github.io/android-radar/feed.xml)",
   "stats": {
     "total": 345,
-    "apps_count": 261,
-    "engines_count": 84,
-    "with_apk_count": 261,
-    "categories_count": 11,
-    "etag_hits": 190,
-    "api_calls": 420,
-    "duration_ms": 48200,
-    "avg_score": 72.4
+    "apps_count": 0,
+    "engines_count": 0,
+    "released_24h": 0,
+    "rising_count": 0,
+    "avg_score": 0.0
   },
   "categories": [
-    {
-      "id": "reverse-engineering",
-      "label": "هندسة عكسية APK",
-      "type": "app"
-    }
+    { "id": "...", "label": "...", "description": "...", "type": "app" }
   ],
   "apps": [
     {
-      "id": "owner/repo",
       "name": "ExampleApp",
-      "full_name": "owner/repo",
-      "type": "app",
+      "full_name": "owner/ExampleApp",
+      "primary_url": "[https://github.com/owner/ExampleApp/releases/download/](https://github.com/owner/ExampleApp/releases/download/)...",
       "has_apk": true,
-      "pinned": true,
-      "stars": 4200,
-      "tag": "v2.4.0",
-      "apk_size_mb": 14.8,
-      "radar_score": 91,
-      "score_label": "ممتاز",
-      "primary_url": "[https://github.com/owner/repo/releases/download/v2.4.0/app-arm64.apk](https://github.com/owner/repo/releases/download/v2.4.0/app-arm64.apk)"
+      "apk_abis": ["arm64-v8a", "universal"],
+      "apk_variants": ["FOSS"],
+      "stars_7d": 120,
+      "is_new_24h": true,
+      "release_notes": "ملخص نظيف لأهم تغييرات آخر إصدار...",
+      "radar_score": 92,
+      "score_label": "ممتاز"
     }
   ]
 }
@@ -231,81 +168,36 @@ curl -s [https://ahmedx512.github.io/android-radar/apps.json](https://ahmedx512.
 
 ---
 
-## التشغيل المحلي وهيكل المستودع
-
-<details>
-<summary><strong>كيفية تشغيل محرك Go محليًا على جهازك</strong></summary>
-
-1. استنسخ المستودع:
-   ```bash
-   git clone [https://github.com/Ahmedx512/android-radar.git](https://github.com/Ahmedx512/android-radar.git)
-   cd android-radar
-   ```
-2. شغّل المحرك مع `GITHUB_TOKEN` (اختياري لكنه يُنصح به لرفع حد الـ API إلى 5000 طلب/ساعة):
-   ```bash
-   export GITHUB_TOKEN="ghp_your_token_here"
-   go vet ./...
-   go run .
-   ```
-3. لمعاينة الواجهة محليًا، شغّل أي خادم ملفات ساكنة:
-   ```bash
-   python3 -m http.server 8080
-   ```
-
-</details>
-
-<details>
-<summary><strong>هيكل ملفات المشروع</strong></summary>
+## هيكل المشروع
 
 ```text
 android-radar/
-├── .github/workflows/
-│   └── go.yml              # بناء وتشغيل محرك Go وتحديث apps.json كل 3 ساعات
-├── main.go                 # محرك الجمع المتوازي (Workers + ETag Cache + Radar Score)
-├── go.mod                  # تعريف موديول Go (صفر اعتماديات خارجية)
-├── categories.json         # تعريف الـ 11 تصنيفًا، كلمات البحث، وقوائم pinned
-├── apps.json               # مخرجات الفهرس المباشرة (schema_version: 2)
-├── index.html              # الواجهة الرئيسية + SEO و Open Graph و JSON-LD
-├── style.css               # التصميم، 3 ثيمات، شريط الإحصائيات، وشبكة التصنيفات
-├── app.js                  # منطق التصفية، البحث الحي، المفضلة، الفحص اللحظي، والتصدير
-├── icon.svg                # شعار الرادار
-├── manifest.json           # إعدادات PWA
-├── update_radar.py         # النسخة السابقة بـ Python (مرجع احتياطي)
-└── LICENSE                 # رخصة MIT
+├── .github/
+│   └── workflows/
+│       └── go.yml          # تشغيل المحرك كل 3 ساعات + كاش + نشر Pages بدون commits على main
+├── main.go                 # محرك الجمع والتحليل وتوليد apps.json و feed.xml (go-radar/4.0)
+├── categories.json         # تعريف التصنيفات واستعلامات البحث والمستودعات المثبّتة
+├── index.html              # الهيكل الرئيسي وبيانات SEO وJSON-LD ومنصة المقارنة
+├── style.css               # 4 ثيمات داكنة وتصميم RTL سلس للهواتف
+├── app.js                  # البحث الذكي، التريند، المقارنة، الأوفلاين، والتصدير
+├── sw.js                   # Service Worker لدعم العمل بدون إنترنت وتخزين الكاش
+├── manifest.json           # إعدادات تثبيت التطبيق (PWA)
+└── icon.svg                # أيقونة وشعار الرادار
 ```
 
-</details>
-
 ---
 
-## خارطة الطريق (Roadmap)
+## المساهمة واقتراح المشاريع
 
-* [x] ترقية محرك الجمع إلى **Go** مع فحص متوازي (`8 Workers`) وكاش `ETag / 304`.
-* [x] إطلاق نظام التقييم **`Radar Score` (0–100)** وإحصائيات المحرك في الواجهة.
-* [x] تصميم **لوحة التصنيفات الشبكية (Category Hub)** وشريط الإحصائيات التفاعلي.
-* [x] تنقية الفهرس بـ **قوائم `pinned`** منتقاة للـ 11 تصنيفًا.
-* [ ] إضافة **بحث عابر للأقسام** يقترح نتائج خارج القسم الحالي تلقائيًا.
-* [ ] تحويل الموقع إلى **Offline PWA كامل** عبر `sw.js` للعمل بدون إنترنت على آخر فهرس محفوظ.
-* [ ] دعم مصادر إضافية بجانب GitHub (مثل **Codeberg** و**IzzyOnDroid**).
-* [ ] تتبّع نمو النجوم تاريخيًا (SQLite / Snapshots) لإطلاق قسم **تريند الأسبوع**.
-* [ ] إضافة لقطات شاشة حديثة للواجهة داخل التوثيق.
+تعرف تطبيق أندرويد مفتوح المصدر نشط، أو محرك في القرآن أو الهندسة العكسية أو الذكاء الاصطناعي يستحق الإضافة؟
 
----
-
-## المساهمة
-
-المشروع مفتوح للجميع — مساهمتك بتفرق جدًا في جودة الفهرس:
-
-1. **اقتراح مشروع سريع:** افتح **[Issue جديدة](https://github.com/Ahmedx512/android-radar/issues/new)** واكتب رابط المستودع والتصنيف المناسب.
-2. **إضافة مباشرة عبر Pull Request:** أضف اسم المستودع بصيغة `"owner/repo"` داخل مصفوفة `pinned` للقسم المناسب في `categories.json`.
-3. **تطوير الكود أو الواجهة:** افتح PR بأي تحسين في محرك `main.go` أو تجربة المستخدم.
+1. افتح **[GitHub Issue جديد لاقتراح إضافة](https://github.com/Ahmedx512/android-radar/issues/new?title=%D8%A7%D9%82%D8%AA%D8%B1%D8%A7%D8%AD+%D8%A5%D8%B6%D8%A7%D9%81%D8%A9+%D9%85%D8%B4%D8%B1%D9%88%D8%B9%3A+)**.
+2. اكتب رابط المستودع على GitHub، التصنيف المقترح، وهل هو تطبيق APK جاهز أم محرك/تقنية مع وصف مختصر.
 
 ---
 
 <div align="center">
 
-مرخّص تحت **[رخصة MIT](LICENSE)** — صُمّم وطُوّر بحب لمجتمع المصادر المفتوحة.
-
-<sub>إذا أفادك الرادار، لا تنسَ دعمه بنجمة ⭐ على GitHub ومشاركته مع المهتمين.</sub>
+مبني بـ **Go + Vanilla Web + GitHub Actions + Pages** • **[افتح رادار المصادر المفتوحة الآن](https://ahmedx512.github.io/android-radar/)**
 
 </div>
