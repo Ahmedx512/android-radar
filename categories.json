@@ -1,0 +1,171 @@
+{
+  "categories": [
+    {
+      "id": "reverse-engineering",
+      "label": "هندسة عكسية APK",
+      "description": "تطبيقات أندرويد جاهزة للفحص والتحليل والتعديل وتفكيك ملفات APK و Smali.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 240,
+      "min_stars": 5,
+      "max_check": 15,
+      "queries": [
+        "android reverse engineering",
+        "apk decompiler android"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "re-tools",
+      "label": "محركات وأدوات RE",
+      "description": "محركات تفكيك وتحليل وأدوات سطر أوامر وملحقات للهندسة العكسية (ليست بالضرورة APK).",
+      "type": "engine",
+      "require_apk": false,
+      "days_active": 365,
+      "min_stars": 10,
+      "max_check": 12,
+      "queries": [
+        "apk reverse engineering tool",
+        "smali decompiler"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "manga-novels",
+      "label": "مانجا وروايات",
+      "description": "قارئات المانجا والمانهوا والروايات الخفيفة مفتوحة المصدر مع دعم التحميل والقراءة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 210,
+      "min_stars": 5,
+      "max_check": 15,
+      "queries": [
+        "android manga reader",
+        "android light novel reader"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "file-managers",
+      "label": "مديرو ملفات",
+      "description": "مديرو ملفات أندرويد متقدمون مع ميزات الأرشفة والشبكة وتخصيص الواجهة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 240,
+      "min_stars": 5,
+      "max_check": 15,
+      "queries": [
+        "android file manager",
+        "topic:android topic:file-manager"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "quran-apps",
+      "label": "تطبيقات القرآن",
+      "description": "مصاحف وتطبيقات قراءة وحفظ واستماع وتدبر للقرآن الكريم مفتوحة المصدر.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 300,
+      "min_stars": 3,
+      "max_check": 16,
+      "queries": [
+        "quran android",
+        "mushaf android"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "islamic-apps",
+      "label": "برامج دينية شاملة",
+      "description": "تطبيقات الأذكار والحديث ومواقيت الصلاة والقبلة والمكتبات الإسلامية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 300,
+      "min_stars": 3,
+      "max_check": 15,
+      "queries": [
+        "muslim prayer android",
+        "hadith android"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "quran-tech-engines",
+      "label": "محركات القرآن والذكاء الاصطناعي",
+      "description": "أحدث المحركات المفتوحة في التعرف على التلاوة ASR، التجويد، القراءات، الذكاء الاصطناعي الطرفي، ومحركات المصحف والـ APIs.",
+      "type": "engine",
+      "require_apk": false,
+      "days_active": 365,
+      "min_stars": 3,
+      "max_check": 18,
+      "queries": [
+        "quran speech",
+        "quran tajweed",
+        "quran ai",
+        "quran engine"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "productivity",
+      "label": "إنتاجية وملاحظات",
+      "description": "تطبيقات تدوين الملاحظات والمهام وإدارة الوقت والمذاكرة وملفات Markdown و PDF.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 210,
+      "min_stars": 10,
+      "max_check": 14,
+      "queries": [
+        "android notes markdown",
+        "android productivity app"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "media-players",
+      "label": "ميديا وفيديو وصوت",
+      "description": "مشغلات فيديو وصوت وبودكاست مفتوحة المصدر بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 240,
+      "min_stars": 15,
+      "max_check": 14,
+      "queries": [
+        "android video player",
+        "android music player open source"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "privacy-security",
+      "label": "خصوصية وأمان",
+      "description": "مديرو كلمات مرور وجدران حماية وتطبيقات خصوصية وتشفير للأندرويد.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 240,
+      "min_stars": 15,
+      "max_check": 12,
+      "queries": [
+        "android password manager",
+        "android privacy firewall"
+      ],
+      "pinned": []
+    },
+    {
+      "id": "dev-android-tools",
+      "label": "أدوات نظام ومطورين",
+      "description": "متتبعات التحديثات من GitHub ومطرفيات الطرفية وأدوات النظام والمطورين.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 240,
+      "min_stars": 10,
+      "max_check": 14,
+      "queries": [
+        "android app updater github",
+        "android terminal emulator"
+      ],
+      "pinned": []
+    }
+  ]
+}
