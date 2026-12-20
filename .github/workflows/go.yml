@@ -1,0 +1,60 @@
+yaml
+name: Go Radar Engine
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-update
+  cancel-in-progress: false
+
+jobs:
+  build-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: false
+
+      - name: Restore ETag cache
+        uses: actions/cache@v4
+        with:
+          path: .radar-cache.json
+          key: radar-etag-${{ github.run_id }}
+          restore-keys: |
+            radar-etag-
+
+      - name: Vet and build Go engine
+        run: |
+          go vet ./...
+          go build -trimpath -ldflags="-s -w" -o radar-bin .
+
+      - name: Run Go radar engine
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./radar-bin
+
+      - name: Commit and push apps.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f apps.json ]; then
+            git add apps.json
+            if git diff --cached --quiet; then
+              echo "No changes to apps.json."
+            else
+              git commit -m "chore: update apps.json (go engine)"
+              git pull --rebase origin main
+              git push
+            fi
+          fi
