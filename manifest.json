@@ -1,0 +1,28 @@
+{
+  "name": "رادار المصادر المفتوحة | Android & Quran Tech",
+  "short_name": "الرادار المفتوح",
+  "description": "رادار مفتوح المصدر لأحدث تطبيقات الأندرويد الجاهزة (APK) ومحركات القرآن والتجويد والذكاء الاصطناعي والهندسة العكسية، محدّث أوتوماتيكيًا من GitHub.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "categories": ["utilities", "productivity", "developer"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
