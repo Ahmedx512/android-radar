@@ -6,14 +6,21 @@
       "description": "تطبيقات أندرويد جاهزة للفحص والتحليل والتعديل وتفكيك ملفات APK و Smali.",
       "type": "app",
       "require_apk": true,
-      "days_active": 240,
+      "days_active": 420,
       "min_stars": 5,
-      "max_check": 15,
+      "max_check": 22,
       "queries": [
         "android reverse engineering",
-        "apk decompiler android"
+        "android apk editor",
+        "android apk analyzer"
       ],
-      "pinned": []
+      "pinned": [
+        "ReVanced/revanced-manager",
+        "MuntashirAkon/AppManager",
+        "LibChecker/LibChecker",
+        "AbdurazaaqMohammed/AntiSplit-M",
+        "RikkaApps/Shizuku"
+      ]
     },
     {
       "id": "re-tools",
@@ -21,14 +28,22 @@
       "description": "محركات تفكيك وتحليل وأدوات سطر أوامر وملحقات للهندسة العكسية (ليست بالضرورة APK).",
       "type": "engine",
       "require_apk": false,
-      "days_active": 365,
+      "days_active": 450,
       "min_stars": 10,
-      "max_check": 12,
+      "max_check": 20,
       "queries": [
-        "apk reverse engineering tool",
+        "apk reverse engineering",
         "smali decompiler"
       ],
-      "pinned": []
+      "pinned": [
+        "skylot/jadx",
+        "iBotPeaches/Apktool",
+        "frida/frida",
+        "NationalSecurityAgency/ghidra",
+        "androguard/androguard",
+        "MobSF/Mobile-Security-Framework-MobSF",
+        "patrickfav/uber-apk-signer"
+      ]
     },
     {
       "id": "manga-novels",
@@ -36,14 +51,23 @@
       "description": "قارئات المانجا والمانهوا والروايات الخفيفة مفتوحة المصدر مع دعم التحميل والقراءة.",
       "type": "app",
       "require_apk": true,
-      "days_active": 210,
+      "days_active": 300,
       "min_stars": 5,
-      "max_check": 15,
+      "max_check": 22,
       "queries": [
         "android manga reader",
+        "android manhwa reader",
         "android light novel reader"
       ],
-      "pinned": []
+      "pinned": [
+        "mihonapp/mihon",
+        "kodjodevf/mangayomi",
+        "komikku-app/komikku",
+        "LNReader/lnreader",
+        "aniyomiorg/aniyomi",
+        "nekomangaorg/Neko",
+        "LagradOst/QuickNovel"
+      ]
     },
     {
       "id": "file-managers",
@@ -51,14 +75,19 @@
       "description": "مديرو ملفات أندرويد متقدمون مع ميزات الأرشفة والشبكة وتخصيص الواجهة.",
       "type": "app",
       "require_apk": true,
-      "days_active": 240,
+      "days_active": 300,
       "min_stars": 5,
-      "max_check": 15,
+      "max_check": 20,
       "queries": [
         "android file manager",
         "topic:android topic:file-manager"
       ],
-      "pinned": []
+      "pinned": [
+        "zhanghai/MaterialFiles",
+        "TeamAmaze/AmazeFileManager",
+        "FossifyOrg/File-Manager",
+        "d4rken-org/sdmaid-se"
+      ]
     },
     {
       "id": "quran-apps",
@@ -66,14 +95,17 @@
       "description": "مصاحف وتطبيقات قراءة وحفظ واستماع وتدبر للقرآن الكريم مفتوحة المصدر.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
+      "days_active": 365,
       "min_stars": 3,
-      "max_check": 16,
+      "max_check": 22,
       "queries": [
         "quran android",
-        "mushaf android"
+        "mushaf android",
+        "quran flutter"
       ],
-      "pinned": []
+      "pinned": [
+        "quran/quran_android"
+      ]
     },
     {
       "id": "islamic-apps",
@@ -81,14 +113,18 @@
       "description": "تطبيقات الأذكار والحديث ومواقيت الصلاة والقبلة والمكتبات الإسلامية.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
+      "days_active": 365,
       "min_stars": 3,
-      "max_check": 15,
+      "max_check": 20,
       "queries": [
         "muslim prayer android",
-        "hadith android"
+        "hadith android",
+        "adhkar android"
       ],
-      "pinned": []
+      "pinned": [
+        "rn0x/altaqwaa-android",
+        "metinkale38/prayer-times-android"
+      ]
     },
     {
       "id": "quran-tech-engines",
@@ -96,16 +132,22 @@
       "description": "أحدث المحركات المفتوحة في التعرف على التلاوة ASR، التجويد، القراءات، الذكاء الاصطناعي الطرفي، ومحركات المصحف والـ APIs.",
       "type": "engine",
       "require_apk": false,
-      "days_active": 365,
+      "days_active": 450,
       "min_stars": 3,
-      "max_check": 18,
+      "max_check": 22,
       "queries": [
         "quran speech",
         "quran tajweed",
         "quran ai",
-        "quran engine"
+        "quran engine",
+        "quran api"
       ],
-      "pinned": []
+      "pinned": [
+        "fawazahmed0/quran-api",
+        "risan/quran-json",
+        "quran/quran.com-api",
+        "cpfair/quran-align"
+      ]
     },
     {
       "id": "productivity",
@@ -113,14 +155,22 @@
       "description": "تطبيقات تدوين الملاحظات والمهام وإدارة الوقت والمذاكرة وملفات Markdown و PDF.",
       "type": "app",
       "require_apk": true,
-      "days_active": 210,
+      "days_active": 270,
       "min_stars": 10,
-      "max_check": 14,
+      "max_check": 20,
       "queries": [
         "android notes markdown",
-        "android productivity app"
+        "android productivity app",
+        "android pdf reader"
       ],
-      "pinned": []
+      "pinned": [
+        "gsantner/markor",
+        "laurent22/joplin",
+        "ankidroid/Anki-Android",
+        "logseq/logseq",
+        "tasks/tasks",
+        "foobnix/LibreraReader"
+      ]
     },
     {
       "id": "media-players",
@@ -128,14 +178,21 @@
       "description": "مشغلات فيديو وصوت وبودكاست مفتوحة المصدر بدون إعلانات.",
       "type": "app",
       "require_apk": true,
-      "days_active": 240,
+      "days_active": 300,
       "min_stars": 15,
-      "max_check": 14,
+      "max_check": 18,
       "queries": [
         "android video player",
         "android music player open source"
       ],
-      "pinned": []
+      "pinned": [
+        "anilbeesetti/nextplayer",
+        "mpv-android/mpv-android",
+        "TeamNewPipe/NewPipe",
+        "AntennaPod/AntennaPod",
+        "OxygenCobalt/Auxio",
+        "libre-tube/LibreTube"
+      ]
     },
     {
       "id": "privacy-security",
@@ -143,29 +200,44 @@
       "description": "مديرو كلمات مرور وجدران حماية وتطبيقات خصوصية وتشفير للأندرويد.",
       "type": "app",
       "require_apk": true,
-      "days_active": 240,
+      "days_active": 300,
       "min_stars": 15,
-      "max_check": 12,
+      "max_check": 18,
       "queries": [
         "android password manager",
         "android privacy firewall"
       ],
-      "pinned": []
+      "pinned": [
+        "Kunzisoft/KeePassDX",
+        "bitwarden/android",
+        "M66B/NetGuard",
+        "celzero/rethink-app",
+        "beemdevelopment/Aegis",
+        "AdAway/AdAway"
+      ]
     },
     {
       "id": "dev-android-tools",
       "label": "أدوات نظام ومطورين",
-      "description": "متتبعات التحديثات من GitHub ومطرفيات الطرفية وأدوات النظام والمطورين.",
+      "description": "متتبعات التحديثات من GitHub وتطبيقات الطرفية (Terminal) وأدوات النظام والمطورين.",
       "type": "app",
       "require_apk": true,
-      "days_active": 240,
+      "days_active": 300,
       "min_stars": 10,
-      "max_check": 14,
+      "max_check": 20,
       "queries": [
         "android app updater github",
-        "android terminal emulator"
+        "android terminal emulator",
+        "fdroid client android"
       ],
-      "pinned": []
+      "pinned": [
+        "ImranR98/Obtainium",
+        "termux/termux-app",
+        "Droid-ify/client",
+        "NeoApplications/Neo-Store",
+        "topjohnwu/Magisk",
+        "tiann/KernelSU"
+      ]
     }
   ]
 }
