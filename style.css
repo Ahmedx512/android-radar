@@ -383,3 +383,37 @@ html[data-theme="violet"] .sheet { background: linear-gradient(170deg, rgba(24, 
 footer { text-align: center; color: var(--muted); font-size: 0.77rem; padding: 28px 10px 44px; line-height: 1.8; }
 footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Radar Score & Engine Telemetry */
+.badge.s-top { color: #4ade80; border-color: rgba(34, 197, 94, 0.42); background: rgba(34, 197, 94, 0.12); }
+.badge.s-good { color: var(--accent); border-color: var(--border-strong); background: var(--accent-glow); }
+.badge.s-mid { color: #fbbf24; border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.12); }
+.badge.s-low { color: var(--steady); border-color: var(--border); background: rgba(148, 163, 184, 0.08); }
+
+.score-track {
+  width: 100%; height: 4px; border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14); overflow: hidden; margin: 0 0 10px;
+}
+.score-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+.score-fill.s-top { background: linear-gradient(90deg, #16a34a, #4ade80); }
+.score-fill.s-good { background: var(--btn-grad); }
+.score-fill.s-mid { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.score-fill.s-low { background: #64748b; }
+.grid.compact .score-track { margin: 0 0 7px; height: 3px; }
+
+.score-box {
+  background: rgba(5, 9, 20, 0.58); border: 1px solid var(--border);
+  border-radius: 13px; padding: 10px 12px; margin: 12px 0 8px;
+}
+.score-box-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 7px; font-size: 0.82rem; font-weight: 700;
+}
+.score-box-num { font-family: var(--mono); font-size: 0.96rem; }
+.score-box-note { font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+
+.banner.engine-bar { border-right-color: var(--hot); font-size: 0.76rem; padding: 8px 12px; }
+.engine-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.engine-pill {
+  font-family: var(--mono); font-size: 0.7rem; padding: 2px 7px; border-radius: 7px;
+  background: rgba(5, 9, 20, 0.55); border: 1px solid var(--border); color: var(--text-soft);
+}
