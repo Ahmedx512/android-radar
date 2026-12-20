@@ -31,11 +31,12 @@ const AR_LIVE_MAP = [
 ];
 
 const state = {
-  items: [], categories: [], engine: "", stats: null,
+  items: [], categories: [], catMap: new Map(), engine: "", stats: null,
   activeCat: "all", catModalType: "all", activeType: "all", activeLang: "all",
   activeTopic: "", hotOnly: false, apkOnly: false, scoreOnly: false, compact: false,
   liveMode: false, liveQuery: "", liveUsedQuery: "", liveItems: [],
-  filtered: [], visibleLimit: 24
+  filtered: [], visibleLimit: 24,
+  offline: !navigator.onLine, swReady: false, installPrompt: null, pendingRepo: ""
 };
 
 const $ = (id) => document.getElementById(id);
@@ -91,7 +92,7 @@ function toast(msg) {
   el.className = "toast";
   el.textContent = msg;
   $("toast-wrap").appendChild(el);
-  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.2s"; setTimeout(() => el.remove(), 220); }, 2200);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.2s"; setTimeout(() => el.remove(), 220); }, 2300);
 }
 
 async function copyText(text, okMsg) {
@@ -143,10 +144,102 @@ function setupLinks() {
   $("info-repo-link").href = `https://github.com/${slug}`;
 }
 
+/* URL Deep Linking */
+function readUrlState() {
+  try {
+    const sp = new URLSearchParams(location.search);
+    const cat = sp.get("cat");
+    const type = sp.get("type");
+    const q = sp.get("q");
+    const sort = sp.get("sort");
+    const lang = sp.get("lang");
+    const topic = sp.get("topic");
+    const repo = sp.get("repo");
+    if (cat) state.activeCat = cat;
+    if (type && ["all", "app", "engine", "favorites"].includes(type)) state.activeType = type;
+    if (q) { $("search").value = q; $("clear-search").classList.add("show"); }
+    if (sort && $("sort")?.querySelector(`option[value="${CSS.escape(sort)}"]`)) $("sort").value = sort;
+    if (lang) state.activeLang = lang;
+    if (topic) state.activeTopic = topic;
+    if (repo) state.pendingRepo = repo.toLowerCase();
+  } catch {}
+}
+
+function syncUrlState() {
+  try {
+    const sp = new URLSearchParams();
+    const q = $("search").value.trim();
+    const sort = $("sort")?.value || "score";
+    if (state.activeCat !== "all") sp.set("cat", state.activeCat);
+    if (state.activeType !== "all") sp.set("type", state.activeType);
+    if (q) sp.set("q", q);
+    if (sort !== "score") sp.set("sort", sort);
+    if (state.activeLang !== "all") sp.set("lang", state.activeLang);
+    if (state.activeTopic) sp.set("topic", state.activeTopic);
+    const qs = sp.toString();
+    const next = `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`;
+    if (`${location.pathname}${location.search}${location.hash}` !== next) {
+      history.replaceState(null, "", next);
+    }
+  } catch {}
+}
+
+/* Offline PWA & Service Worker */
+function registerSW() {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    state.installPrompt = e;
+    renderEngineInfo();
+  });
+  window.addEventListener("appinstalled", () => {
+    state.installPrompt = null;
+    renderEngineInfo();
+    toast("تم تثبيت رادار المصادر المفتوحة على جهازك ✓");
+  });
+  window.addEventListener("offline", () => {
+    state.offline = true;
+    renderBanner();
+    toast("انقطع الإنترنت — شغال على النسخة المحفوظة");
+  });
+  window.addEventListener("online", () => {
+    state.offline = false;
+    toast("رجع الإنترنت — جاري تحديث الفهرس...");
+    loadData(true);
+  });
+
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("./sw.js", { scope: "./" }).then((reg) => {
+    state.swReady = true;
+    renderEngineInfo();
+    reg.addEventListener("updatefound", () => {
+      const nw = reg.installing;
+      nw?.addEventListener("statechange", () => {
+        if (nw.state === "installed" && navigator.serviceWorker.controller) {
+          toast("تم تجهيز تحديث جديد للرادار ✓");
+        }
+      });
+    });
+  }).catch(() => {});
+}
+
+async function clearAppCache() {
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_CACHE" });
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith("open-radar-")).map((k) => caches.delete(k)));
+    }
+    toast("تم مسح الكاش — جاري إعادة التحميل...");
+    setTimeout(() => location.reload(), 650);
+  } catch {
+    location.reload();
+  }
+}
+
 function renderEngineInfo() {
   const sheet = $("info-overlay")?.querySelector(".sheet");
-  if (!sheet || !state.stats) return;
-  const st = state.stats;
+  if (!sheet) return;
+  const st = state.stats || {};
   const sec = Number(st.duration_ms || 0) > 0 ? `${(Number(st.duration_ms) / 1000).toFixed(1)}s` : "-";
   let zone = $("engine-info-zone");
   if (!zone) {
@@ -155,13 +248,29 @@ function renderEngineInfo() {
     zone.id = "engine-info-zone";
     sheet.appendChild(zone);
   }
+  const pwaText = state.swReady ? (state.offline ? "وضع أوفلاين نشط" : "جاهز للعمل بدون إنترنت ✓") : "جاري التجهيز...";
   zone.innerHTML = `
-    <h3>حالة محرك الجمع (${esc(state.engine || "radar")})</h3>
+    <h3>محرك الجمع والوضع الأوفلاين (${esc(state.engine || "radar")})</h3>
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(st.avg_score ?? "-")}</strong><span>متوسط التقييم</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(sec)}</strong><span>زمن المسح</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(st.etag_hits ?? 0)} / ${esc(st.api_calls ?? 0)}</strong><span>ETag 304 / API</span></div>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-soft);margin:8px 0">حالة PWA: <strong style="color:var(--hot)">${pwaText}</strong></div>
+    <div class="btn-grid">
+      <button type="button" class="btn btn-primary" id="info-refresh-btn">تحديث الفهرس الآن</button>
+      <button type="button" class="btn" id="info-clear-cache">مسح الكاش</button>
+      ${state.installPrompt ? `<button type="button" class="btn btn-primary" id="pwa-install-btn" style="grid-column:1/-1">تثبيت الرادار كتطبيق على الجهاز</button>` : ""}
     </div>`;
+  $("info-refresh-btn")?.addEventListener("click", () => { closeOverlay("info-overlay"); loadData(true); });
+  $("info-clear-cache")?.addEventListener("click", clearAppCache);
+  $("pwa-install-btn")?.addEventListener("click", async () => {
+    if (!state.installPrompt) return;
+    state.installPrompt.prompt();
+    await state.installPrompt.userChoice;
+    state.installPrompt = null;
+    renderEngineInfo();
+  });
 }
 
 function animateCounter(el, target) {
@@ -169,7 +278,7 @@ function animateCounter(el, target) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = num; return; }
   const start = performance.now();
   const tick = (now) => {
-    const p = Math.min((now - start) / 450, 1);
+    const p = Math.min((now - start) / 420, 1);
     el.textContent = Math.round(num * (1 - Math.pow(1 - p, 3)));
     if (p < 1) requestAnimationFrame(tick);
   };
@@ -180,7 +289,10 @@ function populateLanguages() {
   const counts = {};
   state.items.forEach((i) => { if (i.language) counts[i.language] = (counts[i.language] || 0) + 1; });
   const langs = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-  $("lang-filter").innerHTML = `<option value="all">اللغة: الكل</option>` + langs.map((l) => `<option value="${esc(l)}">${esc(l)} (${counts[l]})</option>`).join("");
+  const sel = $("lang-filter");
+  sel.innerHTML = `<option value="all">اللغة: الكل</option>` + langs.map((l) => `<option value="${esc(l)}">${esc(l)} (${counts[l]})</option>`).join("");
+  if (state.activeLang !== "all" && counts[state.activeLang]) sel.value = state.activeLang;
+  else state.activeLang = "all";
 }
 
 const catCount = (cid) => (cid === "all" ? state.items.length : state.items.filter((i) => (i.categories || []).includes(cid)).length);
@@ -199,7 +311,7 @@ function renderCatTrigger() {
     sub.textContent = "اضغط لعرض كل الأقسام في شبكة واضحة";
     return;
   }
-  const c = state.categories.find((x) => x.id === state.activeCat);
+  const c = state.catMap.get(state.activeCat);
   ico.textContent = catIcon(c);
   title.textContent = c ? `${c.label} (${catCount(c.id)})` : state.activeCat;
   sub.textContent = c?.description || "اضغط لتغيير القسم";
@@ -238,18 +350,17 @@ function updateFilterUI() {
   if (rst) rst.hidden = n === 0 && ($("sort")?.value || "score") === "score";
 }
 
-function resetFilters() {
+function resetFilters(silent = false) {
   state.activeLang = "all"; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false; state.activeTopic = "";
   $("lang-filter").value = "all";
   $("sort").value = "score";
   ["hot-only", "apk-only", "score-only"].forEach((id) => $(id)?.classList.remove("active"));
   state.visibleLimit = 24;
   updateFilterUI();
-  renderList();
-  toast("تمت إعادة ضبط الفلاتر");
+  if (!silent) { renderList(); toast("تمت إعادة ضبط الفلاتر"); }
 }
 
-function setActiveType(type) {
+function setActiveType(type, skipRender = false) {
   state.liveMode = false;
   state.activeType = type;
   state.visibleLimit = 24;
@@ -258,12 +369,59 @@ function setActiveType(type) {
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", String(on));
   });
+  if (!skipRender) { renderCatTrigger(); renderList(); }
+}
+
+/* Smart Local Multi-Token + Arabic Search */
+function buildSearchIndex(items) {
+  items.forEach((a) => {
+    const catLabels = (a.categories || []).map((cid) => state.catMap.get(cid)?.label || cid).join(" ");
+    a._hay = `${a.name} ${a.full_name} ${a.description} ${a.language} ${(a.topics || []).join(" ")} ${catLabels}`.toLowerCase();
+  });
+}
+
+function matchesQuery(item, rawQuery) {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const hay = item._hay || `${item.name} ${item.full_name} ${item.description} ${item.language} ${(item.topics || []).join(" ")}`.toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (tokens.every((t) => hay.includes(t))) return true;
+  const translated = translateArabicQuery(q).toLowerCase();
+  if (translated !== q) {
+    const enTokens = translated.split(/\s+/).filter((t) => t.length > 2 && t !== "android" && t !== "open" && t !== "source" && t !== "app");
+    if (enTokens.length && enTokens.some((t) => hay.includes(t))) return true;
+  }
+  return false;
+}
+
+function countGlobalMatches(q) {
+  if (!q) return 0;
+  let c = 0;
+  for (const item of state.items) {
+    if (matchesQuery(item, q)) c++;
+  }
+  return c;
+}
+
+function searchEverywhere() {
+  state.liveMode = false;
+  state.activeCat = "all";
+  setActiveType("all", true);
+  resetFilters(true);
   renderCatTrigger();
+  renderCatsHub();
   renderList();
+  toast("تم عرض النتائج من كل الأقسام ✓");
 }
 
 function renderBanner() {
   const b = $("banner");
+  if (state.offline) {
+    b.hidden = false; b.className = "banner live";
+    b.innerHTML = `<span>وضع أوفلاين — تتصفح آخر فهرس محفوظ (${state.items.length} مشروع)</span><button type="button" class="chip-action" id="offline-retry">تحديث</button>`;
+    $("offline-retry").addEventListener("click", () => loadData(true));
+    return;
+  }
   if (state.liveMode) {
     const tr = state.liveUsedQuery !== state.liveQuery ? ` ← <span class="ltr">${esc(state.liveUsedQuery)}</span>` : "";
     b.hidden = false; b.className = "banner live";
@@ -278,7 +436,7 @@ function renderBanner() {
     return;
   }
   if (state.activeCat !== "all" && state.activeType !== "favorites") {
-    const c = state.categories.find((x) => x.id === state.activeCat);
+    const c = state.catMap.get(state.activeCat);
     b.hidden = false; b.className = "banner";
     b.innerHTML = `<span><strong>${esc(c?.label || state.activeCat)}</strong> — ${state.filtered.length} نتيجة</span><button type="button" class="chip-action" id="clear-cat">عرض كل الأقسام</button>`;
     $("clear-cat").addEventListener("click", () => { state.activeCat = "all"; state.visibleLimit = 24; renderCatTrigger(); renderCatsHub(); renderList(); });
@@ -298,7 +456,7 @@ function computeFiltered() {
   if (state.liveMode) {
     return state.liveItems.filter((a) => (!state.hotOnly || a.activity_status === "hot") && (state.activeLang === "all" || a.language === state.activeLang));
   }
-  const q = $("search").value.trim().toLowerCase();
+  const q = $("search").value.trim();
   const sortBy = $("sort")?.value || "score";
   const base = state.activeType === "favorites" ? loadFavs() : state.items;
   const res = base.filter((a) => {
@@ -310,8 +468,7 @@ function computeFiltered() {
     if (state.apkOnly && !a.has_apk) return false;
     if (state.scoreOnly && Number(a.radar_score || 0) < 70) return false;
     if (state.activeTopic && !(a.topics || []).includes(state.activeTopic)) return false;
-    if (!q) return true;
-    return `${a.name} ${a.full_name} ${a.description} ${a.language} ${(a.topics || []).join(" ")}`.toLowerCase().includes(q);
+    return matchesQuery(a, q);
   });
   res.sort((a, b) => {
     if (sortBy === "score") {
@@ -331,18 +488,45 @@ function computeFiltered() {
 
 const actBadge = (s) => (s === "hot" ? { text: "نشط جدًا", cls: "hot" } : s === "active" ? { text: "نشط", cls: "active" } : { text: "مستقر", cls: "steady" });
 
+function renderEmptyState() {
+  const list = $("list");
+  $("more-wrap").hidden = true;
+  if (state.activeType === "favorites") {
+    list.innerHTML = `<div class="empty">المفضلة فاضية لسه.<br>اضغط النجمة على أي تطبيق أو محرك عشان تحفظه هنا.</div>`;
+    return;
+  }
+  const q = $("search").value.trim();
+  const isScoped = state.activeCat !== "all" || state.activeType !== "all" || state.activeLang !== "all" || state.hotOnly || state.apkOnly || state.scoreOnly || Boolean(state.activeTopic);
+  const globalHits = !state.liveMode && q && isScoped ? countGlobalMatches(q) : 0;
+
+  let actions = "";
+  if (globalHits > 0) {
+    actions += `<button type="button" class="btn btn-primary" id="search-everywhere">عرض ${globalHits} نتيجة في كل الأقسام</button>`;
+  } else if (isScoped && !q) {
+    actions += `<button type="button" class="btn btn-primary" id="search-everywhere">إعادة ضبط الأقسام والفلاتر</button>`;
+  }
+  if (q && !state.offline) {
+    actions += `<button type="button" class="btn ${globalHits > 0 ? "" : "btn-primary"}" id="empty-live-btn">بحث حي في GitHub عن "${esc(q.slice(0, 22))}"</button>`;
+  }
+
+  list.innerHTML = `<div class="empty">
+    ${globalHits > 0
+      ? `مفيش نتائج لـ <strong>${esc(q)}</strong> داخل القسم أو الفلتر الحالي — لكن لقينا <strong>${globalHits}</strong> نتيجة مطابقة في باقي الفهرس!`
+      : `مفيش نتائج مطابقة في الفهرس المحفوظ${q ? ` لـ <strong>${esc(q)}</strong>` : ""}.`}
+    ${actions ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${actions}</div>` : ""}
+  </div>`;
+  $("search-everywhere")?.addEventListener("click", searchEverywhere);
+  $("empty-live-btn")?.addEventListener("click", runLiveSearch);
+}
+
 function renderList() {
   state.filtered = computeFiltered();
+  syncUrlState();
   renderBanner();
   const list = $("list");
   list.classList.toggle("compact", state.compact);
-  if (!state.filtered.length) {
-    $("more-wrap").hidden = true;
-    list.innerHTML = state.activeType === "favorites"
-      ? `<div class="empty">المفضلة فاضية لسه.<br>اضغط النجمة على أي تطبيق أو محرك عشان تحفظه هنا.</div>`
-      : `<div class="empty">مفيش نتائج مطابقة في الفهرس المحفوظ.<br>جرّب تخفف الفلاتر أو استخدم زرار <strong>بحث حي</strong> فوق.</div>`;
-    return;
-  }
+  if (!state.filtered.length) { renderEmptyState(); return; }
+
   const slice = state.filtered.slice(0, state.visibleLimit);
   list.innerHTML = slice.map((a, idx) => {
     const act = actBadge(a.activity_status);
@@ -405,6 +589,7 @@ function openDetail(item) {
   const init = (item.name || owner || "R").charAt(0).toUpperCase();
   const baseUrl = safeUrl(item.html_url);
   const atomUrl = baseUrl === "#" ? "#" : `${baseUrl}/releases.atom`;
+  const radarShareUrl = `${location.origin}${location.pathname}?repo=${encodeURIComponent(item.full_name || "")}`;
   const assets = Array.isArray(item.assets) ? item.assets : [];
   const sc = Math.min(100, Math.max(0, Number(item.radar_score || 0)));
   const scoreHtml = sc > 0 ? `
@@ -419,7 +604,7 @@ function openDetail(item) {
   const assetsHtml = assets.length
     ? assets.map((v) => `<div class="asset-row"><span class="asset-name ltr">${esc(v.name)}</span><div class="asset-meta"><span class="asset-size ltr">${esc(v.size_mb)} MB</span><a class="btn btn-primary" style="height:30px;padding:0 10px" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">تحميل</a></div></div>`).join("")
     : `<div style="font-size:0.8rem;color:var(--muted)">مفيش ملفات محفوظة حاليًا — جرّب الفحص اللحظي تحت.</div>`;
-  const cats = (item.categories || []).map((cid) => `<span class="badge active">${esc((state.categories.find((c) => c.id === cid) || {}).label || cid)}</span>`).join("");
+  const cats = (item.categories || []).map((cid) => `<span class="badge active">${esc(state.catMap.get(cid)?.label || cid)}</span>`).join("");
   const box = $("detail-content");
   box.innerHTML = `
     <div class="sheet-head">
@@ -442,7 +627,7 @@ function openDetail(item) {
       <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة GitHub</a>
       <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
       <button type="button" class="btn" id="d-copy-atom">نسخ Atom Feed</button>
-      <button type="button" class="btn" id="d-share">مشاركة المشروع</button>
+      <button type="button" class="btn" id="d-share">مشاركة رابط الرادار</button>
       <button type="button" class="btn" id="d-check-live">فحص آخر إصدار الآن</button>
     </div>
     <div id="live-release-zone"></div>
@@ -458,14 +643,16 @@ function openDetail(item) {
   $("d-copy-obt").addEventListener("click", () => copyText(baseUrl, "اتنسخ رابط Obtainium ✓"));
   $("d-copy-atom").addEventListener("click", () => copyText(atomUrl, "اتنسخ رابط Atom Feed ✓"));
   $("d-share").addEventListener("click", async () => {
-    if (navigator.share) { try { await navigator.share({ title: item.name, text: item.description || item.full_name, url: baseUrl }); } catch {} }
-    else copyText(baseUrl, "اتنسخ الرابط للمشاركة ✓");
+    const shareUrl = item.full_name ? radarShareUrl : baseUrl;
+    if (navigator.share) { try { await navigator.share({ title: `${item.name} — رادار المصادر المفتوحة`, text: item.description || item.full_name, url: shareUrl }); } catch {} }
+    else copyText(shareUrl, "اتنسخ رابط التطبيق المباشر ✓");
   });
   $("d-check-live").addEventListener("click", () => checkLatestLive(item));
   openOverlay("detail-overlay");
 }
 
 async function checkLatestLive(item) {
+  if (!navigator.onLine) { toast("الفحص اللحظي يحتاج اتصال بالإنترنت"); return; }
   const parts = (item.full_name || "").split("/");
   if (parts.length !== 2) return;
   const btn = $("d-check-live"), zone = $("live-release-zone");
@@ -493,6 +680,7 @@ function translateArabicQuery(raw) {
 }
 
 async function runLiveSearch() {
+  if (!navigator.onLine) { toast("البحث الحي يحتاج اتصال بالإنترنت"); return; }
   const raw = $("search").value.trim();
   if (!raw) { toast("اكتب كلمة البحث الأول فوق"); $("search").focus(); return; }
   const mapped = translateArabicQuery(raw);
@@ -539,16 +727,23 @@ function bindEvents() {
   });
 
   const searchEl = $("search"), clearBtn = $("clear-search");
+  let debounceTimer = null;
   $("search-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (state.liveMode || !computeFiltered().length) runLiveSearch();
+    clearTimeout(debounceTimer);
+    if (state.liveMode) { runLiveSearch(); return; }
+    renderList();
+    if (!state.filtered.length && !countGlobalMatches(searchEl.value.trim())) runLiveSearch();
     else searchEl.blur();
   });
   searchEl.addEventListener("input", () => {
     clearBtn.classList.toggle("show", searchEl.value.length > 0);
-    if (!state.liveMode) { state.visibleLimit = 24; renderList(); }
+    if (state.liveMode) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => { state.visibleLimit = 24; renderList(); }, 110);
   });
   clearBtn.addEventListener("click", () => {
+    clearTimeout(debounceTimer);
     searchEl.value = ""; clearBtn.classList.remove("show");
     if (state.liveMode) { state.liveMode = false; renderCatTrigger(); renderCatsHub(); }
     state.visibleLimit = 24; renderList();
@@ -565,7 +760,7 @@ function bindEvents() {
   $("hot-only").addEventListener("click", (e) => { state.hotOnly = !state.hotOnly; e.currentTarget.classList.toggle("active", state.hotOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("apk-only").addEventListener("click", (e) => { state.apkOnly = !state.apkOnly; e.currentTarget.classList.toggle("active", state.apkOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("score-only")?.addEventListener("click", (e) => { state.scoreOnly = !state.scoreOnly; e.currentTarget.classList.toggle("active", state.scoreOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
-  $("reset-filters")?.addEventListener("click", resetFilters);
+  $("reset-filters")?.addEventListener("click", () => resetFilters(false));
 
   document.querySelectorAll("[data-stat-action]").forEach((el) => {
     const act = () => {
@@ -594,7 +789,7 @@ function bindEvents() {
     state.liveMode = false;
     state.activeCat = card.dataset.cat;
     state.visibleLimit = 24;
-    if (state.activeType === "favorites") setActiveType("all");
+    if (state.activeType === "favorites") setActiveType("all", true);
     renderCatTrigger(); renderCatsHub(); renderList();
     closeOverlay("cats-overlay");
   });
@@ -623,7 +818,7 @@ function bindEvents() {
 
   $("more-btn").addEventListener("click", () => { state.visibleLimit += 24; renderList(); });
   $("export-open-btn").addEventListener("click", () => { $("export-subtitle").textContent = `${state.filtered.length} عنصر في القائمة الحالية`; openOverlay("export-overlay"); });
-  $("info-open-btn").addEventListener("click", () => openOverlay("info-overlay"));
+  $("info-open-btn").addEventListener("click", () => { renderEngineInfo(); openOverlay("info-overlay"); });
   $("copy-api-btn").addEventListener("click", () => copyText(new URL("./apps.json", location.href).href, "اتنسخ رابط apps.json ✓"));
 
   $("exp-md").addEventListener("click", () => {
@@ -650,34 +845,64 @@ function bindEvents() {
 
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
   document.querySelectorAll(".overlay").forEach((ov) => ov.addEventListener("click", (e) => { if (e.target === ov) closeOverlay(ov.id); }));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach((ov) => closeOverlay(ov.id)); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { document.querySelectorAll(".overlay.open").forEach((ov) => closeOverlay(ov.id)); return; }
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+      e.preventDefault(); searchEl.focus();
+    }
+  });
 }
 
-async function loadData() {
-  $("status-text").textContent = "جاري تحميل الفهرس...";
+async function loadData(silent = false) {
+  if (!silent) $("status-text").textContent = "جاري تحميل الفهرس...";
   $("list").setAttribute("aria-busy", "true");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
     const res = await fetch(`./apps.json?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    state.offline = res.headers.get("X-Radar-Offline") === "1" || !navigator.onLine;
     const data = await res.json();
     state.items = Array.isArray(data.apps) ? data.apps : [];
     state.categories = Array.isArray(data.categories) ? data.categories : [];
+    state.catMap = new Map(state.categories.map((c) => [c.id, c]));
     state.engine = data.engine || "";
     state.stats = data.stats || null;
+    if (state.activeCat !== "all" && !state.catMap.has(state.activeCat)) state.activeCat = "all";
+    buildSearchIndex(state.items);
+
     const st = data.stats || {};
     animateCounter($("st-total"), st.total ?? state.items.length);
     animateCounter($("st-apps"), st.apps_count ?? state.items.filter((i) => i.type === "app").length);
     animateCounter($("st-engines"), st.engines_count ?? state.items.filter((i) => i.type === "engine").length);
     animateCounter($("st-cats"), st.categories_count ?? state.categories.length);
-    $("status-text").textContent = `محدّث: ${fmtDate(data.generated_at)}${state.engine ? ` • ${state.engine}` : ""}`;
-    populateLanguages(); renderEngineInfo(); renderCatTrigger(); renderCatsHub(); updateFilterUI(); renderList();
+    $("status-text").textContent = state.offline
+      ? `وضع أوفلاين • نسخة ${fmtDate(data.generated_at)}`
+      : `محدّث: ${fmtDate(data.generated_at)}${state.engine ? ` • ${state.engine}` : ""}`;
+
+    populateLanguages();
+    setActiveType(state.activeType, true);
+    renderEngineInfo();
+    renderCatTrigger();
+    renderCatsHub();
+    updateFilterUI();
+    renderList();
+
+    if (state.pendingRepo) {
+      const target = state.items.find((i) => (i.full_name || "").toLowerCase() === state.pendingRepo);
+      state.pendingRepo = "";
+      if (target) openDetail(target);
+    }
+    if (silent) toast("تم تحديث الفهرس بأحدث بيانات ✓");
   } catch (err) {
     $("status-text").textContent = "تعذّر تحميل الفهرس";
-    const msg = err.name === "AbortError" ? "انتهت مهلة الاتصال بملف apps.json." : `الخطأ: ${esc(err.message || "غير معروف")}`;
-    $("list").innerHTML = `<div class="empty">تعذّر تحميل ملف <strong>apps.json</strong> حاليًا.<br>${msg}<br><button type="button" class="more-btn" id="retry-load" style="margin-top:12px">إعادة المحاولة</button></div>`;
-    $("retry-load")?.addEventListener("click", loadData);
+    if (!state.items.length) {
+      const msg = err.name === "AbortError" ? "انتهت مهلة الاتصال بملف apps.json." : `الخطأ: ${esc(err.message || "غير معروف")}`;
+      $("list").innerHTML = `<div class="empty">تعذّر تحميل ملف <strong>apps.json</strong> حاليًا.<br>${msg}<br><button type="button" class="more-btn" id="retry-load" style="margin-top:12px">إعادة المحاولة</button></div>`;
+      $("retry-load")?.addEventListener("click", () => loadData(false));
+    } else {
+      toast("تعذّر التحديث حاليًا — شغال على النسخة المحفوظة");
+    }
   } finally {
     clearTimeout(timer);
     $("list").setAttribute("aria-busy", "false");
@@ -687,7 +912,12 @@ async function loadData() {
 function init() {
   try { applyTheme(localStorage.getItem(THEME_KEY) || "obsidian"); } catch { applyTheme("obsidian"); }
   try { state.compact = localStorage.getItem(VIEW_KEY) === "compact"; $("view-label").textContent = state.compact ? "قائمة" : "شبكة"; } catch {}
-  saveFavs(loadFavs()); setupLinks(); bindEvents(); loadData();
+  readUrlState();
+  saveFavs(loadFavs());
+  setupLinks();
+  bindEvents();
+  registerSW();
+  loadData(false);
 }
 
 init();
