@@ -45,10 +45,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .radar-cache.json
-          key: radar-cache-v6-${{ github.run_id }}-${{ github.run_attempt }}
+          key: radar-cache-v7-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            radar-cache-v7-
             radar-cache-v6-
-            radar-cache-v4-
 
       - name: Self-Healing History Fallback from Live Pages
         run: |
