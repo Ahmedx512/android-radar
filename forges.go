@@ -16,7 +16,8 @@ import (
 
 var (
 	reCodebergURL = regexp.MustCompile(`(?i)https?://(?:www\.)?codeberg\.org/([a-z0-9_.-]+)/([a-z0-9_.-]+)`)
-	reGitLabURL   = regexp.MustCompile(`(?i)https?://(?:www\.)?gitlab\.com/([a-z0-9_.-]+/[a-z0-9_.-]+(?:/[a-z0-9_.-]+)?)`)
+		reGitLabURL   = regexp.MustCompile(`(?i)https?://(?:www\.)?gitlab\.com/([a-z0-9_.-]+(?:/[a-z0-9_.-]+)+)`)
+
 	reMDAPKLink   = regexp.MustCompile(`\[([^\]]+\.apk[^\]]*)\]\((https?://[^)\s]+|/uploads/[^)\s]+)\)`)
 )
 
