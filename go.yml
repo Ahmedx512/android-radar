@@ -1,0 +1,104 @@
+name: Go Radar Engine
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: go-radar-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: false
+
+      - name: Restore & Save Radar Cache
+        uses: actions/cache@v4
+        with:
+          path: .radar-cache.json
+          key: radar-cache-v7-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            radar-cache-v7-
+            radar-cache-v6-
+
+      - name: Self-Healing History Fallback from Live Pages
+        run: |
+          if [ ! -f history.json ]; then
+            curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/history.json" -o history.json || true
+          fi
+
+      - name: Vet, Test, and Build Go Engine
+        run: |
+          go vet ./...
+          go test -v ./...
+          go build -trimpath -ldflags="-s -w" -o radar-engine .
+
+      - name: Run Go Radar Engine
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./radar-engine
+          rm -f radar-engine
+
+      - name: Run Search Intelligence Unit Tests & Catalog Benchmark
+        run: |
+          if [ -f tests/search_benchmark.py ] && [ -f apps.json ]; then
+            python3 tests/search_benchmark.py --unit --catalog apps.json
+          fi
+
+      - name: Prepare Site Files
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json; do
+            if [ -f "$f" ]; then
+              cp "$f" _site/
+            fi
+          done
+          for d in js data; do
+            if [ -d "$d" ]; then
+              cp -r "$d" _site/
+            fi
+          done
+          touch _site/.nojekyll
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -16,7 +16,7 @@
 
 <p>
   <a href="https://ahmedx512.github.io/android-radar/"><img src="https://img.shields.io/badge/Live_Radar-Online-0ea5e9?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Radar" /></a>
-  <a href="#المعمارية-ونظام-النشر-النظيف"><img src="https://img.shields.io/badge/Engine-go--radar_6.0-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="go-radar 4.0" /></a>
+  <a href="#المعمارية-ونظام-النشر-النظيف"><img src="https://img.shields.io/badge/Engine-go--radar_7.0-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="go-radar 4.0" /></a>
   <a href="#المعمارية-ونظام-النشر-النظيف"><img src="https://img.shields.io/badge/Deploy-Zero_Commit_Pages-22c55e?style=for-the-badge&logo=githubactions&logoColor=white" alt="Zero Commit Deploy" /></a>
   <a href="#تجربة-الاستخدام-والثيمات"><img src="https://img.shields.io/badge/PWA-Offline_Ready-7c3aed?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA Offline Ready" /></a>
   <a href="https://ahmedx512.github.io/android-radar/feed.xml"><img src="https://img.shields.io/badge/RSS_2.0-feed.xml-fb923c?style=for-the-badge&logo=rss&logoColor=white" alt="RSS Feed" /></a>
@@ -38,7 +38,7 @@
 | :---: | :---: | :---: | :---: | :---: |
 | **`385+`** | **`286+`** | **`99+`** | **`12`** | **`3h`** |
 
-<sub>الأرقام أعلاه تمثّل لقطة من الفهرس وتتجدّد تلقائيًا داخل الموقع المباشر مع كل تشغيل لمحرك <code>go-radar/6.0</code>.</sub>
+<sub>الأرقام أعلاه تمثّل لقطة من الفهرس وتتجدّد تلقائيًا داخل الموقع المباشر مع كل تشغيل لمحرك <code>go-radar/7.0</code>.</sub>
 
 </div>
 
@@ -61,7 +61,7 @@
 
 ## لماذا رادار المصادر المفتوحة؟
 
-| البحث اليدوي في GitHub | رادار المصادر المفتوحة (`go-radar/6.0`) |
+| البحث اليدوي في GitHub | رادار المصادر المفتوحة (`go-radar/7.0`) |
 | :--- | :--- |
 | مستودعات كثيرة متوقفة أو لا تحتوي على ملفات `APK` جاهزة | فرز تلقائي يميّز التطبيقات ذات الإصدارات الجاهزة عن المحركات والأدوات |
 | صعوبة اختيار ملف التثبيت المناسب وسط عشرات الملفات | استخراج مباشر لوسوم `arm64-v8a` و`universal` ونسخ `FOSS` و`NoGMS` |
@@ -73,7 +73,7 @@
 
 ## القدرات الأساسية
 
-### 1. محرك الفهرسة والتحليل (`go-radar/6.0`)
+### 1. محرك الفهرسة والتحليل (`go-radar/7.0`)
 
 * **مكتبات Go القياسية فقط (`Go 1.23`):** صفر اعتماديات خارجية، بناء سريع وتنفيذ خفيف داخل GitHub Actions.
 * **معالجة متوازية وكاش ذكي:** 8 عمال متوازيين (`Workers`) مع دعم `ETag / 304 Not Modified` ومحدّد معدل طلبات لتفادي سقف GitHub API.
@@ -81,7 +81,7 @@
 * **تنظيف ملاحظات الإصدار (Offline Changelogs):** تنقيح تلقائي لنصوص Releases من الصور والروابط الطويلة لحفظ ملخص خفيف متاح أوفلاين.
 * **توليد قنوات بيانات مفتوحة:** إنتاج `apps.json` (بـ Schema منظم) وقناة `feed.xml` (بمعيار RSS 2.0 لآخر 40 إصدارًا) في كل دورة.
 
-### 2. الواجهة والتجربة العملية (`v6 UI`)
+### 2. الواجهة والتجربة العملية (`v7 UI`)
 
 * **بحث عربي ذكي + بحث حي مباشر:** بحث محلي متعدد الكلمات يفهم المرادفات العربية ويكشف النتائج خارج التصنيف الحالي، مع زر **بحث حي** وفحص فوري لآخر إصدار مباشرة من GitHub API.
 * **منصة مقارنة جنبًا إلى جنب:** اختر حتى 3 تطبيقات أو محركات لمقارنة التقييم، النجوم، الزيادة الأسبوعية، حجم الـ APK، والمعمارية مع إبراز الأفضل باللون الأخضر.
@@ -101,7 +101,7 @@ flowchart LR
         GH["GitHub REST API<br/>Search & Releases"]
     end
 
-    subgraph Engine["2. Go Radar Engine (v6.0)"]
+    subgraph Engine["2. Go Radar Engine (v7.0)"]
         GO["radar-engine<br/>8 Workers • ETag 304<br/>Score • ABI • Trend"]
         CACHE[("Actions Cache<br/>.radar-cache.json")]
     end
@@ -215,7 +215,7 @@ curl -s https://ahmedx512.github.io/android-radar/apps.json | jq '.stats'
 {
   "schema_version": 2,
   "generated_at": "2026-12-21T00:00:00Z",
-  "engine": "go-radar/6.0",
+  "engine": "go-radar/7.0",
   "feed_url": "https://ahmedx512.github.io/android-radar/feed.xml",
   "stats": {
     "total": 345,

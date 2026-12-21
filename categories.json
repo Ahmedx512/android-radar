@@ -511,7 +511,8 @@
         "TeamNewPipe/NewPipe",
         "AntennaPod/AntennaPod",
         "OxygenCobalt/Auxio",
-        "libre-tube/LibreTube"
+        "libre-tube/LibreTube",
+        "https://codeberg.org/y20k/transistor"
       ]
     },
     {
@@ -565,7 +566,9 @@
         "M66B/NetGuard",
         "celzero/rethink-app",
         "beemdevelopment/Aegis",
-        "AdAway/AdAway"
+        "AdAway/AdAway",
+        "https://codeberg.org/mollyim/mollyim-android",
+        "https://gitlab.com/Nulide/FindMyDevice"
       ]
     },
     {
@@ -616,7 +619,10 @@
         "Droid-ify/client",
         "NeoApplications/Neo-Store",
         "topjohnwu/Magisk",
-        "tiann/KernelSU"
+        "tiann/KernelSU",
+        "https://gitlab.com/AuroraOSS/AuroraStore",
+        "https://gitlab.com/fdroid/fdroidclient",
+        "https://codeberg.org/Freeyourgadget/Gadgetbridge"
       ]
     },
     {

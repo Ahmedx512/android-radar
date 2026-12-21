@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/6.0"
-	schemaVersion      = 4
-	cacheVersion       = 6
+	engineVersion      = "go-radar/7.0"
+	schemaVersion      = 5
+	cacheVersion       = 7
 	searchIndexVersion = "2.0.0-hybrid-bm25"
 	categoriesFile     = "categories.json"
 	outputFile         = "apps.json"
@@ -195,12 +195,21 @@ type OutputItem struct {
 	RadarScore          int            `json:"radar_score"`
 	ScoreLabel          string         `json:"score_label"`
 	ScoreBreakdown      ScoreBreakdown `json:"score_breakdown"`
+	SourceForge         string         `json:"source_forge,omitempty"`
 	PackageName         string         `json:"package_name,omitempty"`
 	IconURL             string         `json:"icon_url,omitempty"`
 	Screenshots         []string       `json:"screenshots,omitempty"`
+	VisualSource        string         `json:"visual_source,omitempty"`
 	StoreSource         string         `json:"store_source,omitempty"`
 	StoreURL            string         `json:"store_url,omitempty"`
 	AntiFeatures        []string       `json:"anti_features,omitempty"`
+	Permissions         []string       `json:"permissions,omitempty"`
+	SensitivePerms      []string       `json:"sensitive_perms,omitempty"`
+	NoInternetVerified  bool           `json:"no_internet_verified,omitempty"`
+	APKInspected        bool           `json:"apk_inspected,omitempty"`
+	CertSHA256          string         `json:"cert_sha256,omitempty"`
+	CertSubject         string         `json:"cert_subject,omitempty"`
+	SignatureChanged    bool           `json:"signature_changed_alert,omitempty"`
 }
 
 type FreshnessDist struct {
@@ -223,7 +232,12 @@ type OutputStats struct {
 	CategoriesCount    int           `json:"categories_count"`
 	FeedItems          int           `json:"feed_items"`
 	StoreEnriched      int           `json:"store_enriched"`
+	VisualEnriched     int           `json:"visual_enriched"`
 	WithScreenshots    int           `json:"with_screenshots"`
+	APKInspectedCount  int           `json:"apk_inspected_count"`
+	NoInternetCount    int           `json:"no_internet_count"`
+	ExternalForgeCount int           `json:"external_forge_count"`
+	CertAlertCount     int           `json:"cert_alert_count"`
 	FailedChecks       int           `json:"failed_checks"`
 	PendingDiscoveries int           `json:"pending_discoveries"`
 	Freshness          FreshnessDist `json:"freshness_dist"`
@@ -396,8 +410,11 @@ type cacheEntry struct {
 	ReleaseETag         string         `json:"release_etag,omitempty"`
 	ReleasesETag        string         `json:"releases_etag,omitempty"`
 	ReleaseFound        bool           `json:"release_found"`
-	HadAPKPrev          bool           `json:"had_apk_prev,omitempty"`
-	Release             *cachedRelease `json:"release,omitempty"`
+	HadAPKPrev          bool              `json:"had_apk_prev,omitempty"`
+	Release             *cachedRelease    `json:"release,omitempty"`
+	APKInspect          *APKInspectResult `json:"apk_inspect,omitempty"`
+	PrevCertSHA256      string            `json:"prev_cert_sha256,omitempty"`
+	Visual              *VisualCache      `json:"visual,omitempty"`
 }
 
 type HistoryStore struct {
@@ -519,6 +536,8 @@ type radarClient struct {
 	apiCalls      atomic.Int64
 	etagHits      atomic.Int64
 	rateRemaining atomic.Int64
+	apkBudget     atomic.Int64
+	visualBudget  atomic.Int64
 }
 
 func (c *radarClient) getCache(key string) (cacheEntry, bool) {
@@ -822,7 +841,7 @@ func (c *radarClient) fetchStoreRepo(name, indexURL, repoBase, pageBase string, 
 
 	items := make(map[string]storeMeta, len(idx.Packages)/2+16)
 	for pkgName, pkg := range idx.Packages {
-		slug := extractGitHubSlug(pkg.Metadata.SourceCode, pkg.Metadata.IssueTracker, pkg.Metadata.WebSite)
+		slug := extractStoreRepoKey(pkg.Metadata.SourceCode, pkg.Metadata.IssueTracker, pkg.Metadata.WebSite)
 		if slug == "" {
 			continue
 		}
@@ -886,6 +905,7 @@ func mergeStoreIndexes(fdroid, izzy map[string]storeMeta) map[string]storeMeta {
 
 type repoJob struct {
 	key        string
+	forge      string
 	fullName   string
 	pinned     bool
 	pinnedCats map[string]bool
@@ -1957,15 +1977,16 @@ func main() {
 
 	jobs := make(map[string]*repoJob)
 	ensureJob := func(fullName string, cat CategoryConfig, isPinned bool, meta *ghRepo) {
-		norm := normalizeRepoSlug(fullName)
+		forge, norm := parseForgeRef(fullName)
 		if norm == "" {
 			return
 		}
-		key := strings.ToLower(norm)
+		key := makeJobKey(forge, norm)
 		j, ok := jobs[key]
 		if !ok {
 			j = &repoJob{
 				key:        key,
+				forge:      forge,
 				fullName:   norm,
 				pinnedCats: make(map[string]bool),
 				cats:       make(map[string]CategoryConfig),
@@ -2072,7 +2093,11 @@ func main() {
 		go func() {
 			defer wg.Done()
 			for j := range jobsCh {
-				resultsCh <- client.processJob(j, now)
+				if j.forge != "" && j.forge != "github" {
+					resultsCh <- client.processExternalJob(j, now)
+				} else {
+					resultsCh <- client.processJob(j, now)
+				}
 			}
 		}()
 	}
@@ -2097,10 +2122,11 @@ func main() {
 
 	var items []OutputItem
 	var pending []DiscoveryCandidate
-	seenGHID := make(map[int64]bool)
+	seenForgeID := make(map[string]bool)
 	appsCount, enginesCount, withAPKCount, pinnedCount := 0, 0, 0, 0
 	released24h, released7d, risingCount, scoreSum := 0, 0, 0, 0
-	storeEnriched, withScreenshots, failedChecks := 0, 0, 0
+	storeEnriched, visualEnriched, withScreenshots, failedChecks := 0, 0, 0, 0
+	apkInspectedCount, noInternetCount, externalForgeCount, certAlertCount := 0, 0, 0, 0
 	var freshDist FreshnessDist
 
 	for r := range resultsCh {
@@ -2109,15 +2135,20 @@ func main() {
 			continue
 		}
 		repo := r.repo
+		forge := r.job.forge
+		if forge == "" {
+			forge = "github"
+		}
 		if repo.ID > 0 {
-			if seenGHID[repo.ID] {
+			fk := forge + ":" + strconv.FormatInt(repo.ID, 10)
+			if seenForgeID[fk] {
 				continue
 			}
-			seenGHID[repo.ID] = true
+			seenForgeID[fk] = true
 		}
 
 		rel := r.rel
-		id := strings.ToLower(repo.FullName)
+		id := makeJobKey(forge, repo.FullName)
 		client.cache.History.Snapshots[today][id] = repo.Stars
 		if repo.ID > 0 {
 			client.cache.History.Snapshots[today]["gh:"+strconv.FormatInt(repo.ID, 10)] = repo.Stars
@@ -2348,6 +2379,7 @@ func main() {
 			APKVariants:         uniqueSortedStrings(variants),
 			PrimarySHA256:       primarySHA,
 			SignatureStatus:     "unknown",
+			SourceForge:         forge,
 			Assets:              assets,
 		}
 
@@ -2361,15 +2393,140 @@ func main() {
 			it.MinSDK = sm.MinSDK
 			it.TargetSDK = sm.TargetSDK
 			it.SignatureStatus = "store_indexed"
-			storeEnriched++
-			if len(sm.Screenshots) > 0 {
-				withScreenshots++
+			if sm.IconURL != "" || len(sm.Screenshots) > 0 {
+				it.VisualSource = strings.ToLower(sm.StoreSource)
 			}
+			storeEnriched++
 		}
 
-		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel = computeRadarScoreV2(it, now)
+		if forge != "github" {
+			externalForgeCount++
+		}
+
 		items = append(items, it)
 
+	}
+
+	// Parallel Post-Enrichment Pool: Remote APK Inspection (HTTP Range) + Fastlane/README Visuals
+	// Sort briefly by Pinned/Stars so highest-value apps get inspected first within cold-run budgets
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Pinned != items[j].Pinned {
+			return items[i].Pinned
+		}
+		return items[i].Stars > items[j].Stars
+	})
+
+	enrichIdxCh := make(chan int, len(items))
+	var enrichWG sync.WaitGroup
+	enrichWorkers := workerCount
+	if len(items) < enrichWorkers {
+		enrichWorkers = len(items)
+	}
+	for w := 0; w < enrichWorkers; w++ {
+		enrichWG.Add(1)
+		go func() {
+			defer enrichWG.Done()
+			for idx := range enrichIdxCh {
+				it := &items[idx]
+				entry, _ := client.getCache(it.ID)
+				dirty := false
+
+				// 1. Remote APK Inspection (HTTP Range — cached by PrimaryURL)
+				if it.HasAPK && strings.HasPrefix(it.PrimaryURL, "https://") {
+					var insp *APKInspectResult
+					if entry.APKInspect != nil && entry.APKInspect.AssetURL == it.PrimaryURL && entry.APKInspect.Inspected {
+						insp = entry.APKInspect
+					} else if client.apkBudget.Add(1) <= maxAPKInspectPerRun {
+						if got, err := client.inspectRemoteAPK(it.PrimaryURL, now); err == nil && got != nil {
+							insp = got
+							entry.APKInspect = got
+							dirty = true
+						}
+					}
+					if insp != nil {
+						it.APKInspected = insp.Inspected
+						if it.PackageName == "" && insp.PackageName != "" {
+							it.PackageName = insp.PackageName
+						}
+						if it.MinSDK == 0 && insp.MinSDK > 0 {
+							it.MinSDK = insp.MinSDK
+						}
+						if it.TargetSDK == 0 && insp.TargetSDK > 0 {
+							it.TargetSDK = insp.TargetSDK
+						}
+						if len(insp.Permissions) > 0 {
+							it.Permissions = insp.Permissions
+							it.SensitivePerms = insp.SensitivePerms
+							it.NoInternetVerified = insp.NoInternetVerif
+						} else if insp.Inspected {
+							it.NoInternetVerified = true
+						}
+						if insp.CertSHA256 != "" {
+							it.CertSHA256 = insp.CertSHA256
+							it.CertSubject = insp.CertSubject
+							if entry.PrevCertSHA256 != "" && entry.PrevCertSHA256 != insp.CertSHA256 {
+								it.SignatureChanged = true
+								it.SignatureStatus = "cert_changed_alert"
+							} else if entry.PrevCertSHA256 == insp.CertSHA256 {
+								it.SignatureStatus = "cert_verified_consistent"
+							} else {
+								it.SignatureStatus = "cert_extracted"
+								entry.PrevCertSHA256 = insp.CertSHA256
+								dirty = true
+							}
+						}
+					}
+				}
+
+				// 2. Fastlane & README.md Visual Enrichment (only when missing Icon or Screenshots)
+				needIcon := it.IconURL == ""
+				needShots := len(it.Screenshots) == 0
+				if (needIcon || needShots) && it.SourceForge == "github" {
+					var vc *VisualCache
+					if entry.Visual != nil {
+						if t, ok := parseISO(entry.Visual.CheckedAt); ok && now.Sub(t) < visualCacheTTL {
+							vc = entry.Visual
+						}
+					}
+					if vc == nil && client.visualBudget.Add(1) <= maxVisualEnrichPerRun {
+						got := client.enrichVisualsFromRepo(it.SourceForge, it.FullName, needIcon, needShots, now)
+						vc = &got
+						entry.Visual = vc
+						dirty = true
+					}
+					if vc != nil {
+						if needIcon && vc.IconURL != "" {
+							it.IconURL = vc.IconURL
+							if it.VisualSource == "" {
+								it.VisualSource = vc.Source
+							}
+						}
+						if needShots && len(vc.Screenshots) > 0 {
+							it.Screenshots = vc.Screenshots
+							if it.VisualSource == "" {
+								it.VisualSource = vc.Source
+							}
+						}
+					}
+				}
+
+				if dirty {
+					entry.UpdatedAt = nowISO
+					client.setCache(it.ID, entry)
+				}
+			}
+		}()
+	}
+	for i := range items {
+		enrichIdxCh <- i
+	}
+	close(enrichIdxCh)
+	enrichWG.Wait()
+
+	// Compute final RadarScoreV2 & aggregate stats after all enrichments
+	for i := range items {
+		it := &items[i]
+		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel = computeRadarScoreV2(*it, now)
 		scoreSum += it.RadarScore
 		if it.Type == "app" {
 			appsCount++
@@ -2381,6 +2538,21 @@ func main() {
 		}
 		if it.Pinned {
 			pinnedCount++
+		}
+		if len(it.Screenshots) > 0 {
+			withScreenshots++
+		}
+		if it.VisualSource == "fastlane" || it.VisualSource == "readme" {
+			visualEnriched++
+		}
+		if it.APKInspected {
+			apkInspectedCount++
+		}
+		if it.NoInternetVerified {
+			noInternetCount++
+		}
+		if it.SignatureChanged {
+			certAlertCount++
 		}
 	}
 
@@ -2456,7 +2628,12 @@ func main() {
 		CategoriesCount:    len(outCats),
 		FeedItems:          feedCount,
 		StoreEnriched:      storeEnriched,
+		VisualEnriched:     visualEnriched,
 		WithScreenshots:    withScreenshots,
+		APKInspectedCount:  apkInspectedCount,
+		NoInternetCount:    noInternetCount,
+		ExternalForgeCount: externalForgeCount,
+		CertAlertCount:     certAlertCount,
 		FailedChecks:       failedChecks,
 		PendingDiscoveries: len(pending),
 		Freshness:          freshDist,
@@ -2490,8 +2667,9 @@ func main() {
 	}
 
 	fmt.Printf(
-		"Saved %d items (%d apps, %d engines, %d store, %d shots, %d pending, %d failed, avg %.1f) in %dms | API: %d | 304: %d | RateRem: %d\n",
-		stats.Total, stats.AppsCount, stats.EnginesCount, stats.StoreEnriched, stats.WithScreenshots,
-		stats.PendingDiscoveries, stats.FailedChecks, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits, stats.RateLimitRemaining,
+		"Saved %d items (%d apps, %d engines, %d store, %d visual, %d shots, %d apk-inspected, %d offline-perm, %d ext-forge, %d pending, avg %.1f) in %dms | API: %d | 304: %d\n",
+		stats.Total, stats.AppsCount, stats.EnginesCount, stats.StoreEnriched, stats.VisualEnriched,
+		stats.WithScreenshots, stats.APKInspectedCount, stats.NoInternetCount, stats.ExternalForgeCount,
+		stats.PendingDiscoveries, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits,
 	)
 }

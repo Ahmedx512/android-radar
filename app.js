@@ -60,8 +60,46 @@ const SDK_TO_ANDROID = {
 
 const FOSS_VARIANTS = new Set(["FOSS", "F-Droid", "NoGMS", "Izzy"]);
 
+const PERM_AR = {
+  INTERNET: "الاتصال بالإنترنت",
+  ACCESS_NETWORK_STATE: "معرفة حالة الشبكة",
+  ACCESS_WIFI_STATE: "معرفة حالة الواي فاي",
+  CAMERA: "الكاميرا",
+  RECORD_AUDIO: "الميكروفون وتسجيل الصوت",
+  ACCESS_FINE_LOCATION: "الموقع الجغرافي الدقيق",
+  ACCESS_COARSE_LOCATION: "الموقع الجغرافي التقريبي",
+  ACCESS_BACKGROUND_LOCATION: "الموقع في الخلفية",
+  READ_CONTACTS: "قراءة جهات الاتصال",
+  WRITE_CONTACTS: "تعديل جهات الاتصال",
+  READ_SMS: "قراءة الرسائل SMS",
+  SEND_SMS: "إرسال رسائل SMS",
+  READ_CALL_LOG: "سجل المكالمات",
+  READ_PHONE_STATE: "قراءة حالة الهاتف",
+  MANAGE_EXTERNAL_STORAGE: "الوصول الكامل لجميع الملفات",
+  READ_EXTERNAL_STORAGE: "قراءة التخزين",
+  WRITE_EXTERNAL_STORAGE: "الكتابة على التخزين",
+  REQUEST_INSTALL_PACKAGES: "تثبيت تطبيقات APK",
+  QUERY_ALL_PACKAGES: "معرفة جميع التطبيقات المثبتة",
+  SYSTEM_ALERT_WINDOW: "الظهور فوق التطبيقات",
+  BIND_ACCESSIBILITY_SERVICE: "خدمات إمكانية الوصول",
+  POST_NOTIFICATIONS: "إرسال إشعارات",
+  WAKE_LOCK: "منع سكون الشاشة",
+  FOREGROUND_SERVICE: "العمل في الخلفية",
+  RECEIVE_BOOT_COMPLETED: "التشغيل التلقائي مع الجهاز",
+  VIBRATE: "الاهتزاز",
+  USE_BIOMETRIC: "البصمة والقياسات الحيوية",
+  NFC: "تقنية NFC",
+  BLUETOOTH_CONNECT: "الاتصال بالبلوتوث"
+};
+
+const FORGE_LABELS = {
+  codeberg: { label: "Codeberg", cls: "forge-cb" },
+  gitlab: { label: "GitLab", cls: "forge-gl" }
+};
+
 const searchEngine = window.RadarSearch ? new window.RadarSearch.RadarSearchEngine() : null;
 const watchlist = window.RadarWatchlist ? new window.RadarWatchlist() : null;
+const deviceProfile = window.RadarExtras ? new window.RadarExtras.RadarDeviceProfile() : null;
 
 const state = {
   items: [], categories: [], groups: [], catMap: new Map(), subcatMap: new Map(),
@@ -161,20 +199,53 @@ function injectRadar2Styles() {
     body.has-compare-dock .fab-stack{bottom:calc(88px + env(safe-area-inset-bottom))}
     .fab-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--border-strong);background:rgba(9,16,32,0.92);color:#f8fafc;font-size:1rem;font-weight:800;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.45)}
     .cat-group-hdr{grid-column:1/-1;font-size:0.78rem;font-weight:800;color:var(--accent);padding:8px 2px 2px;border-bottom:1px solid var(--border)}
+    .badge.offline-ok{color:#34d399;border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.14)}
+    .badge.cert-alert{color:#fca5a5;border-color:rgba(248,113,113,0.55);background:rgba(239,68,68,0.18)}
+    .badge.forge-cb{color:#60a5fa;border-color:rgba(96,165,250,0.45);background:rgba(59,130,246,0.14)}
+    .badge.forge-gl{color:#fb923c;border-color:rgba(251,146,60,0.45);background:rgba(249,115,22,0.14)}
+    .badge.compat-ok{color:#86efac;border-color:rgba(74,222,128,0.38);background:rgba(34,197,94,0.1)}
+    .badge.compat-no{color:#fca5a5;border-color:rgba(248,113,113,0.45);background:rgba(239,68,68,0.14)}
+    .perm-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .perm-chip{font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--text-soft)}
+    .perm-chip.sens{background:rgba(245,158,11,0.12);border-color:rgba(245,158,11,0.42);color:#fde68a}
+    .sim-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+    .sim-card{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.025);cursor:pointer;text-align:right;color:var(--text);font-family:var(--sans);transition:border-color .15s}
+    .sim-card:hover{border-color:var(--accent)}
+    .sim-meta{min-width:0;flex:1}
+    .sim-name{font-size:0.8rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sim-sub{font-size:0.68rem;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pack-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+    .pack-card{padding:11px 12px;border-radius:13px;border:1px solid var(--border);background:rgba(255,255,255,0.03)}
+    .pack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+    .pack-title{font-size:0.86rem;font-weight:800;color:var(--text)}
+    .pack-desc{font-size:0.75rem;color:var(--text-soft);line-height:1.55;margin-bottom:8px}
+    .pack-apps{font-size:0.7rem;color:var(--muted);margin-bottom:8px;line-height:1.5}
+    .dev-form{display:flex;flex-direction:column;gap:11px;margin-top:8px}
+    .dev-field label{display:block;font-size:0.77rem;font-weight:700;color:var(--text-soft);margin-bottom:5px}
+    .dev-field select{width:100%;height:38px;border-radius:10px;border:1px solid var(--border-strong);background:#0a1224;color:var(--text);padding:0 10px;font-family:var(--sans);font-size:0.82rem}
+    .dev-check{display:flex;align-items:center;gap:9px;font-size:0.8rem;color:var(--text);cursor:pointer;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.025)}
+    .icon-btn.dev-active{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,0.12)}
   `;
   document.head.appendChild(st);
 }
 
 function getIconSources(item, size = 84) {
   const owner = item?.owner || (item?.full_name || "G").split("/")[0];
-  const gh = `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
+  const forge = item?.source_forge || "github";
+  const gh = forge === "github" ? `https://github.com/${encodeURIComponent(owner)}.png?size=${size}` : "";
   const hasReal = typeof item?.icon_url === "string" && item.icon_url.startsWith("https://");
   return {
-    src: hasReal ? item.icon_url : gh,
-    fallback: hasReal ? gh : "",
+    src: hasReal ? item.icon_url : (gh || "./icon.svg"),
+    fallback: hasReal && gh ? gh : "",
     isReal: hasReal,
     init: (item?.name || owner || "R").charAt(0).toUpperCase()
   };
+}
+
+function forgeBadgeHtml(item) {
+  const f = item?.source_forge;
+  if (!f || f === "github" || !FORGE_LABELS[f]) return "";
+  return `<span class="badge ${FORGE_LABELS[f].cls} ltr">${FORGE_LABELS[f].label}</span>`;
 }
 
 function bindImageFallbacks(root) {
@@ -612,8 +683,13 @@ function renderEngineInfo() {
     </div>
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(st.store_enriched ?? 0)}</strong><span>F-Droid / Izzy</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.visual_enriched ?? 0)}</strong><span>صور Fastlane/README</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(st.with_screenshots ?? 0)}</strong><span>بلقطات شاشة</span></div>
-      <div class="mini-stat"><strong class="ltr">${esc(st.pending_discoveries ?? 0)}</strong><span>مرشحون للمراجعة</span></div>
+    </div>
+    <div class="sheet-stats">
+      <div class="mini-stat"><strong class="ltr">${esc(st.apk_inspected_count ?? 0)}</strong><span>APK مفحوصة</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.no_internet_count ?? 0)}</strong><span>أوفلاين حقيقي</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.external_forge_count ?? 0)}</strong><span>Codeberg/GitLab</span></div>
     </div>
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(fd.fresh ?? st.total ?? 0)}</strong><span>بيانات حديثة</span></div>
@@ -907,7 +983,8 @@ function renderBanner() {
   if (state.activeType !== "favorites" && st && (Number(st.avg_score) > 0 || Number(st.duration_ms) > 0)) {
     const sec = Number(st.duration_ms || 0) > 0 ? `${(Number(st.duration_ms) / 1000).toFixed(1)}s` : "";
     b.hidden = false; b.className = "banner engine-bar";
-    b.innerHTML = `<span>محرك <strong class="ltr">${esc(state.engine || "radar")}</strong></span><div class="engine-pills">${Number(st.store_enriched) > 0 ? `<span class="engine-pill">F-Droid/Izzy: ${esc(st.store_enriched)}</span>` : ""}${Number(st.avg_score) > 0 ? `<span class="engine-pill">avg ${esc(st.avg_score)}/100</span>` : ""}${sec ? `<span class="engine-pill">${esc(sec)}</span>` : ""}</div>`;
+    const devPill = deviceProfile?.isActive() ? `<span class="engine-pill">📱 ${esc(deviceProfile.summaryLabel())}</span>` : "";
+    b.innerHTML = `<span>محرك <strong class="ltr">${esc(state.engine || "radar")}</strong></span><div class="engine-pills">${devPill}${Number(st.apk_inspected_count) > 0 ? `<span class="engine-pill">APK مفحوصة: ${esc(st.apk_inspected_count)}</span>` : ""}${Number(st.store_enriched) > 0 ? `<span class="engine-pill">F-Droid/Izzy: ${esc(st.store_enriched)}</span>` : ""}${Number(st.avg_score) > 0 ? `<span class="engine-pill">avg ${esc(st.avg_score)}/100</span>` : ""}${sec ? `<span class="engine-pill">${esc(sec)}</span>` : ""}</div>`;
     return;
   }
   b.hidden = true;
@@ -1068,7 +1145,12 @@ function renderList() {
     const cardCls = `card${isNew ? " is-new" : isTrend ? " is-trending" : a.pinned ? " is-pinned" : ""}`;
     const ic = getIconSources(a, 84);
     const color = LANG_COLORS[a.language] || "var(--accent)";
-    const pText = a.has_apk ? "تحميل APK" : a.has_release ? "آخر إصدار" : "فتح المشروع";
+    const picked = deviceProfile && a.has_apk ? deviceProfile.pickBestAsset(a) : { url: a.primary_url || a.html_url, sizeMb: a.apk_size_mb, abi: "", matchedDevice: false };
+    const dlUrl = picked.url || a.primary_url || a.html_url;
+    const dlSize = picked.sizeMb > 0 ? picked.sizeMb : a.apk_size_mb;
+    const pText = a.has_apk ? (picked.matchedDevice && picked.abi ? `تحميل ${picked.abi}` : "تحميل APK") : a.has_release ? "آخر إصدار" : "فتح المشروع";
+    const compat = deviceProfile ? deviceProfile.checkCompatibility(a) : { status: "unknown", text: "" };
+    const compatBadge = compat.status === "incompatible" ? `<span class="badge compat-no">${esc(compat.text)}</span>` : "";
     const topics = (a.topics || []).slice(0, 3).map((t) => `<button type="button" class="topic-chip ltr" data-topic="${esc(t)}">#${esc(t)}</button>`).join("");
     const shotCount = Array.isArray(a.screenshots) ? a.screenshots.length : 0;
 
@@ -1103,7 +1185,11 @@ function renderList() {
         ${isNew ? `<span class="badge new-24h">⚡ جديد 24س</span>` : ""}
         ${trendBadge(a)}
         ${scoreBadge(a)}
+        ${forgeBadgeHtml(a)}
         ${storeBadgeHtml(a)}
+        ${a.no_internet_verified ? `<span class="badge offline-ok" title="تم فحص AndroidManifest.xml والتأكد من عدم طلب صلاحية الإنترنت">🔒 بلا إنترنت</span>` : ""}
+        ${a.signature_changed_alert ? `<span class="badge cert-alert" title="تغيّرت بصمة شهادة توقيع الـ APK عن الإصدار السابق!">⚠️ تغيّر التوقيع</span>` : ""}
+        ${compatBadge}
         ${antiFeatureBadgeHtml(a)}
         ${staleBadge}
         <span class="badge ${act.cls}"><span class="dot"></span>${act.text}</span>
@@ -1119,13 +1205,13 @@ function renderList() {
         <span class="meta-chip ltr">${esc(a.tag || "source")}</span>
         <span class="meta-chip">${esc(fmtDate(a.release_date || a.pushed_at))}</span>
         ${a.language ? `<span class="meta-chip ltr"><span class="lang-dot" style="background:${color}"></span>${esc(a.language)}</span>` : ""}
-        ${a.apk_size_mb > 0 ? `<span class="meta-chip ltr">${esc(a.apk_size_mb)} MB</span>` : ""}
+        ${dlSize > 0 ? `<span class="meta-chip ltr">${esc(dlSize)} MB</span>` : ""}
         ${shotCount > 0 ? `<span class="meta-chip" data-detail="${idx}" style="cursor:pointer">🖼️ ${shotCount}</span>` : ""}
       </div>
       ${abiChipsHtml(a, 4)}
       ${topics ? `<div class="topics-row">${topics}</div>` : ""}
       <div class="card-actions">
-        <a class="btn btn-primary" href="${esc(safeUrl(a.primary_url || a.html_url))}" target="_blank" rel="noopener">${pText}</a>
+        <a class="btn btn-primary" href="${esc(safeUrl(dlUrl))}" target="_blank" rel="noopener">${esc(pText)}</a>
         <button type="button" class="btn" data-copy="${idx}">${a.has_apk ? "Obtainium" : "نسخ الرابط"}</button>
         <button type="button" class="btn btn-icon" data-detail="${idx}" aria-label="التفاصيل">•••</button>
       </div>
@@ -1204,10 +1290,56 @@ function openDetail(item) {
 
   const freshInfo = FRESHNESS_LABELS[item.data_freshness] || { text: "متاح", cls: "fresh-ok" };
   const channelLabel = item.release_channel === "stable" ? "مستقر (Stable)" : item.release_channel === "prerelease" ? "تجريبي (Pre-release)" : "مصدر فقط (No Release)";
-  const sigLabel = item.signature_status === "store_indexed"
-    ? `مفهرس في ${item.store_source} (لم يتم التحقق التشفيري محليًا)`
-    : "غير متاح (لم يتم فحص شهادة التوقيع)";
-  const apkSrcLabel = item.apk_source === "github_release" ? "GitHub Release رسمي" : item.apk_source === "github_prerelease" ? "GitHub Pre-release" : "لا يوجد APK مباشر";
+  const sigLabel = item.signature_status === "cert_changed_alert"
+    ? "⚠️ تحذير: تغيّرت شهادة التوقيع عن الإصدار السابق!"
+    : item.signature_status === "cert_verified_consistent"
+      ? "✓ شهادة التوقيع مطابقة للإصدار السابق"
+      : item.signature_status === "cert_extracted"
+        ? "✓ تم استخراج بصمة شهادة APK (قيد المراقبة)"
+        : item.signature_status === "store_indexed"
+          ? `مفهرس في ${item.store_source}`
+          : "غير متاح حاليًا";
+  const forgeName = item.source_forge === "codeberg" ? "Codeberg" : item.source_forge === "gitlab" ? "GitLab" : "GitHub";
+  const apkSrcLabel = item.apk_source === "github_release" ? `${forgeName} Release رسمي` : item.apk_source === "github_prerelease" ? `${forgeName} Pre-release` : "لا يوجد APK مباشر";
+  const compatDet = deviceProfile ? deviceProfile.checkCompatibility(item) : { status: "unknown", text: "" };
+  const pickedDet = deviceProfile && item.has_apk ? deviceProfile.pickBestAsset(item) : { url: item.primary_url || item.html_url, abi: "", matchedDevice: false };
+
+  const perms = Array.isArray(item.permissions) ? item.permissions : [];
+  const sensSet = new Set(Array.isArray(item.sensitive_perms) ? item.sensitive_perms : []);
+  const permsHtml = item.apk_inspected ? `
+    <div class="sheet-section">
+      <h3>صلاحيات التطبيق الحقيقية (من فحص AndroidManifest.xml عن بُعد)</h3>
+      ${item.no_internet_verified
+        ? `<div class="clean-box" style="margin-top:4px"><span>🔒 أوفلاين حقيقي: التطبيق لا يطلب صلاحية الاتصال بالإنترنت (INTERNET) نهائيًا</span></div>`
+        : ""}
+      ${perms.length
+        ? `<div class="perm-list">${perms.map((p) => {
+            const isSens = sensSet.has(p);
+            const ar = PERM_AR[p] ? `${PERM_AR[p]} (${p})` : p;
+            return `<span class="perm-chip${isSens ? " sens" : ""}">${isSens ? "⚠️ " : ""}${esc(ar)}</span>`;
+          }).join("")}</div>`
+        : `<div style="font-size:0.78rem;color:var(--hot);margin-top:6px">✓ لا يطلب أي صلاحيات حساسة مسجلة في الـ Manifest.</div>`}
+    </div>` : "";
+
+  const certAlertHtml = item.signature_changed_alert
+    ? `<div class="anti-box" style="border-color:#ef4444;border-right-color:#ef4444;background:rgba(239,68,68,0.14)"><div class="anti-box-head" style="color:#fca5a5">⚠️ تنبيه أمني: بصمة شهادة توقيع الـ APK تغيّرت عن الإصدار السابق! تأكد من إعلان المطور الرسمي قبل التحديث.</div></div>`
+    : "";
+
+  const similarList = window.RadarExtras ? window.RadarExtras.findSimilarApps(item, state.items, 4) : [];
+  const similarHtml = similarList.length ? `
+    <div class="sheet-section">
+      <h3>بدائل مشابهة (${similarList.length})</h3>
+      <div class="sim-grid">${similarList.map((s, si) => {
+        const sic = getIconSources(s.item, 64);
+        return `<button type="button" class="sim-card" data-sim="${si}">
+          <div class="avatar-box${sic.isReal ? " has-app-icon" : ""}" style="width:36px;height:36px;border-radius:10px;flex-shrink:0"><img src="${esc(sic.src)}" data-fallback="${esc(sic.fallback)}" data-init="${esc(sic.init)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>
+          <div class="sim-meta">
+            <div class="sim-name ltr">${esc(s.item.name)}</div>
+            <div class="sim-sub">${esc(s.reason)} • ★ ${fmtNum(s.item.stars)}</div>
+          </div>
+        </button>`;
+      }).join("")}</div>
+    </div>` : "";
 
   const intelHtml = `
     <div class="sheet-section">
@@ -1215,9 +1347,10 @@ function openDetail(item) {
       <div class="intel-grid">
         <div class="intel-cell"><div class="intel-k">حالة الفحص وحداثة البيانات</div><div class="intel-v">${esc(freshInfo.text)} (${esc(fmtDate(item.last_checked_at || state.generatedAt))})</div></div>
         <div class="intel-cell"><div class="intel-k">قناة الإصدار / مصدر APK</div><div class="intel-v">${esc(channelLabel)} • ${esc(apkSrcLabel)}</div></div>
-        <div class="intel-cell"><div class="intel-k">أقل إصدار أندرويد (Min SDK)</div><div class="intel-v ltr">${esc(sdkLabel(item.min_sdk))}</div></div>
+        <div class="intel-cell"><div class="intel-k">أقل إصدار أندرويد (Min SDK)</div><div class="intel-v ltr">${esc(sdkLabel(item.min_sdk))}${compatDet.text ? ` <span style="color:${compatDet.status === "compatible" ? "#4ade80" : "#f87171"}">(${esc(compatDet.text)})</span>` : ""}</div></div>
         <div class="intel-cell"><div class="intel-k">حالة التوقيع (Signature)</div><div class="intel-v">${esc(sigLabel)}</div></div>
-        ${item.primary_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة سلامة الملف SHA-256 (للمطابقة فقط وليست شهادة أمان)</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.primary_sha256)}</div></div>` : ""}
+        ${item.cert_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة شهادة توقيع APK (X.509 SHA-256${item.cert_subject ? ` • ${esc(item.cert_subject)}` : ""})</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.cert_sha256)}</div></div>` : ""}
+        ${item.primary_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة سلامة الملف SHA-256</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.primary_sha256)}</div></div>` : ""}
       </div>
     </div>`;
 
@@ -1292,6 +1425,7 @@ function openDetail(item) {
       ${item.license ? `<span class="badge pin ltr">${esc(item.license)}</span>` : ""}
     </div>
     <p style="font-size:0.86rem;line-height:1.7;color:var(--text-soft);margin:8px 0 0" dir="auto">${esc(item.description || "لا يوجد وصف متاح.")}</p>
+    ${certAlertHtml}
     ${privacyHtml}
     ${shotsHtml}
     ${abiChipsHtml(item, 6)}
@@ -1303,10 +1437,10 @@ function openDetail(item) {
       <div class="mini-stat"><strong class="ltr">${esc(item.tag || "source")}</strong><span>آخر إصدار</span></div>
     </div>
     <div class="btn-grid">
-      <a class="btn btn-primary" href="${esc(safeUrl(item.primary_url || item.html_url))}" target="_blank" rel="noopener">${item.has_apk ? "تحميل أفضل APK" : "فتح الإصدار"}</a>
+      <a class="btn btn-primary" href="${esc(safeUrl(pickedDet.url || item.primary_url || item.html_url))}" target="_blank" rel="noopener">${item.has_apk ? (pickedDet.matchedDevice && pickedDet.abi ? `تحميل ${esc(pickedDet.abi)} لجهازك` : "تحميل أفضل APK") : "فتح الإصدار"}</a>
       <a class="btn" href="${esc(obtainiumUri)}" rel="noopener">فتح في Obtainium ↗</a>
       <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
-      <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة GitHub</a>
+      <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة ${esc(forgeName)}</a>
       ${homepageBtnHtml}
       ${storeBtnHtml}
       ${exodusBtnHtml}
@@ -1317,7 +1451,9 @@ function openDetail(item) {
     </div>
     ${obtainiumGuideHtml}
     <div id="live-release-zone"></div>
+    ${permsHtml}
     ${intelHtml}
+    ${similarHtml}
     <div class="sheet-section"><h3>ملفات الإصدار (${assets.length})</h3>${assetsHtml}</div>
     <div class="sheet-section"><h3>تواريخ النشاط</h3><div style="font-size:0.79rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
       <span>آخر إصدار: <strong style="color:var(--text)">${esc(fmtDate(item.release_date))}</strong></span>
@@ -1326,6 +1462,12 @@ function openDetail(item) {
     </div></div>`;
 
   bindImageFallbacks(box);
+  box.querySelectorAll("[data-sim]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const s = similarList[Number(btn.dataset.sim)];
+      if (s?.item) openDetail(s.item);
+    });
+  });
   box.querySelectorAll("[data-shot]").forEach((btn) => {
     btn.addEventListener("click", () => openLightbox(shots, Number(btn.dataset.shot)));
     btn.querySelector("img")?.addEventListener("error", () => { btn.remove(); }, { once: true });
@@ -1631,6 +1773,84 @@ function bindEvents() {
     copyText(state.filtered.map((i) => safeUrl(i.html_url)).join("\n"), `اتنسخ ${state.filtered.length} رابط ✓`);
   });
   $("exp-rss")?.addEventListener("click", () => copyText(new URL("./feed.xml", location.href).href, "اتنسخ رابط قناة RSS ✓"));
+
+  /* Official Obtainium (.json) Export for current filtered list */
+  $("exp-obt-json")?.addEventListener("click", () => {
+    if (!window.RadarExtras || !state.filtered.length) return;
+    const payload = window.RadarExtras.buildObtainiumExport(state.filtered, deviceProfile, "Android Radar");
+    if (!payload.apps.length) { toast("القائمة الحالية مفيهاش تطبيقات APK قابلة للاستيراد في Obtainium"); return; }
+    downloadFile("obtainium-radar-import.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+  });
+
+  /* Curated Obtainium Packs Modal */
+  const openPacksModal = () => {
+    if (!window.RadarExtras) return;
+    const listEl = $("packs-list");
+    if (!listEl) return;
+    const packs = window.RadarExtras.CURATED_PACKS;
+    listEl.innerHTML = packs.map((p, idx) => {
+      const resolved = window.RadarExtras.resolvePackItems(p, state.items);
+      const names = resolved.map((x) => x.name).join(" • ");
+      return `<div class="pack-card">
+        <div class="pack-head">
+          <div class="pack-title">${p.icon} ${esc(p.title)}</div>
+          <span class="badge active">${resolved.length} تطبيق</span>
+        </div>
+        <div class="pack-desc">${esc(p.desc)}</div>
+        <div class="pack-apps ltr">${esc(names || "جاري تحميل الفهرس...")}</div>
+        <button type="button" class="btn btn-primary" data-pack-dl="${idx}" style="width:100%">تنزيل ملف Obtainium (.json) للباقة</button>
+      </div>`;
+    }).join("");
+    listEl.querySelectorAll("[data-pack-dl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = packs[Number(btn.dataset.packDl)];
+        const resolved = window.RadarExtras.resolvePackItems(p, state.items);
+        if (!resolved.length) { toast("انتظر اكتمال تحميل الفهرس أولًا"); return; }
+        const payload = window.RadarExtras.buildObtainiumExport(resolved, deviceProfile, p.title);
+        downloadFile(`obtainium-${p.id}.json`, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+      });
+    });
+    closeOverlay("export-overlay");
+    openOverlay("packs-overlay");
+  };
+  $("exp-packs-btn")?.addEventListener("click", openPacksModal);
+
+  /* Device Profile Modal ("ملف جهازي") */
+  const syncDeviceBtnUI = () => {
+    const btn = $("device-open-btn");
+    if (!btn || !deviceProfile) return;
+    btn.classList.toggle("dev-active", deviceProfile.isActive());
+    btn.title = `ملف جهازي (${deviceProfile.summaryLabel()})`;
+  };
+  syncDeviceBtnUI();
+  $("device-open-btn")?.addEventListener("click", () => {
+    if (!deviceProfile) return;
+    const p = deviceProfile.profile;
+    if ($("dev-abi")) $("dev-abi").value = p.abi;
+    if ($("dev-sdk")) $("dev-sdk").value = String(p.androidSdk || 0);
+    if ($("dev-foss")) $("dev-foss").checked = Boolean(p.preferFoss);
+    openOverlay("device-overlay");
+  });
+  $("dev-save-btn")?.addEventListener("click", () => {
+    if (!deviceProfile) return;
+    deviceProfile.save({
+      abi: $("dev-abi")?.value || "auto",
+      androidSdk: Number($("dev-sdk")?.value || 0),
+      preferFoss: Boolean($("dev-foss")?.checked)
+    });
+    syncDeviceBtnUI();
+    closeOverlay("device-overlay");
+    renderList();
+    toast(`تم حفظ ملف جهازك (${deviceProfile.summaryLabel()}) ✓`);
+  });
+  $("dev-reset-btn")?.addEventListener("click", () => {
+    if (!deviceProfile) return;
+    deviceProfile.save({ abi: "auto", androidSdk: 0, preferFoss: true });
+    syncDeviceBtnUI();
+    closeOverlay("device-overlay");
+    renderList();
+    toast("تمت إعادة ضبط ملف الجهاز للتلقائي");
+  });
 
   /* Watchlist Backup & Restore */
   $("exp-watch-backup")?.addEventListener("click", () => {
