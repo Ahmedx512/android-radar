@@ -1,4 +1,9 @@
-const FAV_KEY = "open_radar_favorites_v2";
+/* ==========================================================================
+   Android Radar 2.0 — Main UI Orchestrator (app.js v6)
+   Delegates Search Intelligence to js/search-engine.js (data/synonyms.json)
+   and Personal Watchlist + Version Diffs to js/watchlist.js
+   ========================================================================== */
+
 const CMP_KEY = "open_radar_compare_v1";
 const THEME_KEY = "open_radar_theme_v1";
 const VIEW_KEY = "open_radar_view_v1";
@@ -24,26 +29,6 @@ const LANG_COLORS = {
   CSS: "#8b5cf6", Smali: "#10B981", "Jupyter Notebook": "#DA5B0B", Swift: "#F05138"
 };
 
-const AR_LIVE_MAP = [
-  ["هندسة عكسية", "android reverse engineering apk"],
-  ["هندسه عكسيه", "android reverse engineering apk"],
-  ["تفكيك تطبيقات", "apk decompiler smali"],
-  ["مدير ملفات", "android file manager"],
-  ["ذكاء اصطناعي", "android edge ai llm"],
-  ["كلمات مرور", "android password manager"],
-  ["قراءات", "quran qiraat"], ["تجويد", "quran tajweed"],
-  ["تلاوة", "quran speech recognition asr"], ["قرآن", "quran android"], ["قران", "quran android"],
-  ["مانهوا", "android manhwa reader"], ["مانجا", "android manga reader"],
-  ["روايات", "android light novel reader"], ["ملفات", "android file manager"],
-  ["أذكار", "adhkar muslim android"], ["اذكار", "adhkar muslim android"],
-  ["حديث", "hadith android"], ["صلاة", "muslim prayer times android"], ["ديني", "islamic android"],
-  ["إنتاجية", "android productivity app"], ["انتاجية", "android productivity app"],
-  ["ملاحظات", "android markdown notes"], ["فيديو", "android video player open source"],
-  ["صوت", "android music player open source"], ["خصوصية", "android privacy firewall"],
-  ["أمان", "android security open source"], ["تحديثات", "android app updater github"],
-  ["تفكيك", "apk decompiler"]
-];
-
 const ANTI_FEATURE_AR = {
   Tracking: "تتبّع للمستخدم",
   Ads: "إعلانات",
@@ -59,15 +44,34 @@ const ANTI_FEATURE_AR = {
   DisabledAlgorithm: "خوارزمية معطّلة"
 };
 
+const FRESHNESS_LABELS = {
+  fresh: { text: "بيانات حديثة", cls: "fresh-ok" },
+  needs_check: { text: "تحتاج فحصًا قريبًا", cls: "fresh-warn" },
+  stale: { text: "بيانات قديمة (كاش)", cls: "fresh-stale" },
+  error: { text: "تعذّر آخر فحص", cls: "fresh-err" }
+};
+
+const SDK_TO_ANDROID = {
+  21: "Android 5.0", 22: "Android 5.1", 23: "Android 6.0", 24: "Android 7.0",
+  25: "Android 7.1", 26: "Android 8.0", 27: "Android 8.1", 28: "Android 9",
+  29: "Android 10", 30: "Android 11", 31: "Android 12", 32: "Android 12L",
+  33: "Android 13", 34: "Android 14", 35: "Android 15", 36: "Android 16"
+};
+
 const FOSS_VARIANTS = new Set(["FOSS", "F-Droid", "NoGMS", "Izzy"]);
 
+const searchEngine = window.RadarSearch ? new window.RadarSearch.RadarSearchEngine() : null;
+const watchlist = window.RadarWatchlist ? new window.RadarWatchlist() : null;
+
 const state = {
-  items: [], categories: [], catMap: new Map(), engine: "", stats: null,
-  activeCat: "all", catModalType: "all", activeType: "all",
+  items: [], categories: [], groups: [], catMap: new Map(), subcatMap: new Map(),
+  engine: "", stats: null, generatedAt: "",
+  activeCat: "all", activeSubcat: "all", catModalType: "all", activeType: "all",
   activeLang: "all", activeAbi: "all", activeTopic: "",
   new24Only: false, hotOnly: false, apkOnly: false, scoreOnly: false, compact: false,
   liveMode: false, liveQuery: "", liveUsedQuery: "", liveItems: [],
-  filtered: [], freshItems: [], compare: [], visibleLimit: 24,
+  filtered: [], matchMeta: new Map(), searchSuggestions: [], searchAnalysis: null,
+  freshItems: [], watchUpdates: [], compare: [], visibleLimit: 24,
   offline: !navigator.onLine, swReady: false, installPrompt: null,
   pendingRepo: "", pendingCompare: [],
   lightboxUrls: [], lightboxIdx: 0
@@ -82,9 +86,9 @@ const fmtNum = (n) => {
 };
 
 const fmtDate = (iso) => {
-  if (!iso) return "غير معروف";
+  if (!iso) return "غير متاح";
   const d = new Date(iso);
-  if (isNaN(d)) return "غير معروف";
+  if (isNaN(d)) return "غير متاح";
   const hrs = Math.floor((Date.now() - d.getTime()) / 3600000);
   if (hrs >= 0 && hrs < 1) return "الآن";
   if (hrs >= 1 && hrs < 24) return `منذ ${hrs} س`;
@@ -95,10 +99,16 @@ const fmtDate = (iso) => {
   return d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
 };
 
-function injectStoreStyles() {
-  if ($("radar-store-styles")) return;
+function sdkLabel(sdk) {
+  const n = Number(sdk || 0);
+  if (!n) return "غير متاح";
+  return SDK_TO_ANDROID[n] ? `${SDK_TO_ANDROID[n]} (API ${n})` : `API ${n}`;
+}
+
+function injectRadar2Styles() {
+  if ($("radar-v2-styles")) return;
   const st = document.createElement("style");
-  st.id = "radar-store-styles";
+  st.id = "radar-v2-styles";
   st.textContent = `
     .avatar-box.has-app-icon{background:rgba(255,255,255,0.06);padding:3px}
     .avatar-box.has-app-icon img,.fresh-item-ico.has-app-icon img{object-fit:contain;border-radius:8px}
@@ -106,6 +116,19 @@ function injectStoreStyles() {
     .badge.store-badge{color:#38bdf8;border-color:rgba(56,189,248,0.44);background:rgba(14,165,233,0.14)}
     .badge.store-fdroid{color:#4ade80;border-color:rgba(74,222,128,0.46);background:rgba(34,197,94,0.14)}
     .badge.anti-warn{color:#fbbf24;border-color:rgba(245,158,11,0.48);background:rgba(245,158,11,0.14)}
+    .badge.update-diff{color:#34d399;border-color:rgba(52,211,153,0.52);background:rgba(16,185,129,0.16)}
+    .badge.fresh-stale,.badge.fresh-err{color:#fca5a5;border-color:rgba(248,113,113,0.45);background:rgba(239,68,68,0.14)}
+    .badge.fresh-warn{color:#fcd34d;border-color:rgba(251,191,36,0.42);background:rgba(245,158,11,0.12)}
+    .badge.health-ok{color:#6ee7b7;border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.1)}
+    .match-reasons{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px}
+    .reason-pill{font-size:0.66rem;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(56,189,248,0.11);border:1px solid rgba(56,189,248,0.28);color:#bae6fd}
+    mark.search-hl{background:rgba(56,189,248,0.28);color:#fff;padding:0 2px;border-radius:4px}
+    .search-wrap{position:relative}
+    .ac-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:85;background:#0a1224;border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;box-shadow:0 14px 32px rgba(0,0,0,0.55)}
+    .ac-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text);font-family:var(--sans);font-size:0.82rem;cursor:pointer;text-align:right}
+    .ac-item:last-child{border-bottom:0}
+    .ac-item:hover,.ac-item:focus{background:rgba(56,189,248,0.14);outline:none}
+    .ac-sub{font-size:0.7rem;color:var(--muted);max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .pkg-chip{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:2px 8px;border-radius:7px;border:1px solid var(--border);background:rgba(56,189,248,0.08);color:var(--accent);font-family:var(--mono);font-size:0.67rem;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .clean-box{margin-top:10px;padding:8px 11px;border-radius:11px;background:rgba(34,197,94,0.11);border:1px solid rgba(34,197,94,0.34);color:#86efac;font-size:0.76rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .anti-box{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.38);border-right:3px solid #f59e0b}
@@ -116,6 +139,16 @@ function injectStoreStyles() {
     .shot-rail::-webkit-scrollbar{display:none}
     .shot-btn{flex:0 0 auto;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#070d1d;cursor:pointer;height:208px;display:block}
     .shot-btn img{height:100%;width:auto;max-width:260px;object-fit:cover;display:block}
+    .bd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+    .bd-item{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:7px 9px}
+    .bd-head{display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:4px;color:var(--text-soft)}
+    .bd-bar{height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden}
+    .bd-fill{height:100%;border-radius:999px;background:var(--accent)}
+    .intel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px;font-size:0.75rem}
+    .intel-cell{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:9px;padding:7px 9px}
+    .intel-k{color:var(--muted);font-size:0.67rem;margin-bottom:2px}
+    .intel-v{color:var(--text);font-weight:700;word-break:break-word}
+    .obt-box{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);font-size:0.77rem;line-height:1.65;color:var(--text-soft)}
     .radar-lightbox{position:fixed;inset:0;z-index:110;background:rgba(2,5,14,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
     .radar-lightbox.open{display:flex}
     .lb-top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:2}
@@ -123,6 +156,10 @@ function injectStoreStyles() {
     .lb-img{max-width:94vw;max-height:78vh;border-radius:14px;border:1px solid var(--border-strong);object-fit:contain;background:#050914}
     .lb-nav{display:flex;gap:10px;margin-top:14px}
     .lb-btn{height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--border-strong);background:#0d1629;color:#f8fafc;font-family:var(--sans);font-size:0.82rem;font-weight:700;cursor:pointer}
+    .fab-stack{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:14px;z-index:45;display:flex;flex-direction:column;gap:8px}
+    body.has-compare-dock .fab-stack{bottom:calc(88px + env(safe-area-inset-bottom))}
+    .fab-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--border-strong);background:rgba(9,16,32,0.92);color:#f8fafc;font-size:1rem;font-weight:800;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.45)}
+    .cat-group-hdr{grid-column:1/-1;font-size:0.78rem;font-weight:800;color:var(--accent);padding:8px 2px 2px;border-bottom:1px solid var(--border)}
   `;
   document.head.appendChild(st);
 }
@@ -197,7 +234,6 @@ function ensureLightbox() {
   $("lb-next").addEventListener("click", () => stepLightbox(1));
   return lb;
 }
-
 function renderLightbox() {
   const urls = state.lightboxUrls;
   if (!urls.length) return;
@@ -205,7 +241,6 @@ function renderLightbox() {
   $("lb-counter").textContent = `${state.lightboxIdx + 1} / ${urls.length}`;
   $("lb-nav").hidden = urls.length <= 1;
 }
-
 function openLightbox(urls, idx = 0) {
   if (!Array.isArray(urls) || !urls.length) return;
   const lb = ensureLightbox();
@@ -214,18 +249,13 @@ function openLightbox(urls, idx = 0) {
   renderLightbox();
   lb.classList.add("open");
 }
-
 function stepLightbox(delta) {
   const n = state.lightboxUrls.length;
   if (n <= 1) return;
   state.lightboxIdx = (state.lightboxIdx + delta + n) % n;
   renderLightbox();
 }
-
-function closeLightbox() {
-  const lb = $("radar-lightbox");
-  if (lb) lb.classList.remove("open");
-}
+function closeLightbox() { $("radar-lightbox")?.classList.remove("open"); }
 
 function isItemNew24h(item) {
   if (!item) return false;
@@ -250,7 +280,7 @@ function catIcon(cat) {
   if (/privac|secur|fire|vpn|net|خصوصية|أمان/.test(s)) return "🛡️";
   if (/media|video|music|audio|فيديو|صوت|وسائط/.test(s)) return "🎬";
   if (/prod|note|task|إنتاجية|ملاحظات/.test(s)) return "⚡";
-  if (/store|update|foss|متجر|تحديث/.test(s)) return "📦";
+  if (/store|update|foss|متجر|تحديث|dev/.test(s)) return "📦";
   return cat.type === "engine" ? "⚙️" : "📱";
 }
 
@@ -268,12 +298,14 @@ function scoreBar(item) {
 }
 
 function trendBadge(item) {
+  if (item?.trend_status === "insufficient_history") return "";
   const d7 = Number(item?.stars_7d || 0);
   const d24 = Number(item?.stars_24h || 0);
-  if (d7 <= 0 && d24 <= 0) return "";
+  const d24Days = Number(item?.stars_24h_days || 0);
+  if (d7 <= 0 && (d24 <= 0 || d24Days !== 1)) return "";
   const gain = d7 > 0 ? d7 : d24;
   const days = Number(item?.stars_delta_days || 0);
-  const period = d7 > 0 ? (days > 0 && days < 7 ? `${days}ي` : "7ي") : "24س";
+  const period = d7 > 0 ? (days > 0 ? `${days}ي` : "7ي") : "24س";
   const cls = item.trend_label === "تريند ساخن" || gain >= 50 ? "trend-hot" : "trend-up";
   return `<span class="badge ${cls} ltr">🔥 +${fmtNum(gain)} ★ / ${period}</span>`;
 }
@@ -294,7 +326,7 @@ function toast(msg) {
   el.className = "toast";
   el.textContent = msg;
   $("toast-wrap").appendChild(el);
-  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.2s"; setTimeout(() => el.remove(), 220); }, 2300);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.2s"; setTimeout(() => el.remove(), 220); }, 2400);
 }
 
 async function copyText(text, okMsg) {
@@ -309,27 +341,22 @@ function applyTheme(name) {
   try { localStorage.setItem(THEME_KEY, chosen); } catch {}
 }
 
-/* Favorites */
-function loadFavs() {
-  try { const p = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(p) ? p : []; }
-  catch { return []; }
+/* Watchlist / Favorites Helpers */
+function updateFavCounter() {
+  const n = watchlist ? watchlist.count() : 0;
+  const upd = watchlist ? watchlist.getUpdates().length : 0;
+  $("fav-count").textContent = upd > 0 ? `${n} • ⚡${upd}` : String(n);
 }
-function saveFavs(list) {
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch {}
-  $("fav-count").textContent = list.length;
-}
-const isFav = (fn) => loadFavs().some((f) => f.full_name === fn);
+const isFav = (item) => (watchlist ? watchlist.has(item?.full_name, item?.github_id) : false);
 function toggleFav(item) {
-  if (!item?.full_name) return;
-  const favs = loadFavs();
-  const idx = favs.findIndex((f) => f.full_name === item.full_name);
-  if (idx >= 0) { favs.splice(idx, 1); toast("اتشال من المفضلة"); }
-  else { favs.unshift(item); toast("اتحفظ في المفضلة ★"); }
-  saveFavs(favs);
+  if (!watchlist || !item?.full_name) return;
+  const res = watchlist.toggle(item);
+  toast(res.added ? "اتحفظ في قائمة المتابعة ★" : "اتشال من قائمة المتابعة");
+  updateFavCounter();
   renderList();
 }
 
-/* Side-by-Side Comparison (Up to 3 items) */
+/* Side-by-Side Comparison */
 function loadCompare() {
   try { const p = JSON.parse(localStorage.getItem(CMP_KEY) || "[]"); return Array.isArray(p) ? p.slice(0, 3) : []; }
   catch { return []; }
@@ -339,7 +366,6 @@ function saveCompare() {
   renderCompareDock();
 }
 const isCompared = (fn) => state.compare.some((c) => c.full_name === fn);
-
 function toggleCompare(item) {
   if (!item?.full_name) return;
   const idx = state.compare.findIndex((c) => c.full_name === item.full_name);
@@ -347,17 +373,13 @@ function toggleCompare(item) {
     state.compare.splice(idx, 1);
     toast(`اتشال ${item.name} من المقارنة`);
   } else {
-    if (state.compare.length >= 3) {
-      toast("أقصى عدد للمقارنة 3 مشاريع — شيل واحد الأول");
-      return;
-    }
+    if (state.compare.length >= 3) { toast("أقصى عدد للمقارنة 3 مشاريع — شيل واحد الأول"); return; }
     state.compare.push(item);
     toast(`اتضاف ${item.name} للمقارنة (${state.compare.length}/3)`);
   }
   saveCompare();
   renderList();
 }
-
 function clearCompare(silent = false) {
   state.compare = [];
   saveCompare();
@@ -365,7 +387,6 @@ function clearCompare(silent = false) {
   renderList();
   if (!silent) toast("تم مسح قائمة المقارنة");
 }
-
 function renderCompareDock() {
   const dock = $("compare-dock");
   if (!dock) return;
@@ -379,50 +400,47 @@ function renderCompareDock() {
 }
 
 function openCompareModal() {
-  if (state.compare.length < 2) {
-    toast("اختار تطبيقين على الأقل للمقارنة");
-    return;
-  }
+  if (state.compare.length < 2) { toast("اختار تطبيقين على الأقل للمقارنة"); return; }
   const list = state.compare;
   const maxScore = Math.max(...list.map((i) => Number(i.radar_score || 0)));
+  const maxMaint = Math.max(...list.map((i) => Number(i.score_breakdown?.maintenance || 0)));
   const maxStars = Math.max(...list.map((i) => Number(i.stars || 0)));
   const maxTrend = Math.max(...list.map((i) => Number(i.stars_7d || 0)));
-  const maxForks = Math.max(...list.map((i) => Number(i.forks || 0)));
   const sizes = list.map((i) => Number(i.apk_size_mb || 0)).filter((v) => v > 0);
   const minSize = sizes.length ? Math.min(...sizes) : 0;
-  const dates = list.map((i) => {
-    const t = new Date(i.release_date || i.pushed_at || 0).getTime();
-    return isNaN(t) ? 0 : t;
-  });
+  const dates = list.map((i) => { const t = new Date(i.release_date || i.pushed_at || 0).getTime(); return isNaN(t) ? 0 : t; });
   const newestTs = Math.max(...dates);
 
   const headCols = list.map((i) => {
     const ic = getIconSources(i, 72);
-    return `<th>
-      <div class="cmp-head-cell">
-        <div class="avatar-box${ic.isReal ? " has-app-icon" : ""}" style="width:38px;height:38px;border-radius:10px"><img src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" referrerpolicy="no-referrer" /></div>
-        <div class="cmp-app-name ltr">${esc(i.name)}</div>
-        <button type="button" class="cmp-remove" data-cmp-remove="${esc(i.full_name)}">إزالة ×</button>
-      </div>
-    </th>`;
+    return `<th><div class="cmp-head-cell">
+      <div class="avatar-box${ic.isReal ? " has-app-icon" : ""}" style="width:38px;height:38px;border-radius:10px"><img src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" referrerpolicy="no-referrer" /></div>
+      <div class="cmp-app-name ltr">${esc(i.name)}</div>
+      <button type="button" class="cmp-remove" data-cmp-remove="${esc(i.full_name)}">إزالة ×</button>
+    </div></th>`;
   }).join("");
 
   const row = (label, cells) => `<tr><td class="cmp-lbl">${label}</td>${cells.join("")}</tr>`;
   const hasTrendAny = maxTrend > 0;
   const hasStoreAny = list.some((i) => Boolean(i.store_source));
+  const hasMaintAny = maxMaint > 0;
 
   const rows = [
     row("تقييم الرادار", list.map((i) => {
       const s = Number(i.radar_score || 0);
       return `<td class="${s > 0 && s === maxScore ? "win" : ""} ltr">${s > 0 ? `${s}/100` : "—"}${i.score_label ? ` (${esc(i.score_label)})` : ""}</td>`;
     })),
+    hasMaintAny ? row("الصيانة والصحة", list.map((i) => {
+      const m = Number(i.score_breakdown?.maintenance || 0);
+      return `<td class="${m > 0 && m === maxMaint ? "win" : ""}">${esc(i.health_label || "—")}<div class="ltr" style="font-size:0.68rem;color:var(--muted)">${m > 0 ? `${m}/100` : ""}</div></td>`;
+    })) : "",
     row("النجوم", list.map((i) => {
       const s = Number(i.stars || 0);
       return `<td class="${s > 0 && s === maxStars ? "win" : ""} ltr">★ ${s.toLocaleString("en-US")}</td>`;
     })),
-    hasTrendAny ? row("صعود الأسبوع", list.map((i) => {
+    hasTrendAny ? row("نمو النجوم", list.map((i) => {
       const t = Number(i.stars_7d || 0);
-      return `<td class="${t > 0 && t === maxTrend ? "win" : ""} ltr">${t > 0 ? `+${fmtNum(t)} ★` : "—"}</td>`;
+      return `<td class="${t > 0 && t === maxTrend ? "win" : ""} ltr">${t > 0 ? `+${fmtNum(t)} ★ (${i.stars_delta_days || 7}d)` : "—"}</td>`;
     })) : "",
     hasStoreAny ? row("المتجر والخصوصية", list.map((i) => {
       if (!i.store_source) return `<td>GitHub فقط</td>`;
@@ -438,15 +456,10 @@ function openCompareModal() {
       const ts = dates[idx];
       return `<td class="${ts > 0 && ts === newestTs ? "win" : ""}">${esc(fmtDate(i.release_date || i.pushed_at))}<div class="ltr" style="font-size:0.68rem;color:var(--muted)">${esc(i.tag || "source")}</div></td>`;
     })),
-    row("المعمارية APK", list.map((i) => {
+    row("المعمارية / Min SDK", list.map((i) => {
       const abis = (i.apk_abis || []).join(", ");
-      const vars = (i.apk_variants || []).join(", ");
-      return `<td class="ltr" style="font-size:0.71rem">${abis ? esc(abis) : "—"}${vars ? `<div style="color:#6ee7b7">${esc(vars)}</div>` : ""}</td>`;
-    })),
-    row("النوع / اللغة", list.map((i) => `<td>${i.type === "app" ? "APK جاهز" : "محرك"}${i.language ? `<div class="ltr" style="color:var(--accent);font-size:0.71rem">${esc(i.language)}</div>` : ""}</td>`)),
-    row("Forks / الرخصة", list.map((i) => {
-      const f = Number(i.forks || 0);
-      return `<td class="${f > 0 && f === maxForks ? "win" : ""} ltr">${fmtNum(f)}${i.license ? `<div style="color:var(--muted);font-size:0.69rem">${esc(i.license)}</div>` : ""}</td>`;
+      const sdk = i.min_sdk ? sdkLabel(i.min_sdk) : "";
+      return `<td class="ltr" style="font-size:0.71rem">${abis ? esc(abis) : "—"}${sdk ? `<div style="color:var(--accent)">${esc(sdk)}</div>` : ""}</td>`;
     })),
     row("إجراء سريع", list.map((i) => `<td><a class="btn btn-primary" style="height:30px;padding:0 10px;font-size:0.72rem" href="${esc(safeUrl(i.primary_url || i.html_url))}" target="_blank" rel="noopener">${i.has_apk ? "تحميل APK" : "فتح"}</a></td>`))
   ].filter(Boolean).join("");
@@ -461,17 +474,14 @@ function openCompareModal() {
   bindImageFallbacks(box);
   box.querySelectorAll("[data-cmp-remove]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const fn = btn.dataset.cmpRemove;
-      state.compare = state.compare.filter((x) => x.full_name !== fn);
-      saveCompare();
-      renderList();
+      state.compare = state.compare.filter((x) => x.full_name !== btn.dataset.cmpRemove);
+      saveCompare(); renderList();
       if (state.compare.length < 2) closeOverlay("compare-overlay");
       else openCompareModal();
     });
   });
   $("cmp-share-btn")?.addEventListener("click", () => {
-    const slugs = list.map((i) => i.full_name).join(",");
-    const u = `${location.origin}${location.pathname}?cmp=${encodeURIComponent(slugs)}`;
+    const u = `${location.origin}${location.pathname}?cmp=${encodeURIComponent(list.map((i) => i.full_name).join(","))}`;
     copyText(u, "اتنسخ رابط المقارنة المباشر ✓");
   });
   openOverlay("compare-overlay");
@@ -491,9 +501,8 @@ function setupLinks() {
   $("api-url-box").textContent = new URL("./apps.json", location.href).href;
   const rssBox = $("rss-url-box");
   if (rssBox) rssBox.textContent = new URL("./feed.xml", location.href).href;
-  const t = encodeURIComponent("اقتراح إضافة مشروع: ");
-  const b = encodeURIComponent("رابط المستودع على GitHub:\nالتصنيف المقترح:\nنوعه (تطبيق APK / محرك):\nوصف مختصر:");
-  ["suggest-top", "info-suggest-link"].forEach((id) => { if ($(id)) $(id).href = `https://github.com/${slug}/issues/new?title=${t}&body=${b}`; });
+  const issueUrl = `https://github.com/${slug}/issues/new/choose`;
+  ["suggest-top", "info-suggest-link"].forEach((id) => { if ($(id)) $(id).href = issueUrl; });
   if ($("info-repo-link")) $("info-repo-link").href = `https://github.com/${slug}`;
 }
 
@@ -501,34 +510,25 @@ function setupLinks() {
 function readUrlState() {
   try {
     const sp = new URLSearchParams(location.search);
-    const cat = sp.get("cat");
+    if (sp.get("cat")) state.activeCat = sp.get("cat");
+    if (sp.get("subcat")) state.activeSubcat = sp.get("subcat");
     const type = sp.get("type");
-    const q = sp.get("q");
-    const sort = sp.get("sort");
-    const lang = sp.get("lang");
-    const abi = sp.get("abi");
-    const topic = sp.get("topic");
-    const repo = sp.get("repo");
-    const cmp = sp.get("cmp");
-    if (cat) state.activeCat = cat;
     if (type && ["all", "trending", "app", "engine", "favorites"].includes(type)) state.activeType = type;
-    if (q) { $("search").value = q; $("clear-search").classList.add("show"); }
-    if (sort && $("sort")) {
-      const ok = Array.from($("sort").options).some((o) => o.value === sort);
-      if (ok) $("sort").value = sort;
-    }
-    if (lang) state.activeLang = lang;
-    if (abi && $("abi-filter")) {
-      const ok = Array.from($("abi-filter").options).some((o) => o.value === abi);
-      if (ok) { state.activeAbi = abi; $("abi-filter").value = abi; }
+    if (sp.get("q")) { $("search").value = sp.get("q"); $("clear-search").classList.add("show"); }
+    const sort = sp.get("sort");
+    if (sort && $("sort") && Array.from($("sort").options).some((o) => o.value === sort)) $("sort").value = sort;
+    if (sp.get("lang")) state.activeLang = sp.get("lang");
+    const abi = sp.get("abi");
+    if (abi && $("abi-filter") && Array.from($("abi-filter").options).some((o) => o.value === abi)) {
+      state.activeAbi = abi; $("abi-filter").value = abi;
     }
     if (sp.get("new24") === "1") { state.new24Only = true; $("new24-only")?.classList.add("active"); }
     if (sp.get("hot") === "1") { state.hotOnly = true; $("hot-only")?.classList.add("active"); }
     if (sp.get("apk") === "1") { state.apkOnly = true; $("apk-only")?.classList.add("active"); }
     if (sp.get("score70") === "1") { state.scoreOnly = true; $("score-only")?.classList.add("active"); }
-    if (topic) state.activeTopic = topic;
-    if (repo) state.pendingRepo = repo.toLowerCase();
-    if (cmp) state.pendingCompare = cmp.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 3);
+    if (sp.get("topic")) state.activeTopic = sp.get("topic");
+    if (sp.get("repo")) state.pendingRepo = sp.get("repo").toLowerCase();
+    if (sp.get("cmp")) state.pendingCompare = sp.get("cmp").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 3);
   } catch {}
 }
 
@@ -538,6 +538,7 @@ function syncUrlState() {
     const q = $("search").value.trim();
     const sort = $("sort")?.value || "score";
     if (state.activeCat !== "all") sp.set("cat", state.activeCat);
+    if (state.activeSubcat !== "all") sp.set("subcat", state.activeSubcat);
     if (state.activeType !== "all") sp.set("type", state.activeType);
     if (q) sp.set("q", q);
     if (sort !== "score") sp.set("sort", sort);
@@ -550,35 +551,16 @@ function syncUrlState() {
     if (state.activeTopic) sp.set("topic", state.activeTopic);
     const qs = sp.toString();
     const next = `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`;
-    if (`${location.pathname}${location.search}${location.hash}` !== next) {
-      history.replaceState(null, "", next);
-    }
+    if (`${location.pathname}${location.search}${location.hash}` !== next) history.replaceState(null, "", next);
   } catch {}
 }
 
 /* Offline PWA & Service Worker */
 function registerSW() {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    state.installPrompt = e;
-    renderEngineInfo();
-  });
-  window.addEventListener("appinstalled", () => {
-    state.installPrompt = null;
-    renderEngineInfo();
-    toast("تم تثبيت رادار المصادر المفتوحة على جهازك ✓");
-  });
-  window.addEventListener("offline", () => {
-    state.offline = true;
-    renderBanner();
-    toast("انقطع الإنترنت — شغال على النسخة المحفوظة");
-  });
-  window.addEventListener("online", () => {
-    state.offline = false;
-    toast("رجع الإنترنت — جاري تحديث الفهرس...");
-    loadData(true);
-  });
-
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); state.installPrompt = e; renderEngineInfo(); });
+  window.addEventListener("appinstalled", () => { state.installPrompt = null; renderEngineInfo(); toast("تم تثبيت رادار المصادر المفتوحة على جهازك ✓"); });
+  window.addEventListener("offline", () => { state.offline = true; renderBanner(); toast("انقطع الإنترنت — شغال على النسخة المحفوظة"); });
+  window.addEventListener("online", () => { state.offline = false; toast("رجع الإنترنت — جاري تحديث الفهرس..."); loadData(true); });
   if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("./sw.js", { scope: "./" }).then((reg) => {
     state.swReady = true;
@@ -586,9 +568,7 @@ function registerSW() {
     reg.addEventListener("updatefound", () => {
       const nw = reg.installing;
       nw?.addEventListener("statechange", () => {
-        if (nw.state === "installed" && navigator.serviceWorker.controller) {
-          toast("تم تجهيز تحديث جديد للرادار ✓");
-        }
+        if (nw.state === "installed" && navigator.serviceWorker.controller) toast("تم تجهيز تحديث جديد للرادار ✓");
       });
     });
   }).catch(() => {});
@@ -603,16 +583,16 @@ async function clearAppCache() {
     }
     toast("تم مسح الكاش — جاري إعادة التحميل...");
     setTimeout(() => location.reload(), 650);
-  } catch {
-    location.reload();
-  }
+  } catch { location.reload(); }
 }
 
+/* Monitoring & Engine Health Dashboard (Phase 19) */
 function renderEngineInfo() {
   const sheet = $("info-overlay")?.querySelector(".sheet");
   if (!sheet) return;
   const st = state.stats || {};
   const sec = Number(st.duration_ms || 0) > 0 ? `${(Number(st.duration_ms) / 1000).toFixed(1)}s` : "-";
+  const fd = st.freshness_dist || {};
   let zone = $("engine-info-zone");
   if (!zone) {
     zone = document.createElement("div");
@@ -621,8 +601,9 @@ function renderEngineInfo() {
     sheet.appendChild(zone);
   }
   const pwaText = state.swReady ? (state.offline ? "وضع أوفلاين نشط" : "جاهز للعمل بدون إنترنت ✓") : "جاري التجهيز...";
+  const rateText = st.rate_limit_remaining >= 0 ? String(st.rate_limit_remaining) : "—";
   zone.innerHTML = `
-    <h3>محرك الجمع وفهارس المتاجر (${esc(state.engine || "radar")})</h3>
+    <h3>لوحة صحة محرك الرادار (${esc(state.engine || "radar")})</h3>
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(st.avg_score ?? "-")}</strong><span>متوسط التقييم</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(sec)}</strong><span>زمن المسح</span></div>
@@ -631,9 +612,17 @@ function renderEngineInfo() {
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(st.store_enriched ?? 0)}</strong><span>F-Droid / Izzy</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(st.with_screenshots ?? 0)}</strong><span>بلقطات شاشة</span></div>
-      <div class="mini-stat"><strong class="ltr">${esc(st.released_24h ?? state.freshItems.length)}</strong><span>نزل خلال 24س</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.pending_discoveries ?? 0)}</strong><span>مرشحون للمراجعة</span></div>
     </div>
-    <div style="font-size:0.78rem;color:var(--text-soft);margin:8px 0">حالة PWA: <strong style="color:var(--hot)">${pwaText}</strong> • سجل التريند: <strong class="ltr">${esc(st.history_days ?? 0)}d</strong></div>
+    <div class="sheet-stats">
+      <div class="mini-stat"><strong class="ltr">${esc(fd.fresh ?? st.total ?? 0)}</strong><span>بيانات حديثة</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.failed_checks ?? 0)}</strong><span>فحوصات فاشلة</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(rateText)}</strong><span>حصة API المتبقية</span></div>
+    </div>
+    <div style="font-size:0.76rem;color:var(--text-soft);margin:8px 0;line-height:1.6">
+      آخر تحديث ناجح: <strong>${esc(fmtDate(state.generatedAt))}</strong> • محرك البحث: <strong class="ltr">${esc(st.search_index_version || searchEngine?.version || "2.0")}</strong><br/>
+      حالة PWA: <strong style="color:var(--hot)">${pwaText}</strong> • سجل التريند: <strong class="ltr">${esc(st.history_days ?? 0)}d</strong>
+    </div>
     <div class="btn-grid">
       <button type="button" class="btn btn-primary" id="info-refresh-btn">تحديث الفهرس الآن</button>
       <button type="button" class="btn" id="info-clear-cache">مسح الكاش</button>
@@ -672,7 +661,29 @@ function populateLanguages() {
   else state.activeLang = "all";
 }
 
-/* Today's Fresh Strip ("نزل النهاردة") */
+function populateSubcategories() {
+  const sel = $("subcat-filter");
+  if (!sel) return;
+  const cat = state.catMap.get(state.activeCat);
+  const subs = Array.isArray(cat?.subcategories) ? cat.subcategories : [];
+  if (!subs.length || state.activeCat === "all") {
+    sel.hidden = true;
+    state.activeSubcat = "all";
+    sel.innerHTML = `<option value="all">التصنيف الفرعي: الكل</option>`;
+    return;
+  }
+  const counts = {};
+  state.items.forEach((it) => {
+    if (!(it.categories || []).includes(state.activeCat)) return;
+    (it.subcategories || []).forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
+  });
+  sel.hidden = false;
+  sel.innerHTML = `<option value="all">التصنيف الفرعي: الكل</option>` + subs.map((s) => `<option value="${esc(s.id)}">${esc(s.label)} (${counts[s.id] || 0})</option>`).join("");
+  if (state.activeSubcat !== "all" && subs.some((s) => s.id === state.activeSubcat)) sel.value = state.activeSubcat;
+  else state.activeSubcat = "all";
+}
+
+/* Today's Fresh Strip */
 function renderFreshStrip() {
   const strip = $("fresh-strip");
   if (!strip) return;
@@ -680,11 +691,7 @@ function renderFreshStrip() {
     .filter((i) => isItemNew24h(i))
     .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "") || (b.radar_score || 0) - (a.radar_score || 0));
   state.freshItems = fresh;
-
-  if (!fresh.length) {
-    strip.hidden = true;
-    return;
-  }
+  if (!fresh.length) { strip.hidden = true; return; }
   strip.hidden = false;
   $("fresh-count").textContent = fresh.length;
   $("fresh-filter-btn").textContent = state.new24Only ? "عرض الكل ✕" : "تصفية الكل ◂";
@@ -703,7 +710,6 @@ function renderFreshStrip() {
       </div>
     </button>`;
   }).join("");
-
   bindImageFallbacks(rail);
 }
 
@@ -720,24 +726,20 @@ function renderCatTrigger() {
   if (state.activeCat === "all") {
     ico.textContent = "🧭";
     title.textContent = `كل التصنيفات (${state.categories.length})`;
-    sub.textContent = "اضغط لعرض كل الأقسام في شبكة واضحة";
+    sub.textContent = "اضغط لعرض كل الأقسام الهرمية في شبكة واضحة";
     return;
   }
   const c = state.catMap.get(state.activeCat);
   ico.textContent = catIcon(c);
-  title.textContent = c ? `${c.label} (${catCount(c.id)})` : state.activeCat;
+  const subLabel = state.activeSubcat !== "all" && state.subcatMap.get(state.activeSubcat) ? ` / ${state.subcatMap.get(state.activeSubcat)}` : "";
+  title.textContent = c ? `${c.label}${subLabel} (${catCount(c.id)})` : state.activeCat;
   sub.textContent = c?.description || "اضغط لتغيير القسم";
 }
 
 function renderCatsHub() {
   const filtered = state.categories.filter((c) => state.catModalType === "all" || c.type === state.catModalType);
-  const cards = [];
-  if (state.catModalType === "all") {
-    cards.push({ id: "all", label: "كل التصنيفات", description: "عرض جميع التطبيقات والمحركات في الفهرس", type: "all" });
-  }
-  cards.push(...filtered);
-  $("cats-subtitle").textContent = `${filtered.length} قسم متاح — اختار أي قسم لعرض مشاريعه`;
-  $("cats-grid").innerHTML = cards.map((c) => {
+  $("cats-subtitle").textContent = `${filtered.length} قسم منظم في ${state.groups.length || 4} مجالات رئيسية`;
+  const cardHtml = (c) => {
     const active = !state.liveMode && state.activeCat === c.id;
     const typeLabel = c.type === "all" ? "شامل" : c.type === "engine" ? "محركات وتقنيات" : "تطبيقات APK";
     return `<button type="button" class="cat-card ${active ? "active" : ""}" data-cat="${esc(c.id)}">
@@ -751,11 +753,33 @@ function renderCatsHub() {
       </div>
       <div class="cat-card-type ${c.type === "engine" ? "eng" : ""}">${typeLabel}</div>
     </button>`;
-  }).join("");
+  };
+
+  let html = "";
+  if (state.catModalType === "all") {
+    html += cardHtml({ id: "all", label: "كل التصنيفات", description: "عرض جميع التطبيقات والمحركات في الفهرس", type: "all" });
+  }
+  const hasGroups = filtered.some((c) => c.group_label);
+  if (hasGroups) {
+    const byGroup = new Map();
+    for (const c of filtered) {
+      const g = c.group_label || "أخرى";
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(c);
+    }
+    for (const [gLabel, list] of byGroup.entries()) {
+      html += `<div class="cat-group-hdr">${esc(gLabel)}</div>`;
+      html += list.map(cardHtml).join("");
+    }
+  } else {
+    html += filtered.map(cardHtml).join("");
+  }
+  $("cats-grid").innerHTML = html;
 }
 
 function updateFilterUI() {
   const n =
+    (state.activeSubcat !== "all" ? 1 : 0) +
     (state.activeLang !== "all" ? 1 : 0) +
     (state.activeAbi !== "all" ? 1 : 0) +
     (state.new24Only ? 1 : 0) +
@@ -770,8 +794,9 @@ function updateFilterUI() {
 }
 
 function resetFilters(silent = false) {
-  state.activeLang = "all"; state.activeAbi = "all"; state.activeTopic = "";
+  state.activeSubcat = "all"; state.activeLang = "all"; state.activeAbi = "all"; state.activeTopic = "";
   state.new24Only = false; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false;
+  if ($("subcat-filter")) $("subcat-filter").value = "all";
   if ($("lang-filter")) $("lang-filter").value = "all";
   if ($("abi-filter")) $("abi-filter").value = "all";
   if ($("sort")) $("sort").value = "score";
@@ -794,43 +819,18 @@ function setActiveType(type, skipRender = false) {
   if (!skipRender) { renderCatTrigger(); renderList(); }
 }
 
-/* Smart Local Multi-Token + Arabic + ABI + Store Search */
-function buildSearchIndex(items) {
-  items.forEach((a) => {
-    const catLabels = (a.categories || []).map((cid) => state.catMap.get(cid)?.label || cid).join(" ");
-    const abis = (a.apk_abis || []).join(" ");
-    const vars = (a.apk_variants || []).join(" ");
-    const af = (a.anti_features || []).join(" ");
-    a._hay = `${a.name} ${a.full_name} ${a.package_name || ""} ${a.store_source || ""} ${af} ${a.description} ${a.language} ${a.license} ${abis} ${vars} ${(a.topics || []).join(" ")} ${catLabels}`.toLowerCase();
-  });
-}
-
-function matchesQuery(item, rawQuery) {
-  const q = rawQuery.trim().toLowerCase();
-  if (!q) return true;
-  const hay = item._hay || `${item.name} ${item.full_name} ${item.package_name || ""} ${item.description} ${item.language} ${(item.topics || []).join(" ")}`.toLowerCase();
-  const tokens = q.split(/\s+/).filter(Boolean);
-  if (tokens.every((t) => hay.includes(t))) return true;
-  const translated = translateArabicQuery(q).toLowerCase();
-  if (translated !== q) {
-    const enTokens = translated.split(/\s+/).filter((t) => t.length > 2 && t !== "android" && t !== "open" && t !== "source" && t !== "app");
-    if (enTokens.length && enTokens.some((t) => hay.includes(t))) return true;
-  }
-  return false;
-}
-
 function countGlobalMatches(q) {
   if (!q) return 0;
-  let c = 0;
-  for (const item of state.items) {
-    if (matchesQuery(item, q)) c++;
-  }
-  return c;
+  if (searchEngine) return searchEngine.search(q).results.length;
+  const low = q.toLowerCase();
+  return state.items.filter((a) => `${a.name} ${a.full_name} ${a.description}`.toLowerCase().includes(low)).length;
 }
 
 function searchEverywhere() {
   state.liveMode = false;
   state.activeCat = "all";
+  state.activeSubcat = "all";
+  populateSubcategories();
   setActiveType("all", true);
   resetFilters(true);
   renderCatTrigger();
@@ -840,14 +840,14 @@ function searchEverywhere() {
 }
 
 function hasTrendHistory() {
-  return state.items.some((i) => Number(i.stars_7d || 0) > 0 || Number(i.stars_24h || 0) > 0);
+  return state.items.some((i) => Number(i.stars_7d || 0) > 0 || (Number(i.stars_24h || 0) > 0 && Number(i.stars_24h_days || 0) === 1));
 }
 
 function renderBanner() {
   const b = $("banner");
   if (state.offline) {
     b.hidden = false; b.className = "banner live";
-    b.innerHTML = `<span>وضع أوفلاين — تتصفح آخر فهرس محفوظ (${state.items.length} مشروع)</span><button type="button" class="chip-action" id="offline-retry">تحديث</button>`;
+    b.innerHTML = `<span>وضع أوفلاين — تتصفح آخر فهرس محفوظ (${state.items.length} مشروع • نسخة ${esc(fmtDate(state.generatedAt))})</span><button type="button" class="chip-action" id="offline-retry">تحديث</button>`;
     $("offline-retry").addEventListener("click", () => loadData(true));
     return;
   }
@@ -856,6 +856,27 @@ function renderBanner() {
     b.hidden = false; b.className = "banner live";
     b.innerHTML = `<span>بحث حي من GitHub: <strong>${esc(state.liveQuery)}</strong>${tr} (${state.liveItems.length})</span><button type="button" class="chip-action" id="exit-live">رجوع للفهرس</button>`;
     $("exit-live").addEventListener("click", () => { state.liveMode = false; state.visibleLimit = 24; renderCatTrigger(); renderCatsHub(); renderList(); });
+    return;
+  }
+  if (state.activeType === "favorites" && state.watchUpdates.length > 0) {
+    b.hidden = false; b.className = "banner trend";
+    b.innerHTML = `<span>⚡ <strong>تحديثات في قائمة متابعتك:</strong> ${state.watchUpdates.length} تطبيق صدر له إصدار جديد منذ آخر مشاهدة</span><button type="button" class="chip-action" id="mark-all-seen">تأكيد الكل كمقروء</button>`;
+    $("mark-all-seen").addEventListener("click", () => {
+      watchlist?.markAllSeen();
+      state.watchUpdates = [];
+      updateFavCounter();
+      renderList();
+      toast("تم تحديث حالة المشاهدة ✓");
+    });
+    return;
+  }
+  const q = $("search").value.trim();
+  if (q && state.searchAnalysis) {
+    const intents = (state.searchAnalysis.intents || []).map((i) => i.label_ar);
+    const concepts = (state.searchAnalysis.concepts || []).map((c) => c.label_ar);
+    const pills = [...concepts, ...intents].slice(0, 4).map((t) => `<span class="engine-pill">${esc(t)}</span>`).join("");
+    b.hidden = false; b.className = "banner engine-bar";
+    b.innerHTML = `<span>نتائج ذكية لـ <strong>${esc(q)}</strong> (${state.filtered.length} مرتبة حسب الصلة)</span><div class="engine-pills">${pills}</div>`;
     return;
   }
   if (state.activeTopic) {
@@ -869,8 +890,8 @@ function renderBanner() {
     const hasHist = hasTrendHistory();
     const hDays = Number(state.stats?.history_days || 0);
     b.innerHTML = hasHist
-      ? `<span>🔥 <strong>تريند الأسبوع:</strong> أسرع المشاريع صعودًا في النجوم (${state.filtered.length} مشروع • سجل ${hDays || 2} يوم)</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`
-      : `<span>🔥 <strong>تريند الأسبوع:</strong> تم تسجيل لقطة النجوم الأولى — أرقام الصعود (+★) تبدأ تلقائيًا من الغد؛ حاليًا تُعرض أنشط المشاريع.</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`;
+      ? `<span>🔥 <strong>تريند الأسبوع:</strong> أسرع المشاريع صعودًا (${state.filtered.length} مشروع • سجل ${hDays || 2} يوم)</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`
+      : `<span>🔥 <strong>بيانات تاريخية غير كافية بعد (Insufficient Historical Data):</strong> تم حفظ اللقطة الأولى — أرقام النمو تبدأ تلقائيًا بعد مرور 24 ساعة.</span><button type="button" class="chip-action" id="exit-trend">كل الفهرس</button>`;
     $("exit-trend").addEventListener("click", () => setActiveType("all"));
     return;
   }
@@ -878,7 +899,7 @@ function renderBanner() {
     const c = state.catMap.get(state.activeCat);
     b.hidden = false; b.className = "banner";
     b.innerHTML = `<span><strong>${esc(c?.label || state.activeCat)}</strong> — ${state.filtered.length} نتيجة</span><button type="button" class="chip-action" id="clear-cat">عرض كل الأقسام</button>`;
-    $("clear-cat").addEventListener("click", () => { state.activeCat = "all"; state.visibleLimit = 24; renderCatTrigger(); renderCatsHub(); renderList(); });
+    $("clear-cat").addEventListener("click", () => { state.activeCat = "all"; state.activeSubcat = "all"; populateSubcategories(); state.visibleLimit = 24; renderCatTrigger(); renderCatsHub(); renderList(); });
     return;
   }
   const st = state.stats;
@@ -900,15 +921,20 @@ function matchesAbiFilter(item) {
 }
 
 function computeFiltered() {
+  state.matchMeta = new Map();
+  state.searchSuggestions = [];
+  state.searchAnalysis = null;
+
   if (state.liveMode) {
     return state.liveItems.filter((a) => (!state.hotOnly || a.activity_status === "hot") && (state.activeLang === "all" || a.language === state.activeLang));
   }
   const q = $("search").value.trim();
-  const sortBy = state.activeType === "trending" ? "trend" : ($("sort")?.value || "score");
-  const base = state.activeType === "favorites" ? loadFavs() : state.items;
+  const userSort = $("sort")?.value || "score";
+  const sortBy = state.activeType === "trending" ? "trend" : (q && userSort === "score" ? "relevance" : userSort);
+  const base = state.activeType === "favorites" ? (watchlist ? watchlist.getItems() : []) : state.items;
   const hasHist = hasTrendHistory();
 
-  const res = base.filter((a) => {
+  const scoped = base.filter((a) => {
     if (state.activeType === "app" && a.type !== "app") return false;
     if (state.activeType === "engine" && a.type !== "engine") return false;
     if (state.activeType === "trending") {
@@ -916,6 +942,7 @@ function computeFiltered() {
       if (!hasHist && a.activity_status !== "hot") return false;
     }
     if (state.activeType !== "favorites" && state.activeCat !== "all" && !(a.categories || []).includes(state.activeCat)) return false;
+    if (state.activeType !== "favorites" && state.activeSubcat !== "all" && !(a.subcategories || []).includes(state.activeSubcat)) return false;
     if (state.activeLang !== "all" && a.language !== state.activeLang) return false;
     if (!matchesAbiFilter(a)) return false;
     if (state.new24Only && !isItemNew24h(a)) return false;
@@ -923,16 +950,48 @@ function computeFiltered() {
     if (state.apkOnly && !a.has_apk) return false;
     if (state.scoreOnly && Number(a.radar_score || 0) < 70) return false;
     if (state.activeTopic && !(a.topics || []).includes(state.activeTopic)) return false;
-    return matchesQuery(a, q);
+    return true;
   });
 
+  let res = scoped;
+  if (q && searchEngine) {
+    const out = searchEngine.search(q, state.activeType === "favorites" ? null : scoped);
+    state.searchAnalysis = out.analysis;
+    state.searchSuggestions = out.suggestions;
+    if (state.activeType === "favorites") {
+      const allowed = new Set(scoped.map((x) => (x.full_name || "").toLowerCase()));
+      res = out.results.filter((r) => allowed.has((r.item.full_name || "").toLowerCase())).map((r) => {
+        state.matchMeta.set(r.item.full_name, { relevance: r.relevance, reasons: r.reasons });
+        return scoped.find((s) => (s.full_name || "").toLowerCase() === (r.item.full_name || "").toLowerCase()) || r.item;
+      });
+    } else {
+      res = out.results.map((r) => {
+        state.matchMeta.set(r.item.full_name, { relevance: r.relevance, reasons: r.reasons });
+        return r.item;
+      });
+    }
+  } else if (q) {
+    const low = q.toLowerCase();
+    res = scoped.filter((a) => `${a.name} ${a.full_name} ${a.description}`.toLowerCase().includes(low));
+  }
+
   res.sort((a, b) => {
+    if (sortBy === "relevance" && q) {
+      const ra = state.matchMeta.get(a.full_name)?.relevance || 0;
+      const rb = state.matchMeta.get(b.full_name)?.relevance || 0;
+      if (rb !== ra) return rb - ra;
+      return (Number(b.radar_score || 0) - Number(a.radar_score || 0)) || ((b.stars || 0) - (a.stars || 0));
+    }
+    if (sortBy === "health") {
+      const ha = Number(a.score_breakdown?.maintenance || a.radar_score || 0) + Number(a.score_breakdown?.release_reliability || 0);
+      const hb = Number(b.score_breakdown?.maintenance || b.radar_score || 0) + Number(b.score_breakdown?.release_reliability || 0);
+      return (hb - ha) || (b.release_date || b.pushed_at || "").localeCompare(a.release_date || a.pushed_at || "");
+    }
     if (sortBy === "trend") {
       return (Number(b.stars_7d || 0) - Number(a.stars_7d || 0))
         || (Number(b.stars_24h || 0) - Number(a.stars_24h || 0))
         || ((isItemNew24h(b) ? 1 : 0) - (isItemNew24h(a) ? 1 : 0))
-        || (Number(b.radar_score || 0) - Number(a.radar_score || 0))
-        || ((b.stars || 0) - (a.stars || 0));
+        || (Number(b.radar_score || 0) - Number(a.radar_score || 0));
     }
     if (sortBy === "score") {
       return ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
@@ -955,31 +1014,38 @@ function renderEmptyState() {
   const list = $("list");
   $("more-wrap").hidden = true;
   if (state.activeType === "favorites") {
-    list.innerHTML = `<div class="empty">المفضلة فاضية لسه.<br>اضغط النجمة على أي تطبيق أو محرك عشان تحفظه هنا.</div>`;
+    list.innerHTML = `<div class="empty">قائمة المتابعة والمفضلة فاضية لسه.<br>اضغط النجمة على أي تطبيق لحفظه ومتابعة تغيّر إصداراته تلقائيًا عند فتح الرادار.</div>`;
     return;
   }
   const q = $("search").value.trim();
-  const isScoped = state.activeCat !== "all" || state.activeType !== "all" || state.activeLang !== "all" || state.activeAbi !== "all" || state.new24Only || state.hotOnly || state.apkOnly || state.scoreOnly || Boolean(state.activeTopic);
+  const isScoped = state.activeCat !== "all" || state.activeSubcat !== "all" || state.activeType !== "all" || state.activeLang !== "all" || state.activeAbi !== "all" || state.new24Only || state.hotOnly || state.apkOnly || state.scoreOnly || Boolean(state.activeTopic);
   const globalHits = !state.liveMode && q && isScoped ? countGlobalMatches(q) : 0;
 
   let actions = "";
-  if (globalHits > 0) {
-    actions += `<button type="button" class="btn btn-primary" id="search-everywhere">عرض ${globalHits} نتيجة في كل الأقسام</button>`;
-  } else if (isScoped && !q) {
-    actions += `<button type="button" class="btn btn-primary" id="search-everywhere">إعادة ضبط الأقسام والفلاتر</button>`;
-  }
-  if (q && !state.offline) {
-    actions += `<button type="button" class="btn ${globalHits > 0 ? "" : "btn-primary"}" id="empty-live-btn">بحث حي في GitHub عن "${esc(q.slice(0, 22))}"</button>`;
-  }
+  if (globalHits > 0) actions += `<button type="button" class="btn btn-primary" id="search-everywhere">عرض ${globalHits} نتيجة في كل الأقسام</button>`;
+  else if (isScoped && !q) actions += `<button type="button" class="btn btn-primary" id="search-everywhere">إعادة ضبط الأقسام والفلاتر</button>`;
+  if (q && !state.offline) actions += `<button type="button" class="btn ${globalHits > 0 ? "" : "btn-primary"}" id="empty-live-btn">بحث حي في GitHub عن "${esc(q.slice(0, 22))}"</button>`;
+
+  const altHtml = state.searchSuggestions.length
+    ? `<div style="margin-top:12px;font-size:0.78rem;color:var(--muted)">جرّب مصطلحات قريبة: <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px">${state.searchSuggestions.map((s) => `<button type="button" class="chip-action ltr" data-alt-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`
+    : "";
 
   list.innerHTML = `<div class="empty">
     ${globalHits > 0
       ? `مفيش نتائج لـ <strong>${esc(q)}</strong> داخل القسم أو الفلتر الحالي — لكن لقينا <strong>${globalHits}</strong> نتيجة مطابقة في باقي الفهرس!`
       : `مفيش نتائج مطابقة في الفهرس المحفوظ${q ? ` لـ <strong>${esc(q)}</strong>` : ""}.`}
+    ${altHtml}
     ${actions ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${actions}</div>` : ""}
   </div>`;
   $("search-everywhere")?.addEventListener("click", searchEverywhere);
   $("empty-live-btn")?.addEventListener("click", runLiveSearch);
+  list.querySelectorAll("[data-alt-q]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("search").value = btn.dataset.altQ;
+      $("clear-search").classList.add("show");
+      renderList();
+    });
+  });
 }
 
 function renderList() {
@@ -990,10 +1056,11 @@ function renderList() {
   list.classList.toggle("compact", state.compact);
   if (!state.filtered.length) { renderEmptyState(); return; }
 
+  const q = $("search").value.trim();
   const slice = state.filtered.slice(0, state.visibleLimit);
   list.innerHTML = slice.map((a, idx) => {
     const act = actBadge(a.activity_status);
-    const saved = isFav(a.full_name);
+    const saved = isFav(a);
     const compared = isCompared(a.full_name);
     const isNew = isItemNew24h(a);
     const isTrend = Number(a.stars_7d || 0) >= 20 || a.trend_label === "تريند ساخن";
@@ -1004,33 +1071,47 @@ function renderList() {
     const topics = (a.topics || []).slice(0, 3).map((t) => `<button type="button" class="topic-chip ltr" data-topic="${esc(t)}">#${esc(t)}</button>`).join("");
     const shotCount = Array.isArray(a.screenshots) ? a.screenshots.length : 0;
 
+    const meta = state.matchMeta.get(a.full_name);
+    const reasonsHtml = q && meta?.reasons?.length
+      ? `<div class="match-reasons">${meta.reasons.map((r) => `<span class="reason-pill">${esc(r)}</span>`).join("")}</div>`
+      : "";
+    const titleHtml = q && searchEngine ? searchEngine.highlightSafe(a.name, q) : esc(a.name);
+    const descHtml = q && searchEngine ? searchEngine.highlightSafe(a.description || "لا يوجد وصف متاح على GitHub.", q) : esc(a.description || "لا يوجد وصف متاح على GitHub.");
+    const updateBadge = a._watch_has_update ? `<span class="badge update-diff ltr">⚡ تحديث: ${esc(a._watch_seen_tag)} → ${esc(a.tag)}</span>` : "";
+    const staleBadge = a.data_freshness === "stale" || a.data_freshness === "error"
+      ? `<span class="badge ${FRESHNESS_LABELS[a.data_freshness].cls}">${FRESHNESS_LABELS[a.data_freshness].text}</span>`
+      : "";
+
     return `<article class="${cardCls}"><div>
       <div class="card-top">
         <div class="card-identity" data-detail="${idx}">
           <div class="avatar-box${ic.isReal ? " has-app-icon" : ""}"><img src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>
-          <div class="title-group"><h2 class="app-title ltr">${esc(a.name)}</h2><div class="repo-sub ltr">${esc(a.full_name)}</div></div>
+          <div class="title-group"><h2 class="app-title ltr">${titleHtml}</h2><div class="repo-sub ltr">${esc(a.full_name)}</div></div>
         </div>
         <div class="card-top-actions">
           <button type="button" class="cmp-btn ${compared ? "selected" : ""}" data-cmp="${idx}" aria-label="إضافة للمقارنة" title="مقارنة سريعة">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
           </button>
-          <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-fav="${idx}" aria-label="حفظ في المفضلة" title="المفضلة">
+          <button type="button" class="fav-btn ${saved ? "saved" : ""}" data-fav="${idx}" aria-label="حفظ في قائمة المتابعة" title="حفظ في المتابعة">
             <svg viewBox="0 0 24 24" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
         </div>
       </div>
       <div class="badges">
+        ${updateBadge}
         ${isNew ? `<span class="badge new-24h">⚡ جديد 24س</span>` : ""}
         ${trendBadge(a)}
         ${scoreBadge(a)}
         ${storeBadgeHtml(a)}
         ${antiFeatureBadgeHtml(a)}
+        ${staleBadge}
         <span class="badge ${act.cls}"><span class="dot"></span>${act.text}</span>
         ${a.type === "engine" ? `<span class="badge engine">محرك / تقنية</span>` : `<span class="badge active">APK جاهز</span>`}
         ${a.pinned ? `<span class="badge pin">مثبّت</span>` : ""}${a.prerelease ? `<span class="badge warn">تجريبي</span>` : ""}
       </div>
+      ${reasonsHtml}
       ${scoreBar(a)}
-      <p class="desc" dir="auto">${esc(a.description || "لا يوجد وصف متاح على GitHub.")}</p>
+      <p class="desc" dir="auto">${descHtml}</p>
     </div><div>
       <div class="meta-strip">
         <span class="meta-chip ltr">★ ${fmtNum(a.stars)}</span>
@@ -1059,16 +1140,24 @@ function renderList() {
 function openOverlay(id) { $(id).classList.add("open"); document.body.classList.add("modal-open"); }
 function closeOverlay(id) { $(id).classList.remove("open"); if (!document.querySelector(".overlay.open")) document.body.classList.remove("modal-open"); }
 
+/* Rich Application Intelligence Detail Sheet (Phases 4, 5, 6, 7) */
 function openDetail(item) {
   if (!item) return;
+  if (watchlist && isFav(item)) {
+    watchlist.markSeen(item);
+    state.watchUpdates = watchlist.getUpdates();
+    updateFavCounter();
+  }
   const ic = getIconSources(item, 96);
   const baseUrl = safeUrl(item.html_url);
+  const obtainiumUri = baseUrl !== "#" ? `obtainium://add/${encodeURIComponent(baseUrl)}` : "#";
   const atomUrl = baseUrl === "#" ? "#" : `${baseUrl}/releases.atom`;
   const radarShareUrl = `${location.origin}${location.pathname}?repo=${encodeURIComponent(item.full_name || "")}`;
   const assets = Array.isArray(item.assets) ? item.assets : [];
   const shots = Array.isArray(item.screenshots) ? item.screenshots.filter((u) => typeof u === "string" && u.startsWith("https://")) : [];
   const antiList = Array.isArray(item.anti_features) ? item.anti_features : [];
   const sc = Math.min(100, Math.max(0, Number(item.radar_score || 0)));
+  const bd = item.score_breakdown || null;
   const compared = isCompared(item.full_name);
 
   const pkgHtml = item.package_name
@@ -1081,7 +1170,7 @@ function openDetail(item) {
         <div class="anti-list">${antiList.map((k) => `<span class="anti-tag">${esc(ANTI_FEATURE_AR[k] || k)} <span class="ltr" style="opacity:0.75">(${esc(k)})</span></span>`).join("")}</div>
       </div>`
     : item.store_source
-      ? `<div class="clean-box"><span>✓ موثّق في ${esc(item.store_source)} — خالٍ من تنبيهات الخصوصية</span></div>`
+      ? `<div class="clean-box"><span>✓ مفهرس في ${esc(item.store_source)} — لا توجد Anti-Features مسجلة</span></div>`
       : "";
 
   const shotsHtml = shots.length
@@ -1091,15 +1180,51 @@ function openDetail(item) {
       </div>`
     : "";
 
+  const bdPillar = (label, val) => {
+    const v = Math.min(100, Math.max(0, Number(val || 0)));
+    return `<div class="bd-item"><div class="bd-head"><span>${label}</span><strong class="ltr">${v}/100</strong></div><div class="bd-bar"><div class="bd-fill" style="width:${v}%"></div></div></div>`;
+  };
   const scoreHtml = sc > 0 ? `
     <div class="score-box">
       <div class="score-box-head">
-        <span>تقييم الرادار (Radar Score)</span>
+        <span>تقييم الرادار 2.0 (${esc(item.health_label || "مؤشر تجميعي")})</span>
         <span class="score-box-num ltr">${sc}/100${item.score_label ? ` • ${esc(item.score_label)}` : ""}</span>
       </div>
       <div class="score-track" style="margin:0 0 6px"><div class="score-fill ${scoreTier(sc)}" style="width:${sc}%"></div></div>
-      <div class="score-box-note">حداثة الإصدار (30) • جاهزية APK/الإصدار (25) • النجوم والـ Forks (25) • الوصف والرخصة والوسوم (20)</div>
+      ${bd ? `<div class="bd-grid">
+        ${bdPillar("الصيانة والنشاط", bd.maintenance)}
+        ${bdPillar("موثوقية الإصدارات", bd.release_reliability)}
+        ${bdPillar("جاهزية التثبيت APK", bd.install_readiness)}
+        ${bdPillar("جودة التوثيق", bd.documentation)}
+        ${bdPillar("المجتمع والتفاعل", bd.community)}
+        ${bdPillar("الشعبية (منفصلة)", bd.popularity)}
+      </div>` : `<div class="score-box-note">حداثة الإصدار • جاهزية APK • التوثيق • الشعبية</div>`}
     </div>` : "";
+
+  const freshInfo = FRESHNESS_LABELS[item.data_freshness] || { text: "متاح", cls: "fresh-ok" };
+  const channelLabel = item.release_channel === "stable" ? "مستقر (Stable)" : item.release_channel === "prerelease" ? "تجريبي (Pre-release)" : "مصدر فقط (No Release)";
+  const sigLabel = item.signature_status === "store_indexed"
+    ? `مفهرس في ${item.store_source} (لم يتم التحقق التشفيري محليًا)`
+    : "غير متاح (لم يتم فحص شهادة التوقيع)";
+  const apkSrcLabel = item.apk_source === "github_release" ? "GitHub Release رسمي" : item.apk_source === "github_prerelease" ? "GitHub Pre-release" : "لا يوجد APK مباشر";
+
+  const intelHtml = `
+    <div class="sheet-section">
+      <h3>ذكاء التحديثات والثقة (Update &amp; APK Intelligence)</h3>
+      <div class="intel-grid">
+        <div class="intel-cell"><div class="intel-k">حالة الفحص وحداثة البيانات</div><div class="intel-v">${esc(freshInfo.text)} (${esc(fmtDate(item.last_checked_at || state.generatedAt))})</div></div>
+        <div class="intel-cell"><div class="intel-k">قناة الإصدار / مصدر APK</div><div class="intel-v">${esc(channelLabel)} • ${esc(apkSrcLabel)}</div></div>
+        <div class="intel-cell"><div class="intel-k">أقل إصدار أندرويد (Min SDK)</div><div class="intel-v ltr">${esc(sdkLabel(item.min_sdk))}</div></div>
+        <div class="intel-cell"><div class="intel-k">حالة التوقيع (Signature)</div><div class="intel-v">${esc(sigLabel)}</div></div>
+        ${item.primary_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة سلامة الملف SHA-256 (للمطابقة فقط وليست شهادة أمان)</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.primary_sha256)}</div></div>` : ""}
+      </div>
+    </div>`;
+
+  const obtainiumGuideHtml = `
+    <div class="obt-box">
+      <strong style="color:var(--accent)">متابعة التحديثات عبر Obtainium:</strong>
+      اضغط <strong>«فتح في Obtainium»</strong> للاستيراد المباشر (بالصيغة الرسمية <span class="ltr">obtainium://add/</span>)، أو اضغط <strong>«نسخ لـ Obtainium»</strong> ← افتح Obtainium ← <em>إضافة تطبيق (Add App)</em> ← الصق الرابط.
+    </div>`;
 
   const notesHtml = item.release_notes ? `
     <div class="notes-box">
@@ -1114,7 +1239,8 @@ function openDetail(item) {
     ? assets.map((v) => {
         const tags = [
           v.abi ? `<span class="abi-chip abi ltr">${esc(v.abi)}</span>` : "",
-          v.variant ? `<span class="abi-chip variant ltr">${esc(v.variant)}</span>` : ""
+          v.variant ? `<span class="abi-chip variant ltr">${esc(v.variant)}</span>` : "",
+          v.sha256 ? `<span class="abi-chip ltr" title="SHA-256: ${esc(v.sha256)}">SHA-256</span>` : ""
         ].filter(Boolean).join("");
         return `<div class="asset-row">
           <div class="asset-main">
@@ -1130,12 +1256,16 @@ function openDetail(item) {
     : `<div style="font-size:0.8rem;color:var(--muted)">مفيش ملفات محفوظة حاليًا — جرّب الفحص اللحظي تحت.</div>`;
 
   const cats = (item.categories || []).map((cid) => `<span class="badge active">${esc(state.catMap.get(cid)?.label || cid)}</span>`).join("");
-  const starDeltaNote = Number(item.stars_7d || 0) > 0 ? ` (+${fmtNum(item.stars_7d)})` : "";
+  const subBadges = (item.subcategories || []).map((sid) => `<span class="badge steady">${esc(state.subcatMap.get(sid) || sid)}</span>`).join("");
+  const starDeltaNote = Number(item.stars_7d || 0) > 0 ? ` (+${fmtNum(item.stars_7d)}/${item.stars_delta_days || 7}d)` : "";
   const storeBtnHtml = item.store_url && item.store_url.startsWith("https://")
     ? `<a class="btn" href="${esc(safeUrl(item.store_url))}" target="_blank" rel="noopener">صفحة ${esc(item.store_source?.includes("F-Droid") ? "F-Droid" : "IzzyOnDroid")}</a>`
     : "";
   const exodusBtnHtml = item.package_name
     ? `<a class="btn" href="https://reports.exodus-privacy.eu.org/en/reports/search/${encodeURIComponent(item.package_name)}/" target="_blank" rel="noopener">فحص Exodus Privacy</a>`
+    : "";
+  const homepageBtnHtml = item.homepage && item.homepage.startsWith("https://")
+    ? `<a class="btn" href="${esc(safeUrl(item.homepage))}" target="_blank" rel="noopener">الموقع الرسمي</a>`
     : "";
 
   const box = $("detail-content");
@@ -1157,6 +1287,7 @@ function openDetail(item) {
       ${storeBadgeHtml(item)}
       ${antiFeatureBadgeHtml(item)}
       ${cats || `<span class="badge steady">نتيجة بحث حي</span>`}
+      ${subBadges}
       ${item.license ? `<span class="badge pin ltr">${esc(item.license)}</span>` : ""}
     </div>
     <p style="font-size:0.86rem;line-height:1.7;color:var(--text-soft);margin:8px 0 0" dir="auto">${esc(item.description || "لا يوجد وصف متاح.")}</p>
@@ -1172,28 +1303,31 @@ function openDetail(item) {
     </div>
     <div class="btn-grid">
       <a class="btn btn-primary" href="${esc(safeUrl(item.primary_url || item.html_url))}" target="_blank" rel="noopener">${item.has_apk ? "تحميل أفضل APK" : "فتح الإصدار"}</a>
+      <a class="btn" href="${esc(obtainiumUri)}" rel="noopener">فتح في Obtainium ↗</a>
+      <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
       <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة GitHub</a>
+      ${homepageBtnHtml}
       ${storeBtnHtml}
       ${exodusBtnHtml}
-      <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
       <button type="button" class="btn" id="d-cmp-toggle">${compared ? "في المقارنة ✓" : "أضف للمقارنة"}</button>
       <button type="button" class="btn" id="d-share">مشاركة رابط الرادار</button>
       <button type="button" class="btn" id="d-check-live">فحص آخر إصدار الآن</button>
       <button type="button" class="btn" id="d-copy-atom" style="grid-column:1/-1">نسخ رابط Atom Feed للتحديثات</button>
     </div>
+    ${obtainiumGuideHtml}
     <div id="live-release-zone"></div>
+    ${intelHtml}
     <div class="sheet-section"><h3>ملفات الإصدار (${assets.length})</h3>${assetsHtml}</div>
-    <div class="sheet-section"><h3>معلومات النشاط</h3><div style="font-size:0.79rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+    <div class="sheet-section"><h3>تواريخ النشاط</h3><div style="font-size:0.79rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
       <span>آخر إصدار: <strong style="color:var(--text)">${esc(fmtDate(item.release_date))}</strong></span>
-      <span>تحديث الكود: <strong style="color:var(--text)">${esc(fmtDate(item.pushed_at))}</strong></span>
+      <span>آخر Commit: <strong style="color:var(--text)">${esc(fmtDate(item.pushed_at))}</strong></span>
       <span>Issues: <strong class="ltr" style="color:var(--text)">${esc(item.open_issues ?? 0)}</strong></span>
     </div></div>`;
 
   bindImageFallbacks(box);
   box.querySelectorAll("[data-shot]").forEach((btn) => {
     btn.addEventListener("click", () => openLightbox(shots, Number(btn.dataset.shot)));
-    const sImg = btn.querySelector("img");
-    sImg?.addEventListener("error", () => { btn.remove(); }, { once: true });
+    btn.querySelector("img")?.addEventListener("error", () => { btn.remove(); }, { once: true });
   });
   $("d-copy-pkg")?.addEventListener("click", () => copyText(item.package_name, "اتنسخ اسم الحزمة ✓"));
   $("detail-close").addEventListener("click", () => closeOverlay("detail-overlay"));
@@ -1232,19 +1366,26 @@ async function checkLatestLive(item) {
   finally { btn.disabled = false; btn.textContent = "فحص آخر إصدار الآن"; }
 }
 
-function translateArabicQuery(raw) {
-  let out = raw, changed = false;
-  for (const [ar, en] of AR_LIVE_MAP) {
-    if (out.includes(ar)) { out = out.replaceAll(ar, ` ${en} `); changed = true; }
+function mapQueryForGitHubLive(raw) {
+  if (!searchEngine) return raw;
+  const an = searchEngine.analyzeQuery(raw);
+  const enTerms = [];
+  for (const c of an.concepts) {
+    if (c.en.length) enTerms.push(c.en[0]);
   }
-  return changed ? out.replace(/\s+/g, " ").trim() : raw;
+  for (const t of an.tokens) {
+    if (/^[a-z0-9._+-]+$/i.test(t.raw)) enTerms.push(t.raw);
+  }
+  if (!enTerms.length) return raw;
+  return `android ${Array.from(new Set(enTerms)).slice(0, 4).join(" ")}`;
 }
 
 async function runLiveSearch() {
   if (!navigator.onLine) { toast("البحث الحي يحتاج اتصال بالإنترنت"); return; }
   const raw = $("search").value.trim();
   if (!raw) { toast("اكتب كلمة البحث الأول فوق"); $("search").focus(); return; }
-  const mapped = translateArabicQuery(raw);
+  hideAutocomplete();
+  const mapped = mapQueryForGitHubLive(raw);
   const btn = $("live-btn"), lbl = btn.querySelector("span") || btn;
   btn.disabled = true; lbl.textContent = "جاري...";
   try {
@@ -1256,11 +1397,12 @@ async function runLiveSearch() {
       const p = r.pushed_at || "";
       const days = p ? (Date.now() - new Date(p).getTime()) / 86400000 : 999;
       return {
-        id: (r.full_name || "").toLowerCase(), name: r.name || "", full_name: r.full_name || "",
+        id: (r.full_name || "").toLowerCase(), github_id: r.id || 0, name: r.name || "", full_name: r.full_name || "",
         owner: (r.full_name || "").split("/")[0] || "", description: r.description || "",
-        html_url: r.html_url || "", primary_url: r.html_url ? `${r.html_url}/releases` : "",
+        html_url: r.html_url || "", homepage: r.homepage && r.homepage.startsWith("https://") ? r.homepage : "",
+        primary_url: r.html_url ? `${r.html_url}/releases` : "",
         type: "engine", has_release: false, has_apk: false, pinned: false,
-        stars: r.stargazers_count || 0, stars_24h: 0, stars_7d: 0, stars_delta_days: 0, trend_label: "", is_new_24h: false,
+        stars: r.stargazers_count || 0, stars_24h: 0, stars_7d: 0, stars_delta_days: 0, trend_status: "insufficient_history", trend_label: "", is_new_24h: false,
         forks: r.forks_count || 0, open_issues: r.open_issues_count || 0,
         language: r.language || "", license: r.license && r.license.spdx_id !== "NOASSERTION" ? r.license.spdx_id : "",
         topics: (r.topics || []).slice(0, 8), categories: [], tag: "حي", release_date: p, release_notes: "", pushed_at: p,
@@ -1272,6 +1414,25 @@ async function runLiveSearch() {
     renderCatTrigger(); renderCatsHub(); renderList(); toast(`جابلك ${state.liveItems.length} نتيجة مباشرة`);
   } catch { toast("تعذّر الاتصال بـ GitHub حاليًا"); }
   finally { btn.disabled = false; lbl.textContent = "بحث حي"; }
+}
+
+/* Autocomplete Dropdown */
+function hideAutocomplete() {
+  const menu = $("ac-menu");
+  if (menu) menu.hidden = true;
+}
+
+function renderAutocomplete(prefix) {
+  const menu = $("ac-menu");
+  if (!menu || !searchEngine) return;
+  const items = searchEngine.autocomplete(prefix, 6);
+  if (!items.length) { menu.hidden = true; return; }
+  menu.innerHTML = items.map((it) => `
+    <button type="button" class="ac-item" role="option" data-ac="${esc(it.label)}">
+      <span>${it.kind === "concept" ? "🔎 " : "📱 "}${esc(it.label)}</span>
+      <span class="ac-sub ltr">${esc(it.sub)}</span>
+    </button>`).join("");
+  menu.hidden = false;
 }
 
 function downloadFile(name, content, mime) {
@@ -1293,19 +1454,38 @@ function bindEvents() {
   $("search-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     clearTimeout(debounceTimer);
+    hideAutocomplete();
     if (state.liveMode) { runLiveSearch(); return; }
     renderList();
     if (!state.filtered.length && !countGlobalMatches(searchEl.value.trim())) runLiveSearch();
     else searchEl.blur();
   });
   searchEl.addEventListener("input", () => {
-    clearBtn.classList.toggle("show", searchEl.value.length > 0);
+    const v = searchEl.value;
+    clearBtn.classList.toggle("show", v.length > 0);
+    if (v.trim().length >= 2) renderAutocomplete(v);
+    else hideAutocomplete();
     if (state.liveMode) return;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => { state.visibleLimit = 24; renderList(); }, 110);
   });
+  $("ac-menu")?.addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-ac]");
+    if (!opt) return;
+    searchEl.value = opt.dataset.ac;
+    clearBtn.classList.add("show");
+    hideAutocomplete();
+    state.liveMode = false;
+    state.visibleLimit = 24;
+    renderList();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-wrap")) hideAutocomplete();
+  });
+
   clearBtn.addEventListener("click", () => {
     clearTimeout(debounceTimer);
+    hideAutocomplete();
     searchEl.value = ""; clearBtn.classList.remove("show");
     if (state.liveMode) { state.liveMode = false; renderCatTrigger(); renderCatsHub(); }
     state.visibleLimit = 24; renderList();
@@ -1318,21 +1498,16 @@ function bindEvents() {
     e.currentTarget.setAttribute("aria-expanded", String(open));
   });
   $("sort").addEventListener("change", () => { state.visibleLimit = 24; updateFilterUI(); renderList(); });
+  $("subcat-filter")?.addEventListener("change", (e) => { state.activeSubcat = e.target.value; state.visibleLimit = 24; renderCatTrigger(); updateFilterUI(); renderList(); });
   $("lang-filter").addEventListener("change", (e) => { state.activeLang = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("abi-filter")?.addEventListener("change", (e) => { state.activeAbi = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
 
-  $("new24-only")?.addEventListener("click", (e) => {
-    state.new24Only = !state.new24Only;
-    e.currentTarget.classList.toggle("active", state.new24Only);
-    state.visibleLimit = 24;
-    renderFreshStrip(); updateFilterUI(); renderList();
-  });
+  $("new24-only")?.addEventListener("click", (e) => { state.new24Only = !state.new24Only; e.currentTarget.classList.toggle("active", state.new24Only); state.visibleLimit = 24; renderFreshStrip(); updateFilterUI(); renderList(); });
   $("hot-only").addEventListener("click", (e) => { state.hotOnly = !state.hotOnly; e.currentTarget.classList.toggle("active", state.hotOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("apk-only").addEventListener("click", (e) => { state.apkOnly = !state.apkOnly; e.currentTarget.classList.toggle("active", state.apkOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("score-only")?.addEventListener("click", (e) => { state.scoreOnly = !state.scoreOnly; e.currentTarget.classList.toggle("active", state.scoreOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("reset-filters")?.addEventListener("click", () => resetFilters(false));
 
-  /* Fresh Strip Interactions */
   $("fresh-filter-btn")?.addEventListener("click", () => {
     state.liveMode = false;
     state.new24Only = !state.new24Only;
@@ -1346,7 +1521,6 @@ function bindEvents() {
     if (card) openDetail(state.freshItems[Number(card.dataset.fresh)]);
   });
 
-  /* Stats Bar Shortcuts */
   document.querySelectorAll("[data-stat-action]").forEach((el) => {
     const act = () => {
       const a = el.dataset.statAction;
@@ -1373,9 +1547,11 @@ function bindEvents() {
     const card = e.target.closest(".cat-card"); if (!card) return;
     state.liveMode = false;
     state.activeCat = card.dataset.cat;
+    state.activeSubcat = "all";
+    populateSubcategories();
     state.visibleLimit = 24;
     if (state.activeType === "favorites") setActiveType("all", true);
-    renderCatTrigger(); renderCatsHub(); renderList();
+    renderCatTrigger(); renderCatsHub(); updateFilterUI(); renderList();
     closeOverlay("cats-overlay");
   });
 
@@ -1386,7 +1562,6 @@ function bindEvents() {
     renderList();
   });
 
-  /* Card Grid Events */
   $("list").addEventListener("click", (e) => {
     const fav = e.target.closest("[data-fav]");
     if (fav) { toggleFav(state.filtered[Number(fav.dataset.fav)]); return; }
@@ -1404,7 +1579,25 @@ function bindEvents() {
     if (dt) openDetail(state.filtered[Number(dt.dataset.detail)]);
   });
 
-  /* Compare Dock & Modal Events */
+  /* Floating Quick-Top & Search FAB */
+  const fab = $("fab-stack");
+  if (fab) {
+    let ticking = false;
+    window.addEventListener("scroll", () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        fab.hidden = window.scrollY < 420;
+        ticking = false;
+      });
+    }, { passive: true });
+    $("fab-top")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    $("fab-search")?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setTimeout(() => $("search")?.focus(), 250);
+    });
+  }
+
   $("cmp-open-btn")?.addEventListener("click", openCompareModal);
   $("cmp-clear-btn")?.addEventListener("click", () => clearCompare(false));
   $("cmp-modal-clear")?.addEventListener("click", () => clearCompare(false));
@@ -1438,6 +1631,29 @@ function bindEvents() {
   });
   $("exp-rss")?.addEventListener("click", () => copyText(new URL("./feed.xml", location.href).href, "اتنسخ رابط قناة RSS ✓"));
 
+  /* Watchlist Backup & Restore */
+  $("exp-watch-backup")?.addEventListener("click", () => {
+    if (!watchlist || !watchlist.count()) { toast("قائمة المتابعة فاضية حاليًا"); return; }
+    downloadFile("radar-watchlist-backup.json", watchlist.exportBackup(), "application/json;charset=utf-8");
+  });
+  $("imp-watch-backup")?.addEventListener("click", () => $("imp-watch-file")?.click());
+  $("imp-watch-file")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !watchlist) return;
+    try {
+      const txt = await file.text();
+      const res = watchlist.importBackup(txt);
+      state.watchUpdates = watchlist.syncWithCatalog(state.items);
+      updateFavCounter();
+      renderList();
+      toast(`تم استيراد ${res.added} تطبيق (الإجمالي ${res.total}) ✓`);
+    } catch (err) {
+      toast(err.message || "تعذّر قراءة ملف النسخة الاحتياطية");
+    } finally {
+      e.target.value = "";
+    }
+  });
+
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
   document.querySelectorAll(".overlay").forEach((ov) => ov.addEventListener("click", (e) => { if (e.target === ov) closeOverlay(ov.id); }));
   document.addEventListener("keydown", (e) => {
@@ -1447,11 +1663,22 @@ function bindEvents() {
       if (e.key === "ArrowLeft") { stepLightbox(1); return; }
       if (e.key === "ArrowRight") { stepLightbox(-1); return; }
     }
-    if (e.key === "Escape") { document.querySelectorAll(".overlay.open").forEach((ov) => closeOverlay(ov.id)); return; }
+    if (e.key === "Escape") { hideAutocomplete(); document.querySelectorAll(".overlay.open").forEach((ov) => closeOverlay(ov.id)); return; }
     if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
       e.preventDefault(); searchEl.focus();
     }
   });
+}
+
+async function loadSynonyms() {
+  if (!searchEngine) return;
+  try {
+    const res = await fetch("./data/synonyms.json", { cache: "default" });
+    if (res.ok) {
+      const cfg = await res.json();
+      searchEngine.loadSynonyms(cfg);
+    }
+  } catch {}
 }
 
 async function loadData(silent = false) {
@@ -1466,13 +1693,21 @@ async function loadData(silent = false) {
     const data = await res.json();
     state.items = Array.isArray(data.apps) ? data.apps : [];
     state.categories = Array.isArray(data.categories) ? data.categories : [];
+    state.groups = Array.isArray(data.groups) ? data.groups : [];
     state.catMap = new Map(state.categories.map((c) => [c.id, c]));
+    state.subcatMap = new Map();
+    state.categories.forEach((c) => (c.subcategories || []).forEach((s) => state.subcatMap.set(s.id, s.label)));
     state.engine = data.engine || "";
     state.stats = data.stats || null;
+    state.generatedAt = data.generated_at || "";
     if (state.activeCat !== "all" && !state.catMap.has(state.activeCat)) state.activeCat = "all";
-    buildSearchIndex(state.items);
 
-    /* Refresh stored compare items with fresh metadata */
+    if (searchEngine) searchEngine.indexItems(state.items, state.catMap);
+    if (watchlist) {
+      state.watchUpdates = watchlist.syncWithCatalog(state.items);
+      updateFavCounter();
+    }
+
     const itemBySlug = new Map(state.items.map((i) => [(i.full_name || "").toLowerCase(), i]));
     if (state.compare.length) {
       state.compare = state.compare.map((c) => itemBySlug.get((c.full_name || "").toLowerCase()) || c);
@@ -1489,6 +1724,7 @@ async function loadData(silent = false) {
       : `محدّث: ${fmtDate(data.generated_at)}${state.engine ? ` • ${state.engine}` : ""}`;
 
     populateLanguages();
+    populateSubcategories();
     renderFreshStrip();
     setActiveType(state.activeType, true);
     renderEngineInfo();
@@ -1500,12 +1736,7 @@ async function loadData(silent = false) {
     if (state.pendingCompare.length >= 2) {
       const found = state.pendingCompare.map((s) => itemBySlug.get(s)).filter(Boolean);
       state.pendingCompare = [];
-      if (found.length >= 2) {
-        state.compare = found.slice(0, 3);
-        saveCompare();
-        renderList();
-        openCompareModal();
-      }
+      if (found.length >= 2) { state.compare = found.slice(0, 3); saveCompare(); renderList(); openCompareModal(); }
     }
     if (state.pendingRepo) {
       const target = itemBySlug.get(state.pendingRepo);
@@ -1528,17 +1759,18 @@ async function loadData(silent = false) {
   }
 }
 
-function init() {
-  injectStoreStyles();
+async function init() {
+  injectRadar2Styles();
   try { applyTheme(localStorage.getItem(THEME_KEY) || "obsidian"); } catch { applyTheme("obsidian"); }
   try { state.compact = localStorage.getItem(VIEW_KEY) === "compact"; $("view-label").textContent = state.compact ? "قائمة" : "شبكة"; } catch {}
   state.compare = loadCompare();
   readUrlState();
-  saveFavs(loadFavs());
+  updateFavCounter();
   renderCompareDock();
   setupLinks();
   bindEvents();
   registerSW();
+  await loadSynonyms();
   loadData(false);
 }
 

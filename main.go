@@ -22,30 +22,33 @@ import (
 )
 
 const (
-	engineVersion   = "go-radar/5.0"
-	schemaVersion   = 3
-	cacheVersion    = 5
-	categoriesFile  = "categories.json"
-	outputFile      = "apps.json"
-	cacheFile       = ".radar-cache.json"
-	historyFile     = "history.json"
-	feedFile        = "feed.xml"
-	siteURL         = "https://ahmedx512.github.io/android-radar/"
-	fdroidIndexURL  = "https://f-droid.org/repo/index-v2.json"
-	fdroidRepoBase  = "https://f-droid.org/repo"
-	fdroidPageBase  = "https://f-droid.org/packages/"
-	izzyIndexURL    = "https://apt.izzysoft.de/fdroid/repo/index-v2.json"
-	izzyRepoBase    = "https://apt.izzysoft.de/fdroid/repo"
-	izzyPageBase    = "https://apt.izzysoft.de/fdroid/index/apk/"
-	workerCount     = 8
-	maxCacheAgeDays = 30
-	maxHistoryDays  = 35
-	maxFeedItems    = 40
-	maxScreenshots  = 6
-	requestTimeout  = 18 * time.Second
-	storeTimeout    = 50 * time.Second
-	maxBodyBytes    = 6 << 20
-	maxStoreBytes   = 128 << 20
+	engineVersion      = "go-radar/6.0"
+	schemaVersion      = 4
+	cacheVersion       = 6
+	searchIndexVersion = "2.0.0-hybrid-bm25"
+	categoriesFile     = "categories.json"
+	outputFile         = "apps.json"
+	cacheFile          = ".radar-cache.json"
+	historyFile        = "history.json"
+	pendingReviewFile  = "pending_review.json"
+	feedFile           = "feed.xml"
+	siteURL            = "https://ahmedx512.github.io/android-radar/"
+	fdroidIndexURL     = "https://f-droid.org/repo/index-v2.json"
+	fdroidRepoBase     = "https://f-droid.org/repo"
+	fdroidPageBase     = "https://f-droid.org/packages/"
+	izzyIndexURL       = "https://apt.izzysoft.de/fdroid/repo/index-v2.json"
+	izzyRepoBase       = "https://apt.izzysoft.de/fdroid/repo"
+	izzyPageBase       = "https://apt.izzysoft.de/fdroid/index/apk/"
+	workerCount        = 8
+	maxCacheAgeDays    = 30
+	maxHistoryDays     = 95
+	maxFeedItems       = 40
+	maxScreenshots     = 6
+	maxPendingItems    = 120
+	requestTimeout     = 18 * time.Second
+	storeTimeout       = 50 * time.Second
+	maxBodyBytes       = 6 << 20
+	maxStoreBytes      = 128 << 20
 )
 
 var (
@@ -61,33 +64,61 @@ var (
 	reHashOnly    = regexp.MustCompile(`(?i)^[0-9a-f]{32,}$`)
 	reX86         = regexp.MustCompile(`(^|[^a-z0-9])x86([^a-z0-9]|$)`)
 	reGitHubURL   = regexp.MustCompile(`(?i)https?://(?:www\.)?github\.com/([a-z0-9_.-]+)/([a-z0-9_.-]+)`)
+	reSHA256Line  = regexp.MustCompile(`(?i)\b([0-9a-f]{64})\b`)
 )
 
-// Config & Output Structs
+// Config & Taxonomy Structs
+
+type GroupConfig struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	LabelEN string `json:"label_en,omitempty"`
+}
+
+type SubcategoryConfig struct {
+	ID       string   `json:"id"`
+	Label    string   `json:"label"`
+	Keywords []string `json:"keywords"`
+}
 
 type CategoriesFile struct {
-	Categories []CategoryConfig `json:"categories"`
+	SchemaVersion int              `json:"schema_version,omitempty"`
+	Groups        []GroupConfig    `json:"groups,omitempty"`
+	Categories    []CategoryConfig `json:"categories"`
 }
 
 type CategoryConfig struct {
-	ID          string   `json:"id"`
-	Label       string   `json:"label"`
-	Description string   `json:"description"`
-	Type        string   `json:"type"`
-	RequireAPK  bool     `json:"require_apk"`
-	DaysActive  int      `json:"days_active"`
-	MinStars    int      `json:"min_stars"`
-	MaxCheck    int      `json:"max_check"`
-	Queries     []string `json:"queries"`
-	Pinned      []string `json:"pinned"`
+	ID            string              `json:"id"`
+	GroupID       string              `json:"group_id,omitempty"`
+	GroupLabel    string              `json:"group_label,omitempty"`
+	Label         string              `json:"label"`
+	Description   string              `json:"description"`
+	Type          string              `json:"type"`
+	RequireAPK    bool                `json:"require_apk"`
+	DaysActive    int                 `json:"days_active"`
+	MinStars      int                 `json:"min_stars"`
+	MaxCheck      int                 `json:"max_check"`
+	Subcategories []SubcategoryConfig `json:"subcategories,omitempty"`
+	Queries       []string            `json:"queries"`
+	Pinned        []string            `json:"pinned"`
+}
+
+type OutputSubcategory struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
 }
 
 type OutputCategory struct {
-	ID          string `json:"id"`
-	Label       string `json:"label"`
-	Description string `json:"description"`
-	Type        string `json:"type"`
+	ID            string              `json:"id"`
+	GroupID       string              `json:"group_id,omitempty"`
+	GroupLabel    string              `json:"group_label,omitempty"`
+	Label         string              `json:"label"`
+	Description   string              `json:"description"`
+	Type          string              `json:"type"`
+	Subcategories []OutputSubcategory `json:"subcategories,omitempty"`
 }
+
+// Output Data Structs
 
 type OutputAsset struct {
 	Name    string  `json:"name"`
@@ -95,70 +126,113 @@ type OutputAsset struct {
 	SizeMB  float64 `json:"size_mb"`
 	ABI     string  `json:"abi,omitempty"`
 	Variant string  `json:"variant,omitempty"`
+	SHA256  string  `json:"sha256,omitempty"`
+}
+
+type ScoreBreakdown struct {
+	Maintenance        int `json:"maintenance"`
+	ReleaseReliability int `json:"release_reliability"`
+	InstallReadiness   int `json:"install_readiness"`
+	Documentation      int `json:"documentation"`
+	Community          int `json:"community"`
+	Popularity         int `json:"popularity"`
 }
 
 type OutputItem struct {
-	ID             string        `json:"id"`
-	Name           string        `json:"name"`
-	FullName       string        `json:"full_name"`
-	Owner          string        `json:"owner"`
-	Description    string        `json:"description"`
-	HTMLURL        string        `json:"html_url"`
-	PrimaryURL     string        `json:"primary_url"`
-	Type           string        `json:"type"`
-	HasRelease     bool          `json:"has_release"`
-	HasAPK         bool          `json:"has_apk"`
-	Pinned         bool          `json:"pinned"`
-	Stars          int           `json:"stars"`
-	Stars24h       int           `json:"stars_24h"`
-	Stars7d        int           `json:"stars_7d"`
-	StarsDeltaDays int           `json:"stars_delta_days"`
-	TrendLabel     string        `json:"trend_label,omitempty"`
-	IsNew24h       bool          `json:"is_new_24h"`
-	Forks          int           `json:"forks"`
-	OpenIssues     int           `json:"open_issues"`
-	Language       string        `json:"language"`
-	License        string        `json:"license"`
-	Topics         []string      `json:"topics"`
-	Categories     []string      `json:"categories"`
-	Tag            string        `json:"tag"`
-	ReleaseDate    string        `json:"release_date"`
-	ReleaseNotes   string        `json:"release_notes,omitempty"`
-	PushedAt       string        `json:"pushed_at"`
-	ActivityStatus string        `json:"activity_status"`
-	Prerelease     bool          `json:"prerelease"`
-	APKSizeMB      float64       `json:"apk_size_mb"`
-	APKABIs        []string      `json:"apk_abis,omitempty"`
-	APKVariants    []string      `json:"apk_variants,omitempty"`
-	Assets         []OutputAsset `json:"assets"`
-	RadarScore     int           `json:"radar_score"`
-	ScoreLabel     string        `json:"score_label"`
-	PackageName    string        `json:"package_name,omitempty"`
-	IconURL        string        `json:"icon_url,omitempty"`
-	Screenshots    []string      `json:"screenshots,omitempty"`
-	StoreSource    string        `json:"store_source,omitempty"`
-	StoreURL       string        `json:"store_url,omitempty"`
-	AntiFeatures   []string      `json:"anti_features,omitempty"`
+	ID                  string         `json:"id"`
+	GitHubID            int64          `json:"github_id,omitempty"`
+	Name                string         `json:"name"`
+	FullName            string         `json:"full_name"`
+	Owner               string         `json:"owner"`
+	Description         string         `json:"description"`
+	HTMLURL             string         `json:"html_url"`
+	Homepage            string         `json:"homepage,omitempty"`
+	PrimaryURL          string         `json:"primary_url"`
+	Type                string         `json:"type"`
+	HasRelease          bool           `json:"has_release"`
+	HasAPK              bool           `json:"has_apk"`
+	Pinned              bool           `json:"pinned"`
+	Stars               int            `json:"stars"`
+	Stars24h            int            `json:"stars_24h"`
+	Stars24hDays        int            `json:"stars_24h_days,omitempty"`
+	Stars7d             int            `json:"stars_7d"`
+	Stars30d            int            `json:"stars_30d,omitempty"`
+	Stars90d            int            `json:"stars_90d,omitempty"`
+	StarsDeltaDays      int            `json:"stars_delta_days"`
+	TrendStatus         string         `json:"trend_status,omitempty"`
+	TrendLabel          string         `json:"trend_label,omitempty"`
+	IsNew24h            bool           `json:"is_new_24h"`
+	Forks               int            `json:"forks"`
+	OpenIssues          int            `json:"open_issues"`
+	Language            string         `json:"language"`
+	License             string         `json:"license"`
+	Topics              []string       `json:"topics"`
+	Categories          []string       `json:"categories"`
+	Subcategories       []string       `json:"subcategories,omitempty"`
+	Tag                 string         `json:"tag"`
+	ReleaseChannel      string         `json:"release_channel,omitempty"`
+	ReleaseDate         string         `json:"release_date"`
+	ReleaseNotes        string         `json:"release_notes,omitempty"`
+	PushedAt            string         `json:"pushed_at"`
+	CreatedAt           string         `json:"created_at,omitempty"`
+	LastCheckedAt       string         `json:"last_checked_at,omitempty"`
+	LastSuccessfulCheck string         `json:"last_successful_check,omitempty"`
+	CheckStatus         string         `json:"check_status,omitempty"`
+	DataFreshness       string         `json:"data_freshness,omitempty"`
+	AssetRemovedAlert   bool           `json:"asset_removed_alert,omitempty"`
+	ActivityStatus      string         `json:"activity_status"`
+	HealthLabel         string         `json:"health_label,omitempty"`
+	Prerelease          bool           `json:"prerelease"`
+	APKSizeMB           float64        `json:"apk_size_mb"`
+	APKSource           string         `json:"apk_source,omitempty"`
+	APKABIs             []string       `json:"apk_abis,omitempty"`
+	APKVariants         []string       `json:"apk_variants,omitempty"`
+	PrimarySHA256       string         `json:"primary_sha256,omitempty"`
+	SignatureStatus     string         `json:"signature_status,omitempty"`
+	MinSDK              int            `json:"min_sdk,omitempty"`
+	TargetSDK           int            `json:"target_sdk,omitempty"`
+	Assets              []OutputAsset  `json:"assets"`
+	RadarScore          int            `json:"radar_score"`
+	ScoreLabel          string         `json:"score_label"`
+	ScoreBreakdown      ScoreBreakdown `json:"score_breakdown"`
+	PackageName         string         `json:"package_name,omitempty"`
+	IconURL             string         `json:"icon_url,omitempty"`
+	Screenshots         []string       `json:"screenshots,omitempty"`
+	StoreSource         string         `json:"store_source,omitempty"`
+	StoreURL            string         `json:"store_url,omitempty"`
+	AntiFeatures        []string       `json:"anti_features,omitempty"`
+}
+
+type FreshnessDist struct {
+	Fresh      int `json:"fresh"`
+	NeedsCheck int `json:"needs_check"`
+	Stale      int `json:"stale"`
+	Error      int `json:"error"`
 }
 
 type OutputStats struct {
-	Total           int     `json:"total"`
-	AppsCount       int     `json:"apps_count"`
-	EnginesCount    int     `json:"engines_count"`
-	WithAPKCount    int     `json:"with_apk_count"`
-	PinnedCount     int     `json:"pinned_count"`
-	Released24h     int     `json:"released_24h"`
-	Released7d      int     `json:"released_7d"`
-	RisingCount     int     `json:"rising_count"`
-	HistoryDays     int     `json:"history_days"`
-	CategoriesCount int     `json:"categories_count"`
-	FeedItems       int     `json:"feed_items"`
-	StoreEnriched   int     `json:"store_enriched"`
-	WithScreenshots int     `json:"with_screenshots"`
-	ETagHits        int64   `json:"etag_hits"`
-	APICalls        int64   `json:"api_calls"`
-	DurationMs      int64   `json:"duration_ms"`
-	AvgScore        float64 `json:"avg_score"`
+	Total              int           `json:"total"`
+	AppsCount          int           `json:"apps_count"`
+	EnginesCount       int           `json:"engines_count"`
+	WithAPKCount       int           `json:"with_apk_count"`
+	PinnedCount        int           `json:"pinned_count"`
+	Released24h        int           `json:"released_24h"`
+	Released7d         int           `json:"released_7d"`
+	RisingCount        int           `json:"rising_count"`
+	HistoryDays        int           `json:"history_days"`
+	CategoriesCount    int           `json:"categories_count"`
+	FeedItems          int           `json:"feed_items"`
+	StoreEnriched      int           `json:"store_enriched"`
+	WithScreenshots    int           `json:"with_screenshots"`
+	FailedChecks       int           `json:"failed_checks"`
+	PendingDiscoveries int           `json:"pending_discoveries"`
+	Freshness          FreshnessDist `json:"freshness_dist"`
+	RateLimitRemaining int           `json:"rate_limit_remaining"`
+	SearchIndexVersion string        `json:"search_index_version"`
+	ETagHits           int64         `json:"etag_hits"`
+	APICalls           int64         `json:"api_calls"`
+	DurationMs         int64         `json:"duration_ms"`
+	AvgScore           float64       `json:"avg_score"`
 }
 
 type RadarOutput struct {
@@ -167,8 +241,30 @@ type RadarOutput struct {
 	Engine        string           `json:"engine"`
 	FeedURL       string           `json:"feed_url"`
 	Stats         OutputStats      `json:"stats"`
+	Groups        []GroupConfig    `json:"groups,omitempty"`
 	Categories    []OutputCategory `json:"categories"`
 	Apps          []OutputItem     `json:"apps"`
+}
+
+type DiscoveryCandidate struct {
+	FullName    string   `json:"full_name"`
+	GitHubID    int64    `json:"github_id,omitempty"`
+	HTMLURL     string   `json:"html_url"`
+	Description string   `json:"description,omitempty"`
+	Stars       int      `json:"stars"`
+	License     string   `json:"license,omitempty"`
+	HasAPK      bool     `json:"has_apk"`
+	Categories  []string `json:"categories"`
+	Reason      string   `json:"reason"`
+	Status      string   `json:"status"`
+	CheckedAt   string   `json:"checked_at"`
+}
+
+type PendingReviewOutput struct {
+	GeneratedAt string               `json:"generated_at"`
+	Engine      string               `json:"engine"`
+	Count       int                  `json:"count"`
+	Candidates  []DiscoveryCandidate `json:"candidates"`
 }
 
 // GitHub API Structs
@@ -178,10 +274,12 @@ type ghLicense struct {
 }
 
 type ghRepo struct {
+	ID          int64      `json:"id"`
 	Name        string     `json:"name"`
 	FullName    string     `json:"full_name"`
 	Description string     `json:"description"`
 	HTMLURL     string     `json:"html_url"`
+	Homepage    string     `json:"homepage"`
 	Archived    bool       `json:"archived"`
 	Fork        bool       `json:"fork"`
 	Stars       int        `json:"stargazers_count"`
@@ -191,6 +289,7 @@ type ghRepo struct {
 	License     *ghLicense `json:"license"`
 	Topics      []string   `json:"topics"`
 	PushedAt    string     `json:"pushed_at"`
+	CreatedAt   string     `json:"created_at"`
 }
 
 type ghSearchResponse struct {
@@ -201,6 +300,7 @@ type ghAsset struct {
 	Name        string `json:"name"`
 	Size        int64  `json:"size"`
 	DownloadURL string `json:"browser_download_url"`
+	Digest      string `json:"digest"`
 }
 
 type ghRelease struct {
@@ -234,8 +334,14 @@ type fdroidMetadata struct {
 	Screenshots  *fdroidScreenshots    `json:"screenshots"`
 }
 
+type fdroidUsesSDK struct {
+	MinSDKVersion    int `json:"minSdkVersion"`
+	TargetSDKVersion int `json:"targetSdkVersion"`
+}
+
 type fdroidManifest struct {
-	VersionCode int64 `json:"versionCode"`
+	VersionCode int64          `json:"versionCode"`
+	UsesSDK     *fdroidUsesSDK `json:"usesSdk"`
 }
 
 type fdroidVersion struct {
@@ -260,6 +366,8 @@ type storeMeta struct {
 	StoreSource  string   `json:"store_source"`
 	StoreURL     string   `json:"store_url"`
 	AntiFeatures []string `json:"anti_features,omitempty"`
+	MinSDK       int      `json:"min_sdk,omitempty"`
+	TargetSDK    int      `json:"target_sdk,omitempty"`
 }
 
 type storeRepoCache struct {
@@ -276,17 +384,20 @@ type cachedRelease struct {
 	PublishedAt string        `json:"published_at"`
 	Prerelease  bool          `json:"prerelease"`
 	Notes       string        `json:"notes"`
+	BodySHA256  string        `json:"body_sha256,omitempty"`
 	Assets      []OutputAsset `json:"assets"`
 }
 
 type cacheEntry struct {
-	UpdatedAt    string         `json:"updated_at"`
-	RepoETag     string         `json:"repo_etag,omitempty"`
-	Repo         *ghRepo        `json:"repo,omitempty"`
-	ReleaseETag  string         `json:"release_etag,omitempty"`
-	ReleasesETag string         `json:"releases_etag,omitempty"`
-	ReleaseFound bool           `json:"release_found"`
-	Release      *cachedRelease `json:"release,omitempty"`
+	UpdatedAt           string         `json:"updated_at"`
+	LastSuccessfulCheck string         `json:"last_successful_check,omitempty"`
+	RepoETag            string         `json:"repo_etag,omitempty"`
+	Repo                *ghRepo        `json:"repo,omitempty"`
+	ReleaseETag         string         `json:"release_etag,omitempty"`
+	ReleasesETag        string         `json:"releases_etag,omitempty"`
+	ReleaseFound        bool           `json:"release_found"`
+	HadAPKPrev          bool           `json:"had_apk_prev,omitempty"`
+	Release             *cachedRelease `json:"release,omitempty"`
 }
 
 type HistoryStore struct {
@@ -399,14 +510,15 @@ func (l *searchLimiter) wait() {
 // Radar Client
 
 type radarClient struct {
-	http      *http.Client
-	storeHTTP *http.Client
-	token     string
-	limiter   *searchLimiter
-	cacheMu   sync.Mutex
-	cache     CacheStore
-	apiCalls  atomic.Int64
-	etagHits  atomic.Int64
+	http          *http.Client
+	storeHTTP     *http.Client
+	token         string
+	limiter       *searchLimiter
+	cacheMu       sync.Mutex
+	cache         CacheStore
+	apiCalls      atomic.Int64
+	etagHits      atomic.Int64
+	rateRemaining atomic.Int64
 }
 
 func (c *radarClient) getCache(key string) (cacheEntry, bool) {
@@ -448,6 +560,12 @@ func (c *radarClient) doGET(endpoint, etag string) (int, []byte, string, error) 
 			lastErr = err
 			time.Sleep(time.Duration(attempt+1) * 700 * time.Millisecond)
 			continue
+		}
+
+		if remStr := strings.TrimSpace(resp.Header.Get("X-RateLimit-Remaining")); remStr != "" {
+			if rem, convErr := strconv.ParseInt(remStr, 10, 64); convErr == nil {
+				c.rateRemaining.Store(rem)
+			}
 		}
 
 		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
@@ -608,9 +726,9 @@ func pickScreenshots(sc *fdroidScreenshots, repoBase string) []string {
 	return nil
 }
 
-func extractLatestAntiFeatures(versions map[string]fdroidVersion) []string {
+func extractLatestVersionMeta(versions map[string]fdroidVersion) ([]string, int, int) {
 	if len(versions) == 0 {
-		return nil
+		return nil, 0, 0
 	}
 	var best *fdroidVersion
 	for _, v := range versions {
@@ -619,16 +737,25 @@ func extractLatestAntiFeatures(versions map[string]fdroidVersion) []string {
 			best = &vc
 		}
 	}
-	if best == nil || len(best.AntiFeatures) == 0 {
-		return nil
+	if best == nil {
+		return nil, 0, 0
 	}
-	keys := make([]string, 0, len(best.AntiFeatures))
-	for k := range best.AntiFeatures {
-		if strings.TrimSpace(k) != "" {
-			keys = append(keys, k)
+	var af []string
+	if len(best.AntiFeatures) > 0 {
+		keys := make([]string, 0, len(best.AntiFeatures))
+		for k := range best.AntiFeatures {
+			if strings.TrimSpace(k) != "" {
+				keys = append(keys, k)
+			}
 		}
+		af = uniqueSortedStrings(keys)
 	}
-	return uniqueSortedStrings(keys)
+	minSDK, targetSDK := 0, 0
+	if best.Manifest.UsesSDK != nil {
+		minSDK = best.Manifest.UsesSDK.MinSDKVersion
+		targetSDK = best.Manifest.UsesSDK.TargetSDKVersion
+	}
+	return af, minSDK, targetSDK
 }
 
 func shouldReplaceStoreMeta(cur, cand storeMeta) bool {
@@ -641,9 +768,15 @@ func shouldReplaceStoreMeta(cur, cand storeMeta) bool {
 	if cur.IconURL != "" {
 		curScore += 3
 	}
+	if cur.MinSDK > 0 {
+		curScore++
+	}
 	candScore := len(cand.Screenshots)
 	if cand.IconURL != "" {
 		candScore += 3
+	}
+	if cand.MinSDK > 0 {
+		candScore++
 	}
 	return candScore > curScore
 }
@@ -693,13 +826,16 @@ func (c *radarClient) fetchStoreRepo(name, indexURL, repoBase, pageBase string, 
 		if slug == "" {
 			continue
 		}
+		af, minSDK, targetSDK := extractLatestVersionMeta(pkg.Versions)
 		meta := storeMeta{
 			PackageName:  pkgName,
 			IconURL:      pickLocalizedIcon(pkg.Metadata.Icon, repoBase),
 			Screenshots:  pickScreenshots(pkg.Metadata.Screenshots, repoBase),
 			StoreSource:  name,
 			StoreURL:     pageBase + url.PathEscape(pkgName),
-			AntiFeatures: extractLatestAntiFeatures(pkg.Versions),
+			AntiFeatures: af,
+			MinSDK:       minSDK,
+			TargetSDK:    targetSDK,
 		}
 		if cur, exists := items[slug]; !exists || shouldReplaceStoreMeta(cur, meta) {
 			items[slug] = meta
@@ -732,6 +868,12 @@ func mergeStoreIndexes(fdroid, izzy map[string]storeMeta) map[string]storeMeta {
 			if len(combined.AntiFeatures) == 0 && len(im.AntiFeatures) > 0 {
 				combined.AntiFeatures = im.AntiFeatures
 			}
+			if combined.MinSDK == 0 {
+				combined.MinSDK = im.MinSDK
+			}
+			if combined.TargetSDK == 0 {
+				combined.TargetSDK = im.TargetSDK
+			}
 			merged[slug] = combined
 		} else {
 			merged[slug] = fm
@@ -740,7 +882,7 @@ func mergeStoreIndexes(fdroid, izzy map[string]storeMeta) map[string]storeMeta {
 	return merged
 }
 
-// Job Processing
+// Job Processing & Update Intelligence
 
 type repoJob struct {
 	key        string
@@ -752,10 +894,13 @@ type repoJob struct {
 }
 
 type jobResult struct {
-	job  *repoJob
-	repo *ghRepo
-	rel  *cachedRelease
-	err  error
+	job                 *repoJob
+	repo                *ghRepo
+	rel                 *cachedRelease
+	checkStatus         string
+	lastSuccessfulCheck string
+	assetRemovedAlert   bool
+	err                 error
 }
 
 func normalizeRepoSlug(raw string) string {
@@ -769,6 +914,14 @@ func normalizeRepoSlug(raw string) string {
 		return ""
 	}
 	return parts[0] + "/" + parts[1]
+}
+
+func sanitizeHTTPS(raw string) string {
+	s := strings.TrimSpace(raw)
+	if strings.HasPrefix(s, "https://") {
+		return s
+	}
+	return ""
 }
 
 func buildSearchQuery(raw string, cat CategoryConfig, now time.Time) string {
@@ -819,6 +972,7 @@ func detectAPKMeta(filename string) (string, string) {
 	case strings.Contains(low, "foss"):
 		variant = "FOSS"
 	case strings.Contains(low, "nogms"), strings.Contains(low, "no-gms"),
+		strings.Contains(low, "no-google"), strings.Contains(low, "nogoogle"),
 		strings.Contains(low, "vanilla"), strings.Contains(low, "degoogled"):
 		variant = "NoGMS"
 	case strings.Contains(low, "nightly"), strings.Contains(low, "canary"),
@@ -866,6 +1020,29 @@ func scoreAPKAsset(a OutputAsset) int {
 		s -= 15
 	}
 	return s
+}
+
+func parseAssetDigest(digest string) string {
+	d := strings.TrimSpace(strings.ToLower(digest))
+	if strings.HasPrefix(d, "sha256:") {
+		h := strings.TrimPrefix(d, "sha256:")
+		if len(h) == 64 {
+			return h
+		}
+	}
+	return ""
+}
+
+func extractBodySHA256(body string) string {
+	for _, line := range strings.Split(body, "\n") {
+		low := strings.ToLower(line)
+		if strings.Contains(low, "sha256") || strings.Contains(low, "sha-256") {
+			if m := reSHA256Line.FindStringSubmatch(line); len(m) >= 2 {
+				return strings.ToLower(m[1])
+			}
+		}
+	}
+	return ""
 }
 
 func cleanReleaseNotes(raw string) string {
@@ -931,6 +1108,7 @@ func convertRelease(rel ghRelease) *cachedRelease {
 			continue
 		}
 		sizeMB := math.Round((float64(a.Size)/1048576.0)*10) / 10
+		sha := parseAssetDigest(a.Digest)
 		if strings.HasSuffix(strings.ToLower(a.Name), ".apk") {
 			abi, variant := detectAPKMeta(a.Name)
 			apks = append(apks, OutputAsset{
@@ -939,12 +1117,14 @@ func convertRelease(rel ghRelease) *cachedRelease {
 				SizeMB:  sizeMB,
 				ABI:     abi,
 				Variant: variant,
+				SHA256:  sha,
 			})
 		} else if len(others) < 6 {
 			others = append(others, OutputAsset{
 				Name:   a.Name,
 				URL:    a.DownloadURL,
 				SizeMB: sizeMB,
+				SHA256: sha,
 			})
 		}
 	}
@@ -968,6 +1148,7 @@ func convertRelease(rel ghRelease) *cachedRelease {
 		PublishedAt: pub,
 		Prerelease:  rel.Prerelease,
 		Notes:       cleanReleaseNotes(rel.Body),
+		BodySHA256:  extractBodySHA256(rel.Body),
 		Assets:      chosen,
 	}
 }
@@ -1008,21 +1189,57 @@ func pickBestRelease(list []ghRelease) *ghRelease {
 	}
 }
 
+func classifyDataFreshness(checkStatus, lastSuccessISO string, now time.Time) string {
+	if checkStatus == "error" || checkStatus == "rate_limited" {
+		if t, ok := parseISO(lastSuccessISO); ok && now.Sub(t).Hours() <= 72 {
+			return "needs_check"
+		}
+		return "error"
+	}
+	if checkStatus == "cached_fallback" {
+		if t, ok := parseISO(lastSuccessISO); ok {
+			hrs := now.Sub(t).Hours()
+			if hrs <= 24 {
+				return "needs_check"
+			}
+			return "stale"
+		}
+		return "stale"
+	}
+	t, ok := parseISO(lastSuccessISO)
+	if !ok {
+		return "stale"
+	}
+	hrs := now.Sub(t).Hours()
+	switch {
+	case hrs <= 24:
+		return "fresh"
+	case hrs <= 72:
+		return "needs_check"
+	default:
+		return "stale"
+	}
+}
+
 func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
-	res := jobResult{job: job}
+	nowISO := now.Format(time.RFC3339)
+	res := jobResult{job: job, checkStatus: "ok"}
 	entry, hasCache := c.getCache(job.key)
 	parts := strings.Split(job.fullName, "/")
 	if len(parts) != 2 {
+		res.checkStatus = "error"
 		res.err = errors.New("invalid repo slug")
 		return res
 	}
 	ownerEsc := url.PathEscape(parts[0])
 	repoEsc := url.PathEscape(parts[1])
 
-	// 1. Repo metadata (use searchMeta when already available to save API calls)
+	repoCheckedOK := false
+	// 1. Repo metadata
 	if job.searchMeta != nil {
 		res.repo = job.searchMeta
 		entry.Repo = job.searchMeta
+		repoCheckedOK = true
 	} else {
 		repoURL := fmt.Sprintf("https://api.github.com/repos/%s/%s", ownerEsc, repoEsc)
 		repoETag := ""
@@ -1033,21 +1250,27 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 		switch {
 		case code == http.StatusNotModified && entry.Repo != nil:
 			res.repo = entry.Repo
+			repoCheckedOK = true
 		case code == http.StatusOK:
 			var r ghRepo
 			if jsonErr := json.Unmarshal(body, &r); jsonErr != nil {
+				res.checkStatus = "error"
 				res.err = jsonErr
 				return res
 			}
 			res.repo = &r
 			entry.Repo = &r
 			entry.RepoETag = newETag
+			repoCheckedOK = true
 		case code == http.StatusNotFound:
+			res.checkStatus = "error"
 			res.err = errors.New("repo not found")
 			return res
 		case entry.Repo != nil:
 			res.repo = entry.Repo
+			res.checkStatus = "cached_fallback"
 		default:
+			res.checkStatus = "error"
 			if err != nil {
 				res.err = err
 			} else {
@@ -1071,10 +1294,12 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 
 	var picked *cachedRelease
 	needListFallback := false
+	relCheckedOK := false
 
 	switch {
 	case code == http.StatusNotModified && entry.Release != nil:
 		picked = entry.Release
+		relCheckedOK = true
 		if !releaseHasAPK(picked) {
 			needListFallback = true
 		}
@@ -1083,6 +1308,7 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 		if json.Unmarshal(body, &rel) == nil && !rel.Draft {
 			picked = convertRelease(rel)
 			entry.ReleaseETag = newETag
+			relCheckedOK = true
 			if !releaseHasAPK(picked) {
 				needListFallback = true
 			}
@@ -1090,14 +1316,18 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 			needListFallback = true
 		}
 	case code == http.StatusNotFound:
+		relCheckedOK = true
 		needListFallback = true
 	default:
 		if entry.Release != nil {
 			picked = entry.Release
+			res.checkStatus = "cached_fallback"
+		} else {
+			res.checkStatus = "rate_limited"
 		}
 	}
 
-	// 3. Fallback to /releases?per_page=6 if no latest release or latest lacks APK
+	// 3. Fallback to /releases?per_page=6 (never replace stable APK with prerelease!)
 	if needListFallback {
 		listURL := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases?per_page=6", ownerEsc, repoEsc)
 		listETag := ""
@@ -1107,16 +1337,21 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 		lCode, lBody, lNewETag, _ := c.doGET(listURL, listETag)
 		switch {
 		case lCode == http.StatusNotModified && entry.Release != nil:
+			relCheckedOK = true
 			if releaseHasAPK(entry.Release) || picked == nil {
 				picked = entry.Release
 			}
 		case lCode == http.StatusOK:
+			relCheckedOK = true
 			var list []ghRelease
 			if json.Unmarshal(lBody, &list) == nil {
 				entry.ReleasesETag = lNewETag
 				if best := pickBestRelease(list); best != nil {
 					cand := convertRelease(*best)
-					if picked == nil || (releaseHasAPK(cand) && !releaseHasAPK(picked)) {
+					// Never silently replace a stable APK release with a prerelease
+					if picked == nil {
+						picked = cand
+					} else if releaseHasAPK(cand) && !releaseHasAPK(picked) && (!cand.Prerelease || picked.Prerelease) {
 						picked = cand
 					}
 				}
@@ -1124,15 +1359,36 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 		}
 	}
 
+	// Detect APK removal regression
+	nowHasAPK := releaseHasAPK(picked)
+	if relCheckedOK && entry.HadAPKPrev && !nowHasAPK {
+		res.assetRemovedAlert = true
+	}
+
 	if picked != nil {
 		entry.ReleaseFound = true
 		entry.Release = picked
+		entry.HadAPKPrev = nowHasAPK
 		res.rel = picked
 	} else {
 		entry.ReleaseFound = false
 		entry.Release = nil
+		if res.checkStatus == "ok" {
+			res.checkStatus = "no_release"
+		}
 	}
-	entry.UpdatedAt = now.Format(time.RFC3339)
+
+	if repoCheckedOK && relCheckedOK {
+		entry.LastSuccessfulCheck = nowISO
+		res.lastSuccessfulCheck = nowISO
+	} else {
+		res.lastSuccessfulCheck = entry.LastSuccessfulCheck
+		if res.lastSuccessfulCheck == "" {
+			res.lastSuccessfulCheck = entry.UpdatedAt
+		}
+	}
+
+	entry.UpdatedAt = nowISO
 	c.setCache(job.key, entry)
 	return res
 }
@@ -1149,7 +1405,29 @@ func releaseHasAPK(r *cachedRelease) bool {
 	return false
 }
 
-// Scoring & Trend Helpers
+// Subcategory Auto-Classification (High Confidence)
+
+func assignSubcategories(repo *ghRepo, matchedCats []string, catByID map[string]CategoryConfig) []string {
+	blob := strings.ToLower(repo.Name + " " + repo.Description + " " + strings.Join(repo.Topics, " "))
+	var subs []string
+	for _, cid := range matchedCats {
+		cfg, ok := catByID[cid]
+		if !ok || len(cfg.Subcategories) == 0 {
+			continue
+		}
+		for _, sub := range cfg.Subcategories {
+			for _, kw := range sub.Keywords {
+				if kw != "" && strings.Contains(blob, strings.ToLower(kw)) {
+					subs = append(subs, sub.ID)
+					break
+				}
+			}
+		}
+	}
+	return uniqueSortedStrings(subs)
+}
+
+// Radar Score 2.0 (6 Independent Pillars + Transparent Health Label)
 
 func parseISO(s string) (time.Time, bool) {
 	if s == "" {
@@ -1161,101 +1439,218 @@ func parseISO(s string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-func computeRadarScore(item OutputItem, now time.Time) (int, string) {
-	score := 0
+func computeRadarScoreV2(item OutputItem, now time.Time) (int, string, ScoreBreakdown, string) {
+	var bd ScoreBreakdown
 
-	// 1. Freshness (30)
+	// A. Maintenance Score (0-100)
 	refTime, ok := parseISO(item.ReleaseDate)
 	if !ok {
 		refTime, ok = parseISO(item.PushedAt)
 	}
+	maint := 40
 	if ok {
 		days := now.Sub(refTime).Hours() / 24.0
 		switch {
-		case days <= 7:
-			score += 30
-		case days <= 30:
-			score += 26
-		case days <= 60:
-			score += 22
-		case days <= 120:
-			score += 17
-		case days <= 210:
-			score += 12
+		case days <= 14:
+			maint = 100
+		case days <= 45:
+			maint = 88
+		case days <= 90:
+			maint = 74
+		case days <= 180:
+			maint = 56
 		case days <= 365:
-			score += 7
+			maint = 36
 		default:
-			score += 2
+			maint = 15
 		}
 	}
+	if pt, pOk := parseISO(item.PushedAt); pOk {
+		pDays := now.Sub(pt).Hours() / 24.0
+		if pDays <= 30 && maint < 85 {
+			maint += 10
+		}
+	}
+	if maint > 100 {
+		maint = 100
+	}
+	bd.Maintenance = maint
 
-	// 2. Readiness (25)
+	// B. Release Reliability (0-100)
+	relScore := 35 // Neutral baseline when project is source/engine without releases
 	switch {
-	case item.HasAPK && !item.Prerelease:
-		score += 25
-	case item.HasAPK && item.Prerelease:
-		score += 20
+	case item.HasRelease && !item.Prerelease && len(item.Assets) > 0:
+		relScore = 92
 	case item.HasRelease && !item.Prerelease:
-		score += 18
+		relScore = 76
+	case item.HasRelease && item.Prerelease && len(item.Assets) > 0:
+		relScore = 68
 	case item.HasRelease:
-		score += 14
-	default:
-		score += 6
+		relScore = 55
 	}
+	if item.ReleaseNotes != "" && relScore < 100 {
+		relScore += 8
+	}
+	if item.AssetRemovedAlert && relScore > 25 {
+		relScore -= 25
+	}
+	if relScore > 100 {
+		relScore = 100
+	}
+	bd.ReleaseReliability = relScore
 
-	// 3. Popularity (25)
-	starPts := int(math.Round(math.Log10(float64(item.Stars+1)) * 4.5))
-	if starPts > 18 {
-		starPts = 18
+	// C. Installation Readiness (0-100)
+	inst := 40
+	if item.Type == "app" || item.HasAPK {
+		inst = 20
+		if item.HasAPK {
+			inst += 50
+		}
+		if len(item.APKABIs) > 0 {
+			inst += 12
+		}
+		if len(item.APKVariants) > 0 || item.StoreSource != "" {
+			inst += 10
+		}
+		if item.PackageName != "" || item.MinSDK > 0 {
+			inst += 8
+		}
+	} else if item.HasRelease {
+		inst = 75
 	}
-	forkPts := int(math.Round(math.Log10(float64(item.Forks+1)) * 2.3))
-	if forkPts > 7 {
-		forkPts = 7
+	if inst > 100 {
+		inst = 100
 	}
-	score += starPts + forkPts
+	bd.InstallReadiness = inst
 
-	// 4. Docs & quality (20)
+	// D. Documentation Quality (0-100)
+	doc := 20
 	if len(strings.TrimSpace(item.Description)) >= 15 {
-		score += 6
+		doc += 30
 	}
 	if item.License != "" {
-		score += 6
+		doc += 22
 	}
 	if len(item.Topics) >= 2 {
-		score += 4
+		doc += 14
 	} else if len(item.Topics) == 1 {
-		score += 2
+		doc += 8
 	}
-	if len(item.Assets) >= 2 || item.Forks >= 20 {
-		score += 4
-	} else if len(item.Assets) == 1 || item.Forks >= 5 {
-		score += 2
+	if item.ReleaseNotes != "" {
+		doc += 8
+	}
+	if item.Homepage != "" {
+		doc += 6
+	}
+	if doc > 100 {
+		doc = 100
+	}
+	bd.Documentation = doc
+
+	// E. Community Activity (0-100)
+	comm := 30
+	forkLog := int(math.Round(math.Log10(float64(item.Forks+1)) * 18.0))
+	if forkLog > 48 {
+		forkLog = 48
+	}
+	comm += forkLog
+	if item.StoreSource != "" {
+		comm += 14
+	}
+	if item.OpenIssues > 0 {
+		comm += 8
+	}
+	if comm > 100 {
+		comm = 100
+	}
+	bd.Community = comm
+
+	// F. Popularity (0-100 — completely separated from maintenance & docs)
+	popStars := int(math.Round(math.Log10(float64(item.Stars+1)) * 19.0))
+	if popStars > 76 {
+		popStars = 76
+	}
+	popForks := int(math.Round(math.Log10(float64(item.Forks+1)) * 8.0))
+	if popForks > 24 {
+		popForks = 24
+	}
+	bd.Popularity = popStars + popForks
+	if bd.Popularity > 100 {
+		bd.Popularity = 100
 	}
 
-	if score > 100 {
-		score = 100
+	// Weighted composite Radar Score (Popularity intentionally capped to 18% weight so health & readiness lead)
+	composite := int(math.Round(
+		float64(bd.Maintenance)*0.24 +
+			float64(bd.ReleaseReliability)*0.20 +
+			float64(bd.InstallReadiness)*0.18 +
+			float64(bd.Documentation)*0.12 +
+			float64(bd.Community)*0.08 +
+			float64(bd.Popularity)*0.18,
+	))
+	if composite > 100 {
+		composite = 100
 	}
-	if score < 0 {
-		score = 0
+	if composite < 0 {
+		composite = 0
 	}
 
-	label := "ناشئ"
+	scoreLabel := "ناشئ"
 	switch {
-	case score >= 80:
-		label = "ممتاز"
-	case score >= 65:
-		label = "قوي"
-	case score >= 45:
-		label = "جيد"
+	case composite >= 80:
+		scoreLabel = "ممتاز"
+	case composite >= 65:
+		scoreLabel = "قوي"
+	case composite >= 45:
+		scoreLabel = "جيد"
 	}
-	return score, label
+
+	healthAvg := (bd.Maintenance + bd.ReleaseReliability + bd.Documentation) / 3
+	healthLabel := "بطيء التحديث"
+	switch {
+	case healthAvg >= 80 && bd.Maintenance >= 74:
+		healthLabel = "صحي ونشط"
+	case healthAvg >= 60:
+		healthLabel = "مستقر"
+	case bd.Maintenance <= 20:
+		healthLabel = "مهجور تقريبًا"
+	}
+
+	return composite, scoreLabel, bd, healthLabel
 }
 
-func computeTrend(id string, currentStars int, today string, h HistoryStore) (int, int, int, string) {
-	if len(h.Snapshots) <= 1 {
-		return 0, 0, 0, ""
+// Trend Intelligence V2 (Strict Window Accuracy — Never Lie About 24h!)
+
+type trendMetrics struct {
+	Stars24h       int
+	Stars24hDays   int
+	Stars7d        int
+	Stars30d       int
+	Stars90d       int
+	StarsDeltaDays int
+	TrendStatus    string
+	TrendLabel     string
+}
+
+func lookupHistoryStars(snap map[string]int, id string, ghID int64) (int, bool) {
+	if ghID > 0 {
+		if v, ok := snap["gh:"+strconv.FormatInt(ghID, 10)]; ok {
+			return v, true
+		}
 	}
-	todayTime, _ := time.Parse("2006-01-02", today)
+	v, ok := snap[id]
+	return v, ok
+}
+
+func computeTrendV2(id string, ghID int64, currentStars int, today string, h HistoryStore) trendMetrics {
+	tm := trendMetrics{TrendStatus: "insufficient_history"}
+	if len(h.Snapshots) <= 1 {
+		return tm
+	}
+	todayTime, err := time.Parse("2006-01-02", today)
+	if err != nil {
+		return tm
+	}
 	var dates []string
 	for d := range h.Snapshots {
 		if d < today {
@@ -1263,70 +1658,86 @@ func computeTrend(id string, currentStars int, today string, h HistoryStore) (in
 		}
 	}
 	if len(dates) == 0 {
-		return 0, 0, 0, ""
+		return tm
 	}
 	sort.Strings(dates)
 
-	// 24h delta: newest past snapshot within 1..3 days ago
-	d24h := 0
-	for i := len(dates) - 1; i >= 0; i-- {
-		dt, err := time.Parse("2006-01-02", dates[i])
-		if err != nil {
-			continue
-		}
-		diffDays := int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
-		if diffDays >= 1 && diffDays <= 3 {
-			if prev, ok := h.Snapshots[dates[i]][id]; ok && currentStars > prev {
-				d24h = currentStars - prev
+	findClosest := func(target, minD, maxD int) (string, int) {
+		bestD := ""
+		bestDist := 9999
+		bestActual := 0
+		for _, ds := range dates {
+			dt, e := time.Parse("2006-01-02", ds)
+			if e != nil {
+				continue
 			}
-			break
+			diff := int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
+			if diff >= minD && diff <= maxD {
+				dist := diff - target
+				if dist < 0 {
+					dist = -dist
+				}
+				if dist < bestDist {
+					bestDist = dist
+					bestD = ds
+					bestActual = diff
+				}
+			}
+		}
+		return bestD, bestActual
+	}
+
+	// Strictly 1-day window for 24h (never mislabel a 3-day gap as 24h!)
+	if d1, actual1 := findClosest(1, 1, 1); d1 != "" {
+		if prev, ok := lookupHistoryStars(h.Snapshots[d1], id, ghID); ok {
+			tm.Stars24hDays = actual1
+			tm.TrendStatus = "sufficient"
+			if currentStars > prev {
+				tm.Stars24h = currentStars - prev
+			}
 		}
 	}
 
-	// 7d delta: pick snapshot closest to 7 days ago (prefer 5..10 days), else oldest snapshot
-	bestDate := ""
-	bestDiff := 9999
-	for _, ds := range dates {
-		dt, err := time.Parse("2006-01-02", ds)
-		if err != nil {
-			continue
+	// 7-day window (prefer 5..10 days, else fall back to oldest past snapshot with exact actual days)
+	d7, actual7 := findClosest(7, 5, 10)
+	if d7 == "" {
+		d7 = dates[0]
+		if dt, e := time.Parse("2006-01-02", d7); e == nil {
+			actual7 = int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
 		}
-		diffDays := int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
-		if diffDays >= 5 && diffDays <= 10 {
-			dist := diffDays - 7
-			if dist < 0 {
-				dist = -dist
-			}
-			if dist < bestDiff {
-				bestDiff = dist
-				bestDate = ds
+	}
+	if d7 != "" {
+		if prev, ok := lookupHistoryStars(h.Snapshots[d7], id, ghID); ok {
+			tm.StarsDeltaDays = actual7
+			tm.TrendStatus = "sufficient"
+			if currentStars > prev {
+				tm.Stars7d = currentStars - prev
 			}
 		}
 	}
-	if bestDate == "" {
-		bestDate = dates[0]
+
+	// 30-day & 90-day growth windows
+	if d30, _ := findClosest(30, 22, 40); d30 != "" {
+		if prev, ok := lookupHistoryStars(h.Snapshots[d30], id, ghID); ok && currentStars > prev {
+			tm.Stars30d = currentStars - prev
+		}
+	}
+	if d90, _ := findClosest(90, 70, 110); d90 != "" {
+		if prev, ok := lookupHistoryStars(h.Snapshots[d90], id, ghID); ok && currentStars > prev {
+			tm.Stars90d = currentStars - prev
+		}
 	}
 
-	dt, err := time.Parse("2006-01-02", bestDate)
-	deltaDays := 0
-	if err == nil {
-		deltaDays = int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
-	}
-	d7d := 0
-	if prev, ok := h.Snapshots[bestDate][id]; ok && currentStars > prev {
-		d7d = currentStars - prev
-	}
-
-	trendLabel := ""
+	// Guard against tiny-base anomaly spikes when assigning trend labels
 	switch {
-	case d7d >= 100 || (d7d >= 40 && currentStars > 0 && float64(d7d)/float64(currentStars) >= 0.08):
-		trendLabel = "تريند ساخن"
-	case d7d >= 20:
-		trendLabel = "صاعد بقوة"
-	case d7d >= 5:
-		trendLabel = "متصاعد"
+	case tm.Stars7d >= 100 || (tm.Stars7d >= 40 && currentStars >= 100 && float64(tm.Stars7d)/float64(currentStars) >= 0.08):
+		tm.TrendLabel = "تريند ساخن"
+	case tm.Stars7d >= 20:
+		tm.TrendLabel = "صاعد بقوة"
+	case tm.Stars7d >= 5:
+		tm.TrendLabel = "متصاعد"
 	}
-	return d24h, d7d, deltaDays, trendLabel
+	return tm
 }
 
 func uniqueSortedStrings(in []string) []string {
@@ -1387,7 +1798,8 @@ func loadCacheAndHistory(now time.Time) CacheStore {
 			if loaded.Izzy.Items != nil {
 				cs.Izzy = loaded.Izzy
 			}
-			if loaded.Version == cacheVersion && loaded.Entries != nil {
+			// Safe migration: accept cacheVersion >= 5 entries cleanly
+			if loaded.Version >= 5 && loaded.Entries != nil {
 				cutoff := now.AddDate(0, 0, -maxCacheAgeDays)
 				for k, v := range loaded.Entries {
 					if t, ok := parseISO(v.UpdatedAt); ok && t.After(cutoff) {
@@ -1449,7 +1861,7 @@ func buildRSSFeed(items []OutputItem, catLabels map[string]string, now time.Time
 		if it.StoreSource != "" {
 			descParts = append(descParts, "موثّق في: "+it.StoreSource)
 		}
-		descParts = append(descParts, fmt.Sprintf("★ %d • Radar Score: %d/100 (%s)", it.Stars, it.RadarScore, it.ScoreLabel))
+		descParts = append(descParts, fmt.Sprintf("★ %d • Radar Score: %d/100 (%s) • الحالة: %s", it.Stars, it.RadarScore, it.ScoreLabel, it.HealthLabel))
 		if it.Description != "" {
 			descParts = append(descParts, it.Description)
 		}
@@ -1480,7 +1892,7 @@ func buildRSSFeed(items []OutputItem, catLabels map[string]string, now time.Time
 		Channel: rssChannel{
 			Title:       "رادار المصادر المفتوحة — أحدث الإصدارات",
 			Link:        siteURL,
-			Description: "أحدث إصدارات تطبيقات أندرويد APK ومحركات القرآن والهندسة العكسية مفتوحة المصدر من GitHub وF-Droid وIzzyOnDroid.",
+			Description: "أحدث إصدارات تطبيقات أندرويد APK ومحركات القرآن والهندسة العكسية والذكاء الاصطناعي مفتوحة المصدر.",
 			Language:    "ar",
 			LastBuild:   now.UTC().Format(time.RFC1123Z),
 			AtomLink: rssAtomLink{
@@ -1504,6 +1916,7 @@ func buildRSSFeed(items []OutputItem, catLabels map[string]string, now time.Time
 func main() {
 	start := time.Now()
 	now := start.UTC()
+	nowISO := now.Format(time.RFC3339)
 	today := now.Format("2006-01-02")
 
 	cfgBytes, err := os.ReadFile(categoriesFile)
@@ -1525,8 +1938,9 @@ func main() {
 		limiter:   newSearchLimiter(token != ""),
 		cache:     loadCacheAndHistory(now),
 	}
+	client.rateRemaining.Store(-1)
 
-	// Fetch F-Droid & IzzyOnDroid indexes concurrently in background while GitHub search runs
+	// Fetch F-Droid & IzzyOnDroid indexes concurrently in background
 	var storeWG sync.WaitGroup
 	var fdroidCache, izzyCache storeRepoCache
 	prevFDroid := client.cache.FDroid
@@ -1569,21 +1983,30 @@ func main() {
 	}
 
 	catLabels := make(map[string]string, len(cfg.Categories))
+	catByID := make(map[string]CategoryConfig, len(cfg.Categories))
 	outCats := make([]OutputCategory, 0, len(cfg.Categories))
 	for _, cat := range cfg.Categories {
 		catLabels[cat.ID] = cat.Label
+		catByID[cat.ID] = cat
+		var outSubs []OutputSubcategory
+		for _, s := range cat.Subcategories {
+			outSubs = append(outSubs, OutputSubcategory{ID: s.ID, Label: s.Label})
+		}
 		outCats = append(outCats, OutputCategory{
-			ID:          cat.ID,
-			Label:       cat.Label,
-			Description: cat.Description,
-			Type:        cat.Type,
+			ID:            cat.ID,
+			GroupID:       cat.GroupID,
+			GroupLabel:    cat.GroupLabel,
+			Label:         cat.Label,
+			Description:   cat.Description,
+			Type:          cat.Type,
+			Subcategories: outSubs,
 		})
 		for _, p := range cat.Pinned {
 			ensureJob(p, cat, true, nil)
 		}
 	}
 
-	// Search queries (deduplicated across categories)
+	// Search queries (deduplicated)
 	seenQuery := make(map[string]bool)
 	for _, cat := range cfg.Categories {
 		perPage := cat.MaxCheck + 8
@@ -1631,7 +2054,7 @@ func main() {
 		}
 	}
 
-	// Parallel worker pool for ALL jobs (pinned + search results together)
+	// Parallel worker pool
 	jobList := make([]*repoJob, 0, len(jobs))
 	for _, j := range jobs {
 		jobList = append(jobList, j)
@@ -1660,13 +2083,11 @@ func main() {
 	wg.Wait()
 	close(resultsCh)
 
-	// Wait for F-Droid & IzzyOnDroid indexes and merge
 	storeWG.Wait()
 	client.cache.FDroid = fdroidCache
 	client.cache.Izzy = izzyCache
 	storeMap := mergeStoreIndexes(fdroidCache.Items, izzyCache.Items)
 
-	// Record today's star snapshot
 	if client.cache.History.Snapshots == nil {
 		client.cache.History.Snapshots = make(map[string]map[string]int)
 	}
@@ -1675,18 +2096,32 @@ func main() {
 	}
 
 	var items []OutputItem
+	var pending []DiscoveryCandidate
+	seenGHID := make(map[int64]bool)
 	appsCount, enginesCount, withAPKCount, pinnedCount := 0, 0, 0, 0
 	released24h, released7d, risingCount, scoreSum := 0, 0, 0, 0
-	storeEnriched, withScreenshots := 0, 0
+	storeEnriched, withScreenshots, failedChecks := 0, 0, 0
+	var freshDist FreshnessDist
 
 	for r := range resultsCh {
 		if r.err != nil || r.repo == nil {
+			failedChecks++
 			continue
 		}
 		repo := r.repo
+		if repo.ID > 0 {
+			if seenGHID[repo.ID] {
+				continue
+			}
+			seenGHID[repo.ID] = true
+		}
+
 		rel := r.rel
 		id := strings.ToLower(repo.FullName)
 		client.cache.History.Snapshots[today][id] = repo.Stars
+		if repo.ID > 0 {
+			client.cache.History.Snapshots[today]["gh:"+strconv.FormatInt(repo.ID, 10)] = repo.Stars
+		}
 
 		hasRelease := rel != nil
 		hasAPK := releaseHasAPK(rel)
@@ -1695,6 +2130,9 @@ func main() {
 		prerelease := false
 		notes := ""
 		primaryURL := repo.HTMLURL
+		primarySHA := ""
+		apkSource := "none"
+		releaseChannel := "source_only"
 		var apkSize float64
 		var assets []OutputAsset
 		var abis []string
@@ -1706,6 +2144,11 @@ func main() {
 			prerelease = rel.Prerelease
 			notes = rel.Notes
 			assets = rel.Assets
+			if prerelease {
+				releaseChannel = "prerelease"
+			} else {
+				releaseChannel = "stable"
+			}
 			if rel.HTMLURL != "" && strings.HasPrefix(rel.HTMLURL, "https://") {
 				primaryURL = rel.HTMLURL
 			} else {
@@ -1716,6 +2159,7 @@ func main() {
 					if apkSize == 0 {
 						primaryURL = a.URL
 						apkSize = a.SizeMB
+						primarySHA = a.SHA256
 					}
 					if a.ABI != "" {
 						abis = append(abis, a.ABI)
@@ -1725,17 +2169,36 @@ func main() {
 					}
 				}
 			}
+			if hasAPK {
+				if prerelease {
+					apkSource = "github_prerelease"
+				} else {
+					apkSource = "github_release"
+				}
+			}
+			if primarySHA == "" && rel.BodySHA256 != "" {
+				primarySHA = rel.BodySHA256
+			}
 		} else {
 			primaryURL = repo.HTMLURL + "/releases"
 		}
 
-		// Filter matching categories
+		license := ""
+		if repo.License != nil && repo.License.SPDXID != "" && repo.License.SPDXID != "NOASSERTION" {
+			license = repo.License.SPDXID
+		}
+
+		// Filter matching categories & capture Discovery Review candidates
 		var matchedCats []string
+		var candidateCats []string
 		itemType := "engine"
+		rejectReason := ""
 		for cid, cat := range r.job.cats {
 			isPinnedHere := r.job.pinnedCats[cid]
+			candidateCats = append(candidateCats, cid)
 			if !isPinnedHere {
 				if repo.Stars < cat.MinStars {
+					rejectReason = "below_min_stars"
 					continue
 				}
 				ref, ok := parseISO(relDate)
@@ -1743,10 +2206,12 @@ func main() {
 					ref, ok = parseISO(repo.PushedAt)
 				}
 				if cat.DaysActive > 0 && ok && now.Sub(ref).Hours()/24.0 > float64(cat.DaysActive) {
+					rejectReason = "inactive_window"
 					continue
 				}
 			}
 			if cat.RequireAPK && !hasAPK {
+				rejectReason = "missing_apk_release"
 				continue
 			}
 			matchedCats = append(matchedCats, cid)
@@ -1754,7 +2219,24 @@ func main() {
 				itemType = "app"
 			}
 		}
+
 		if len(matchedCats) == 0 {
+			// Record worthy discovery candidates for Pending Discovery Review
+			if !r.job.pinned && repo.Stars >= 15 && len(pending) < maxPendingItems && rejectReason == "missing_apk_release" {
+				pending = append(pending, DiscoveryCandidate{
+					FullName:    repo.FullName,
+					GitHubID:    repo.ID,
+					HTMLURL:     repo.HTMLURL,
+					Description: strings.TrimSpace(repo.Description),
+					Stars:       repo.Stars,
+					License:     license,
+					HasAPK:      hasAPK,
+					Categories:  uniqueSortedStrings(candidateCats),
+					Reason:      rejectReason,
+					Status:      "Pending Discovery Review",
+					CheckedAt:   nowISO,
+				})
+			}
 			continue
 		}
 		sort.Strings(matchedCats)
@@ -1788,10 +2270,6 @@ func main() {
 		}
 
 		owner := strings.Split(repo.FullName, "/")[0]
-		license := ""
-		if repo.License != nil && repo.License.SPDXID != "" && repo.License.SPDXID != "NOASSERTION" {
-			license = repo.License.SPDXID
-		}
 		topics := repo.Topics
 		if len(topics) > 8 {
 			topics = topics[:8]
@@ -1803,45 +2281,74 @@ func main() {
 			topics = []string{}
 		}
 
-		s24, s7, dDays, tLabel := computeTrend(id, repo.Stars, today, client.cache.History)
-		if tLabel != "" {
+		tm := computeTrendV2(id, repo.ID, repo.Stars, today, client.cache.History)
+		if tm.TrendLabel != "" {
 			risingCount++
 		}
 
+		freshness := classifyDataFreshness(r.checkStatus, r.lastSuccessfulCheck, now)
+		switch freshness {
+		case "fresh":
+			freshDist.Fresh++
+		case "needs_check":
+			freshDist.NeedsCheck++
+		case "stale":
+			freshDist.Stale++
+		default:
+			freshDist.Error++
+		}
+
 		it := OutputItem{
-			ID:             id,
-			Name:           repo.Name,
-			FullName:       repo.FullName,
-			Owner:          owner,
-			Description:    strings.TrimSpace(repo.Description),
-			HTMLURL:        repo.HTMLURL,
-			PrimaryURL:     primaryURL,
-			Type:           itemType,
-			HasRelease:     hasRelease,
-			HasAPK:         hasAPK,
-			Pinned:         r.job.pinned,
-			Stars:          repo.Stars,
-			Stars24h:       s24,
-			Stars7d:        s7,
-			StarsDeltaDays: dDays,
-			TrendLabel:     tLabel,
-			IsNew24h:       isNew24h,
-			Forks:          repo.Forks,
-			OpenIssues:     repo.OpenIssues,
-			Language:       repo.Language,
-			License:        license,
-			Topics:         topics,
-			Categories:     matchedCats,
-			Tag:            tag,
-			ReleaseDate:    relDate,
-			ReleaseNotes:   notes,
-			PushedAt:       repo.PushedAt,
-			ActivityStatus: actStatus,
-			Prerelease:     prerelease,
-			APKSizeMB:      apkSize,
-			APKABIs:        uniqueSortedStrings(abis),
-			APKVariants:    uniqueSortedStrings(variants),
-			Assets:         assets,
+			ID:                  id,
+			GitHubID:            repo.ID,
+			Name:                repo.Name,
+			FullName:            repo.FullName,
+			Owner:               owner,
+			Description:         strings.TrimSpace(repo.Description),
+			HTMLURL:             repo.HTMLURL,
+			Homepage:            sanitizeHTTPS(repo.Homepage),
+			PrimaryURL:          primaryURL,
+			Type:                itemType,
+			HasRelease:          hasRelease,
+			HasAPK:              hasAPK,
+			Pinned:              r.job.pinned,
+			Stars:               repo.Stars,
+			Stars24h:            tm.Stars24h,
+			Stars24hDays:        tm.Stars24hDays,
+			Stars7d:             tm.Stars7d,
+			Stars30d:            tm.Stars30d,
+			Stars90d:            tm.Stars90d,
+			StarsDeltaDays:      tm.StarsDeltaDays,
+			TrendStatus:         tm.TrendStatus,
+			TrendLabel:          tm.TrendLabel,
+			IsNew24h:            isNew24h,
+			Forks:               repo.Forks,
+			OpenIssues:          repo.OpenIssues,
+			Language:            repo.Language,
+			License:             license,
+			Topics:              topics,
+			Categories:          matchedCats,
+			Subcategories:       assignSubcategories(repo, matchedCats, catByID),
+			Tag:                 tag,
+			ReleaseChannel:      releaseChannel,
+			ReleaseDate:         relDate,
+			ReleaseNotes:        notes,
+			PushedAt:            repo.PushedAt,
+			CreatedAt:           repo.CreatedAt,
+			LastCheckedAt:       nowISO,
+			LastSuccessfulCheck: r.lastSuccessfulCheck,
+			CheckStatus:         r.checkStatus,
+			DataFreshness:       freshness,
+			AssetRemovedAlert:   r.assetRemovedAlert,
+			ActivityStatus:      actStatus,
+			Prerelease:          prerelease,
+			APKSizeMB:           apkSize,
+			APKSource:           apkSource,
+			APKABIs:             uniqueSortedStrings(abis),
+			APKVariants:         uniqueSortedStrings(variants),
+			PrimarySHA256:       primarySHA,
+			SignatureStatus:     "unknown",
+			Assets:              assets,
 		}
 
 		if sm, ok := storeMap[id]; ok {
@@ -1851,13 +2358,16 @@ func main() {
 			it.StoreSource = sm.StoreSource
 			it.StoreURL = sm.StoreURL
 			it.AntiFeatures = sm.AntiFeatures
+			it.MinSDK = sm.MinSDK
+			it.TargetSDK = sm.TargetSDK
+			it.SignatureStatus = "store_indexed"
 			storeEnriched++
 			if len(sm.Screenshots) > 0 {
 				withScreenshots++
 			}
 		}
 
-		it.RadarScore, it.ScoreLabel = computeRadarScore(it, now)
+		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel = computeRadarScoreV2(it, now)
 		items = append(items, it)
 
 		scoreSum += it.RadarScore
@@ -1887,7 +2397,10 @@ func main() {
 		return items[i].ReleaseDate > items[j].ReleaseDate
 	})
 
-	// Safety guard: never wipe existing apps.json with near-empty transient failure
+	sort.Slice(pending, func(i, j int) bool {
+		return pending[i].Stars > pending[j].Stars
+	})
+
 	if len(items) < 10 {
 		if _, statErr := os.Stat(outputFile); statErr == nil {
 			fmt.Fprintf(os.Stderr, "aborting overwrite: only %d items fetched\n", len(items))
@@ -1908,8 +2421,19 @@ func main() {
 		fmt.Fprintf(os.Stderr, "failed writing %s: %v\n", feedFile, err)
 	}
 
+	// Write pending_review.json
+	prOut := PendingReviewOutput{
+		GeneratedAt: nowISO,
+		Engine:      engineVersion,
+		Count:       len(pending),
+		Candidates:  pending,
+	}
+	if pb, err := json.MarshalIndent(prOut, "", "  "); err == nil {
+		_ = writeFileAtomic(pendingReviewFile, pb)
+	}
+
 	// Persist history.json and .radar-cache.json
-	client.cache.History.UpdatedAt = now.Format(time.RFC3339)
+	client.cache.History.UpdatedAt = nowISO
 	pruneHistory(&client.cache.History, now)
 	if hb, err := json.Marshal(client.cache.History); err == nil {
 		_ = writeFileAtomic(historyFile, hb)
@@ -1920,31 +2444,37 @@ func main() {
 	}
 
 	stats := OutputStats{
-		Total:           len(items),
-		AppsCount:       appsCount,
-		EnginesCount:    enginesCount,
-		WithAPKCount:    withAPKCount,
-		PinnedCount:     pinnedCount,
-		Released24h:     released24h,
-		Released7d:      released7d,
-		RisingCount:     risingCount,
-		HistoryDays:     len(client.cache.History.Snapshots),
-		CategoriesCount: len(outCats),
-		FeedItems:       feedCount,
-		StoreEnriched:   storeEnriched,
-		WithScreenshots: withScreenshots,
-		ETagHits:        client.etagHits.Load(),
-		APICalls:        client.apiCalls.Load(),
-		DurationMs:      time.Since(start).Milliseconds(),
-		AvgScore:        avgScore,
+		Total:              len(items),
+		AppsCount:          appsCount,
+		EnginesCount:       enginesCount,
+		WithAPKCount:       withAPKCount,
+		PinnedCount:        pinnedCount,
+		Released24h:        released24h,
+		Released7d:         released7d,
+		RisingCount:        risingCount,
+		HistoryDays:        len(client.cache.History.Snapshots),
+		CategoriesCount:    len(outCats),
+		FeedItems:          feedCount,
+		StoreEnriched:      storeEnriched,
+		WithScreenshots:    withScreenshots,
+		FailedChecks:       failedChecks,
+		PendingDiscoveries: len(pending),
+		Freshness:          freshDist,
+		RateLimitRemaining: int(client.rateRemaining.Load()),
+		SearchIndexVersion: searchIndexVersion,
+		ETagHits:           client.etagHits.Load(),
+		APICalls:           client.apiCalls.Load(),
+		DurationMs:         time.Since(start).Milliseconds(),
+		AvgScore:           avgScore,
 	}
 
 	out := RadarOutput{
 		SchemaVersion: schemaVersion,
-		GeneratedAt:   now.Format(time.RFC3339),
+		GeneratedAt:   nowISO,
 		Engine:        engineVersion,
 		FeedURL:       siteURL + feedFile,
 		Stats:         stats,
+		Groups:        cfg.Groups,
 		Categories:    outCats,
 		Apps:          items,
 	}
@@ -1960,8 +2490,8 @@ func main() {
 	}
 
 	fmt.Printf(
-		"Saved %d items (%d apps, %d engines, %d store-enriched, %d with screenshots, %d 24h, %d rising, avg %.1f) in %dms | API: %d | 304: %d | Feed: %d\n",
+		"Saved %d items (%d apps, %d engines, %d store, %d shots, %d pending, %d failed, avg %.1f) in %dms | API: %d | 304: %d | RateRem: %d\n",
 		stats.Total, stats.AppsCount, stats.EnginesCount, stats.StoreEnriched, stats.WithScreenshots,
-		stats.Released24h, stats.RisingCount, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits, stats.FeedItems,
+		stats.PendingDiscoveries, stats.FailedChecks, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits, stats.RateLimitRemaining,
 	)
 }

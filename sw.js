@@ -1,14 +1,17 @@
-const SW_VERSION = "v6";
+const SW_VERSION = "v7";
 const SHELL_CACHE = `open-radar-shell-${SW_VERSION}`;
 const DATA_CACHE = `open-radar-data-${SW_VERSION}`;
 const MEDIA_CACHE = `open-radar-media-${SW_VERSION}`;
-const MAX_MEDIA_ITEMS = 150;
+const MAX_MEDIA_ITEMS = 220;
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css?v=5",
-  "./app.js?v=5",
+  "./js/search-engine.js?v=6",
+  "./js/watchlist.js?v=6",
+  "./app.js?v=6",
+  "./data/synonyms.json",
   "./icon.svg",
   "./manifest.json"
 ];
@@ -175,11 +178,13 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  const isAvatar =
+  const isStoreOrAvatar =
     (url.hostname === "github.com" && url.pathname.endsWith(".png")) ||
-    url.hostname === "avatars.githubusercontent.com";
+    url.hostname === "avatars.githubusercontent.com" ||
+    url.hostname === "f-droid.org" ||
+    url.hostname === "apt.izzysoft.de";
 
-  if (isFont || isAvatar) {
+  if (isFont || isStoreOrAvatar) {
     event.respondWith(handleMediaOrFont(request, event));
   }
 });

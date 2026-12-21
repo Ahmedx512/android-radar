@@ -1,7 +1,32 @@
 {
+  "schema_version": 2,
+  "groups": [
+    {
+      "id": "islamic",
+      "label": "الدين والإسلاميات",
+      "label_en": "Islamic & Quran"
+    },
+    {
+      "id": "re-security",
+      "label": "الهندسة العكسية والأمان",
+      "label_en": "Reverse Engineering & Security"
+    },
+    {
+      "id": "daily-tools",
+      "label": "الأدوات اليومية والوسائط",
+      "label_en": "Daily Apps, Media & Reading"
+    },
+    {
+      "id": "dev-ai",
+      "label": "المطورون والذكاء الاصطناعي",
+      "label_en": "Developers & Local AI"
+    }
+  ],
   "categories": [
     {
       "id": "reverse-engineering",
+      "group_id": "re-security",
+      "group_label": "الهندسة العكسية والأمان",
       "label": "هندسة عكسية APK",
       "description": "تطبيقات أندرويد جاهزة للفحص والتحليل والتعديل وتفكيك ملفات APK و Smali.",
       "type": "app",
@@ -9,6 +34,44 @@
       "days_active": 420,
       "min_stars": 5,
       "max_check": 22,
+      "subcategories": [
+        {
+          "id": "apk-analysis",
+          "label": "تحليل وفحص APK",
+          "keywords": [
+            "analyzer",
+            "checker",
+            "inspect",
+            "manifest",
+            "lib",
+            "signature"
+          ]
+        },
+        {
+          "id": "patching-modding",
+          "label": "تعديل ودمج الحزم",
+          "keywords": [
+            "patch",
+            "revanced",
+            "split",
+            "antisplit",
+            "apktool",
+            "smali",
+            "dex"
+          ]
+        },
+        {
+          "id": "android-internals",
+          "label": "صلاحيات ونظام أندرويد",
+          "keywords": [
+            "shizuku",
+            "adb",
+            "root",
+            "package-manager",
+            "system"
+          ]
+        }
+      ],
       "queries": [
         "android reverse engineering",
         "android apk editor",
@@ -24,6 +87,8 @@
     },
     {
       "id": "re-tools",
+      "group_id": "re-security",
+      "group_label": "الهندسة العكسية والأمان",
       "label": "محركات وأدوات RE",
       "description": "محركات تفكيك وتحليل وأدوات سطر أوامر وملحقات للهندسة العكسية (ليست بالضرورة APK).",
       "type": "engine",
@@ -31,6 +96,43 @@
       "days_active": 450,
       "min_stars": 10,
       "max_check": 20,
+      "subcategories": [
+        {
+          "id": "decompilation",
+          "label": "تفكيك الأكواد (Decompilation)",
+          "keywords": [
+            "jadx",
+            "apktool",
+            "smali",
+            "decompiler",
+            "dex",
+            "ghidra",
+            "disassembler"
+          ]
+        },
+        {
+          "id": "dynamic-analysis",
+          "label": "التحليل الديناميكي (Dynamic)",
+          "keywords": [
+            "frida",
+            "instrumentation",
+            "hook",
+            "dynamic-analysis"
+          ]
+        },
+        {
+          "id": "static-security",
+          "label": "التحليل الساكن والأمان",
+          "keywords": [
+            "mobsf",
+            "androguard",
+            "static-analysis",
+            "pentest",
+            "signer",
+            "malware"
+          ]
+        }
+      ],
       "queries": [
         "apk reverse engineering",
         "smali decompiler"
@@ -47,6 +149,8 @@
     },
     {
       "id": "manga-novels",
+      "group_id": "daily-tools",
+      "group_label": "الأدوات اليومية والوسائط",
       "label": "مانجا وروايات",
       "description": "قارئات المانجا والمانهوا والروايات الخفيفة مفتوحة المصدر مع دعم التحميل والقراءة.",
       "type": "app",
@@ -54,6 +158,32 @@
       "days_active": 300,
       "min_stars": 5,
       "max_check": 22,
+      "subcategories": [
+        {
+          "id": "manga-manhwa",
+          "label": "مانجا ومانهوا",
+          "keywords": [
+            "manga",
+            "manhwa",
+            "manhua",
+            "tachiyomi",
+            "mihon",
+            "comic",
+            "mangadex"
+          ]
+        },
+        {
+          "id": "light-novels",
+          "label": "روايات خفيفة وكتب",
+          "keywords": [
+            "novel",
+            "light-novel",
+            "epub",
+            "ebook",
+            "webnovel"
+          ]
+        }
+      ],
       "queries": [
         "android manga reader",
         "android manhwa reader",
@@ -71,6 +201,8 @@
     },
     {
       "id": "file-managers",
+      "group_id": "daily-tools",
+      "group_label": "الأدوات اليومية والوسائط",
       "label": "مديرو ملفات",
       "description": "مديرو ملفات أندرويد متقدمون مع ميزات الأرشفة والشبكة وتخصيص الواجهة.",
       "type": "app",
@@ -78,6 +210,32 @@
       "days_active": 300,
       "min_stars": 5,
       "max_check": 20,
+      "subcategories": [
+        {
+          "id": "dual-pane-power",
+          "label": "مديرو ملفات متقدمون",
+          "keywords": [
+            "dual-pane",
+            "dual-panel",
+            "sftp",
+            "smb",
+            "webdav",
+            "ftp",
+            "root",
+            "shizuku"
+          ]
+        },
+        {
+          "id": "cleaners-storage",
+          "label": "التنظيف وإدارة التخزين",
+          "keywords": [
+            "cleaner",
+            "storage",
+            "archive",
+            "download-manager"
+          ]
+        }
+      ],
       "queries": [
         "android file manager",
         "topic:android topic:file-manager"
@@ -91,6 +249,8 @@
     },
     {
       "id": "quran-apps",
+      "group_id": "islamic",
+      "group_label": "الدين والإسلاميات",
       "label": "تطبيقات القرآن",
       "description": "مصاحف وتطبيقات قراءة وحفظ واستماع وتدبر للقرآن الكريم مفتوحة المصدر.",
       "type": "app",
@@ -98,6 +258,40 @@
       "days_active": 365,
       "min_stars": 3,
       "max_check": 22,
+      "subcategories": [
+        {
+          "id": "mushaf-reading",
+          "label": "المصحف والقراءة",
+          "keywords": [
+            "mushaf",
+            "quran",
+            "reading",
+            "ayah",
+            "surah"
+          ]
+        },
+        {
+          "id": "hifz-tajweed",
+          "label": "الحفظ والتجويد",
+          "keywords": [
+            "hifz",
+            "memoriz",
+            "tajweed",
+            "recitation",
+            "tilawah"
+          ]
+        },
+        {
+          "id": "tafsir-translation",
+          "label": "التفسير والترجمة",
+          "keywords": [
+            "tafsir",
+            "tafseer",
+            "translation",
+            "word-by-word"
+          ]
+        }
+      ],
       "queries": [
         "quran android",
         "mushaf android",
@@ -109,6 +303,8 @@
     },
     {
       "id": "islamic-apps",
+      "group_id": "islamic",
+      "group_label": "الدين والإسلاميات",
       "label": "برامج دينية شاملة",
       "description": "تطبيقات الأذكار والحديث ومواقيت الصلاة والقبلة والمكتبات الإسلامية.",
       "type": "app",
@@ -116,6 +312,30 @@
       "days_active": 365,
       "min_stars": 3,
       "max_check": 20,
+      "subcategories": [
+        {
+          "id": "prayer-qibla",
+          "label": "مواقيت الصلاة والقبلة",
+          "keywords": [
+            "prayer",
+            "adhan",
+            "azan",
+            "athan",
+            "qibla"
+          ]
+        },
+        {
+          "id": "adhkar-hadith",
+          "label": "الأذكار والحديث",
+          "keywords": [
+            "adhkar",
+            "azkar",
+            "dua",
+            "hadith",
+            "hisn"
+          ]
+        }
+      ],
       "queries": [
         "muslim prayer android",
         "hadith android",
@@ -128,6 +348,8 @@
     },
     {
       "id": "quran-tech-engines",
+      "group_id": "islamic",
+      "group_label": "الدين والإسلاميات",
       "label": "محركات القرآن والذكاء الاصطناعي",
       "description": "أحدث المحركات المفتوحة في التعرف على التلاوة ASR، التجويد، القراءات، الذكاء الاصطناعي الطرفي، ومحركات المصحف والـ APIs.",
       "type": "engine",
@@ -135,6 +357,33 @@
       "days_active": 450,
       "min_stars": 3,
       "max_check": 22,
+      "subcategories": [
+        {
+          "id": "quran-asr-tajweed",
+          "label": "التعرف على التلاوة والتجويد (ASR)",
+          "keywords": [
+            "speech",
+            "asr",
+            "align",
+            "audio",
+            "recitation",
+            "tajweed",
+            "whisper"
+          ]
+        },
+        {
+          "id": "quran-apis-data",
+          "label": "قواعد بيانات و APIs للقرآن",
+          "keywords": [
+            "api",
+            "json",
+            "tanzil",
+            "dataset",
+            "engine",
+            "translation"
+          ]
+        }
+      ],
       "queries": [
         "quran speech",
         "quran tajweed",
@@ -151,6 +400,8 @@
     },
     {
       "id": "productivity",
+      "group_id": "daily-tools",
+      "group_label": "الأدوات اليومية والوسائط",
       "label": "إنتاجية وملاحظات",
       "description": "تطبيقات تدوين الملاحظات والمهام وإدارة الوقت والمذاكرة وملفات Markdown و PDF.",
       "type": "app",
@@ -158,6 +409,45 @@
       "days_active": 270,
       "min_stars": 10,
       "max_check": 20,
+      "subcategories": [
+        {
+          "id": "markdown-notes",
+          "label": "ملاحظات Markdown",
+          "keywords": [
+            "markdown",
+            "notes",
+            "note-taking",
+            "obsidian",
+            "logseq",
+            "knowledge"
+          ]
+        },
+        {
+          "id": "pdf-ebooks",
+          "label": "قارئات PDF والكتب",
+          "keywords": [
+            "pdf",
+            "ebook",
+            "epub",
+            "document",
+            "djvu",
+            "reader"
+          ]
+        },
+        {
+          "id": "tasks-study",
+          "label": "المهام والمذاكرة",
+          "keywords": [
+            "todo",
+            "tasks",
+            "anki",
+            "flashcard",
+            "time-tracker",
+            "focus",
+            "calendar"
+          ]
+        }
+      ],
       "queries": [
         "android notes markdown",
         "android productivity app",
@@ -174,6 +464,8 @@
     },
     {
       "id": "media-players",
+      "group_id": "daily-tools",
+      "group_label": "الأدوات اليومية والوسائط",
       "label": "ميديا وفيديو وصوت",
       "description": "مشغلات فيديو وصوت وبودكاست مفتوحة المصدر بدون إعلانات.",
       "type": "app",
@@ -181,6 +473,34 @@
       "days_active": 300,
       "min_stars": 15,
       "max_check": 18,
+      "subcategories": [
+        {
+          "id": "video-streaming",
+          "label": "فيديو وبث (mpv / ExoPlayer)",
+          "keywords": [
+            "video",
+            "mpv",
+            "exoplayer",
+            "youtube",
+            "newpipe",
+            "jellyfin",
+            "iptv"
+          ]
+        },
+        {
+          "id": "music-podcasts",
+          "label": "موسيقى وبودكاست",
+          "keywords": [
+            "music",
+            "audio",
+            "podcast",
+            "flac",
+            "subsonic",
+            "navidrome",
+            "lyrics"
+          ]
+        }
+      ],
       "queries": [
         "android video player",
         "android music player open source"
@@ -196,6 +516,8 @@
     },
     {
       "id": "privacy-security",
+      "group_id": "re-security",
+      "group_label": "الهندسة العكسية والأمان",
       "label": "خصوصية وأمان",
       "description": "مديرو كلمات مرور وجدران حماية وتطبيقات خصوصية وتشفير للأندرويد.",
       "type": "app",
@@ -203,6 +525,36 @@
       "days_active": 300,
       "min_stars": 15,
       "max_check": 18,
+      "subcategories": [
+        {
+          "id": "passwords-2fa",
+          "label": "كلمات المرور والمصادقة (2FA)",
+          "keywords": [
+            "password",
+            "keepass",
+            "bitwarden",
+            "2fa",
+            "totp",
+            "otp",
+            "passkey",
+            "vault"
+          ]
+        },
+        {
+          "id": "firewall-dns-vpn",
+          "label": "جدار ناري و DNS و VPN",
+          "keywords": [
+            "firewall",
+            "dns",
+            "vpn",
+            "adblock",
+            "ad-blocker",
+            "tor",
+            "wireguard",
+            "netguard"
+          ]
+        }
+      ],
       "queries": [
         "android password manager",
         "android privacy firewall"
@@ -218,6 +570,8 @@
     },
     {
       "id": "dev-android-tools",
+      "group_id": "dev-ai",
+      "group_label": "المطورون والذكاء الاصطناعي",
       "label": "أدوات نظام ومطورين",
       "description": "متتبعات التحديثات من GitHub وتطبيقات الطرفية (Terminal) وأدوات النظام والمطورين.",
       "type": "app",
@@ -225,6 +579,32 @@
       "days_active": 300,
       "min_stars": 10,
       "max_check": 20,
+      "subcategories": [
+        {
+          "id": "updaters-stores",
+          "label": "متتبعات التحديث ومتاجر FOSS",
+          "keywords": [
+            "obtainium",
+            "fdroid",
+            "f-droid",
+            "updater",
+            "store"
+          ]
+        },
+        {
+          "id": "terminal-git-root",
+          "label": "طرفية و Git وأدوات نظام",
+          "keywords": [
+            "terminal",
+            "termux",
+            "git",
+            "ssh",
+            "root",
+            "magisk",
+            "kernelsu"
+          ]
+        }
+      ],
       "queries": [
         "android app updater github",
         "android terminal emulator",
@@ -237,6 +617,55 @@
         "NeoApplications/Neo-Store",
         "topjohnwu/Magisk",
         "tiann/KernelSU"
+      ]
+    },
+    {
+      "id": "local-ai",
+      "group_id": "dev-ai",
+      "group_label": "المطورون والذكاء الاصطناعي",
+      "label": "ذكاء اصطناعي محلي",
+      "description": "تطبيقات تشغيل النماذج اللغوية (LLM) والتعرف الصوتي (Whisper) محليًا على أندرويد بدون سحابة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 300,
+      "min_stars": 10,
+      "max_check": 16,
+      "subcategories": [
+        {
+          "id": "on-device-llm",
+          "label": "نماذج لغوية محلية (LLM)",
+          "keywords": [
+            "llm",
+            "llama",
+            "gguf",
+            "ollama",
+            "chat",
+            "local-ai",
+            "on-device"
+          ]
+        },
+        {
+          "id": "speech-ocr-vision",
+          "label": "صوت و OCR ورؤية محلية",
+          "keywords": [
+            "whisper",
+            "stt",
+            "tts",
+            "voice",
+            "ocr",
+            "vision"
+          ]
+        }
+      ],
+      "queries": [
+        "android local llm apk",
+        "android llama.cpp offline",
+        "android whisper offline"
+      ],
+      "pinned": [
+        "a-ghorbani/pocketpal-ai",
+        "Vali-98/ChatterUI",
+        "woheller69/whisperIME"
       ]
     }
   ]

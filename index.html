@@ -113,8 +113,9 @@
       <form class="search-row" id="search-form" role="search" novalidate>
         <div class="search-wrap">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          <input type="search" id="search" placeholder="ابحث بالاسم، التقنية، arm64، أو بالعربي..." autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="بحث في التطبيقات والمحركات" />
+          <input type="search" id="search" placeholder="ابحث بالعربي أو الإنجليزي: قرآن بدون نت، هندسة عكسية، مدير ملفات..." autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="بحث في التطبيقات والمحركات" />
           <button type="button" class="clear-btn" id="clear-search" aria-label="مسح البحث">×</button>
+          <div class="ac-menu" id="ac-menu" role="listbox" hidden></div>
         </div>
         <button type="button" class="live-btn" id="live-btn" title="بحث مباشر في GitHub">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
@@ -130,12 +131,17 @@
       <div class="filter-drawer" id="filter-drawer">
         <select id="sort" aria-label="الترتيب">
           <option value="score" selected>الترتيب: الأعلى تقييمًا (Radar Score)</option>
+          <option value="relevance">الترتيب: الأكثر صلة بالبحث</option>
+          <option value="health">الترتيب: الأفضل صيانة وصحة</option>
           <option value="trend">الترتيب: الأسرع صعودًا (تريند الأسبوع)</option>
           <option value="release">الترتيب: أحدث إصدار</option>
           <option value="stars">الترتيب: الأكثر نجومًا</option>
           <option value="forks">الترتيب: الأكثر Forks</option>
           <option value="pushed">الترتيب: أحدث نشاط كود</option>
           <option value="size">الترتيب: أصغر حجم APK</option>
+        </select>
+        <select id="subcat-filter" aria-label="التصنيف الفرعي" hidden>
+          <option value="all">التصنيف الفرعي: الكل</option>
         </select>
         <select id="lang-filter" aria-label="لغة البرمجة">
           <option value="all">اللغة: الكل</option>
@@ -320,6 +326,9 @@
         <button type="button" class="btn" id="exp-txt">روابط Obtainium (.txt)</button>
         <button type="button" class="btn" id="exp-copy">نسخ كل الروابط</button>
         <button type="button" class="btn" id="exp-rss" style="grid-column:1/-1">نسخ رابط قناة RSS (feed.xml)</button>
+        <button type="button" class="btn" id="exp-watch-backup">نسخ احتياطي للمفضلة (.json)</button>
+        <button type="button" class="btn" id="imp-watch-backup">استعادة المفضلة (.json)</button>
+        <input type="file" id="imp-watch-file" accept=".json,application/json" hidden />
       </div>
     </div>
   </div>
@@ -359,7 +368,13 @@
     </div>
   </div>
 
+  <div class="fab-stack" id="fab-stack" hidden>
+    <button type="button" class="fab-btn" id="fab-search" aria-label="العودة للبحث" title="بحث سريع">🔍</button>
+    <button type="button" class="fab-btn" id="fab-top" aria-label="العودة للأعلى" title="أعلى الصفحة">↑</button>
+  </div>
   <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
-  <script src="./app.js?v=5" defer></script>
+  <script src="./js/search-engine.js?v=6" defer></script>
+  <script src="./js/watchlist.js?v=6" defer></script>
+  <script src="./app.js?v=6" defer></script>
 </body>
 </html>
