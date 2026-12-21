@@ -252,9 +252,9 @@ func TestDetectAPKTechAndABIsAndV2SigningBlock(t *testing.T) {
 		return buf.Bytes()
 	}
 	certsSeq := putLenPref(putLenPref(certDER))
-	signedData := append(putLenPref(nil), certsSeq...)
-	signer := putLenPref(signedData)
-	v2Val := putLenPref(signer)
+	signedData := append(append(putLenPref(nil), certsSeq...), putLenPref(nil)...)
+	signer := append(append(putLenPref(signedData), putLenPref(nil)...), putLenPref(nil)...)
+	v2Val := putLenPref(putLenPref(signer))
 
 	var pair bytes.Buffer
 	_ = binary.Write(&pair, binary.LittleEndian, uint64(4+len(v2Val)))
