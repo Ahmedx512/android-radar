@@ -2,23 +2,14 @@ name: Go Radar Engine
 
 on:
   schedule:
-    - cron: "0 */3 * * *"
+    - cron: "17 */3 * * *"
   push:
     branches:
       - main
-    paths:
-      - "*.go"
-      - "go.mod"
-      - "categories.json"
-      - "index.html"
-      - "style.css"
-      - "app.js"
-      - "sw.js"
-      - "manifest.json"
-      - "js/**"
-      - "data/**"
-      - "tests/**"
-      - ".github/workflows/go.yml"
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +24,7 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -68,44 +59,17 @@ jobs:
       - name: Vet, Test, and Build Go Engine
         run: |
           go vet ./...
-          go test ./...
+          go test -v ./...
           go build -trimpath -ldflags="-s -w" -o radar-engine .
 
-      - name: Check GitHub API quota
-        id: quota
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          R=$(curl -s --max-time 15 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/rate_limit || echo "{}")
-          CORE=$(echo "$R" | jq -r '.resources.core.remaining // 5000')
-          SEARCH=$(echo "$R" | jq -r '.resources.search.remaining // 30')
-          echo "API quota -> core: $CORE | search: $SEARCH"
-          echo "core=$CORE" >> "$GITHUB_OUTPUT"
-
       - name: Run Go Radar Engine
-        id: engine
-        if: ${{ fromJSON(steps.quota.outputs.core) > 150 }}
-        timeout-minutes: 10
-        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RADAR_MAX_MINUTES: "9"
-        run: ./radar-engine
-
-      - name: Fallback to last live data if engine failed
-        if: ${{ always() && steps.engine.outcome != 'success' }}
         run: |
-          echo "::warning::Engine did not finish (outcome=${{ steps.engine.outcome }}). Reusing last published data."
-          for f in apps.json feed.xml history.json; do
-            if curl -fsSL --max-time 30 "https://ahmedx512.github.io/android-radar/$f" -o "$f.tmp"; then
-              mv "$f.tmp" "$f"
-            else
-              rm -f "$f.tmp"
-            fi
-          done
+          ./radar-engine
+          rm -f radar-engine
 
       - name: Run Search Intelligence Unit Tests & Catalog Benchmark
-        continue-on-error: true
         run: |
           if [ -f tests/search_benchmark.py ] && [ -f apps.json ]; then
             python3 tests/search_benchmark.py --unit --catalog apps.json
