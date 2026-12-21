@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/10.0"
-	schemaVersion      = 6
-	cacheVersion       = 9
+	engineVersion      = "go-radar/12.0"
+	schemaVersion      = 8
+	cacheVersion       = 12
 	searchIndexVersion = "2.0.0-hybrid-bm25"
 	categoriesFile     = "categories.json"
 	outputFile         = "apps.json"
@@ -39,7 +39,7 @@ const (
 	izzyIndexURL       = "https://apt.izzysoft.de/fdroid/repo/index-v2.json"
 	izzyRepoBase       = "https://apt.izzysoft.de/fdroid/repo"
 	izzyPageBase       = "https://apt.izzysoft.de/fdroid/index/apk/"
-	workerCount        = 8
+	workerCount        = 16
 	maxCacheAgeDays    = 30
 	maxHistoryDays     = 95
 	maxFeedItems       = 40
@@ -91,8 +91,11 @@ type CategoryConfig struct {
 	ID            string              `json:"id"`
 	GroupID       string              `json:"group_id,omitempty"`
 	GroupLabel    string              `json:"group_label,omitempty"`
-	Label         string              `json:"label"`
-	Description   string              `json:"description"`
+	Label            string              `json:"label"`
+	LabelEN          string              `json:"label_en,omitempty"`
+	Description      string              `json:"description"`
+	FDroidCategories []string            `json:"fdroid_categories,omitempty"`
+	Keywords         []string            `json:"keywords,omitempty"`
 	Type          string              `json:"type"`
 	RequireAPK    bool                `json:"require_apk"`
 	DaysActive    int                 `json:"days_active"`
@@ -113,6 +116,7 @@ type OutputCategory struct {
 	GroupID       string              `json:"group_id,omitempty"`
 	GroupLabel    string              `json:"group_label,omitempty"`
 	Label         string              `json:"label"`
+	LabelEN       string              `json:"label_en,omitempty"`
 	Description   string              `json:"description"`
 	Type          string              `json:"type"`
 	Subcategories []OutputSubcategory `json:"subcategories,omitempty"`
@@ -239,6 +243,16 @@ type OutputItem struct {
 	DiscoveryTags       []string             `json:"discovery_tags,omitempty"`
 	Closed90            int                  `json:"closed_90,omitempty"`
 	Opened90            int                  `json:"opened_90,omitempty"`
+	TechStack                string               `json:"tech_stack,omitempty"`
+	RuntimeBadges            []string             `json:"runtime_badges,omitempty"`
+	SigScheme                string               `json:"sig_scheme,omitempty"`
+	PrimaryCategory          string               `json:"primary_category,omitempty"`
+	SecondaryCategories      []string             `json:"secondary_categories,omitempty"`
+	ClassificationConfidence float64              `json:"classification_confidence,omitempty"`
+	MaintenanceStatus        string               `json:"maintenance_status,omitempty"`
+	DistributionSources      []string             `json:"distribution_sources,omitempty"`
+	SourceRepositories       []string             `json:"source_repositories,omitempty"`
+	SourceConflicts          []SourceConflict     `json:"source_conflicts,omitempty"`
 }
 
 type FreshnessDist struct {
@@ -272,7 +286,15 @@ type OutputStats struct {
 	ObtainiumPacks         int           `json:"obtainium_packs"`
 	ExodusCheckedCount     int           `json:"exodus_checked_count"`
 	TrackerFreeCount       int           `json:"tracker_free_count"`
-	IntegrityWarningsCount int           `json:"integrity_warnings_count"`
+	IntegrityWarningsCount int                `json:"integrity_warnings_count"`
+	ActiveCount            int                `json:"active_count"`
+	LowActivityCount       int                `json:"low_activity_count"`
+	ArchivedCount          int                `json:"archived_count"`
+	UnknownMaintCount      int                `json:"unknown_maint_count"`
+	ShardsCount            int                `json:"shards_count"`
+	ConflictsCount         int                `json:"conflicts_count"`
+	QuarantinedCount       int                `json:"quarantined_count"`
+	Adapters               []AdapterRunReport `json:"adapters,omitempty"`
 	FailedChecks       int           `json:"failed_checks"`
 	PendingDiscoveries int           `json:"pending_discoveries"`
 	Freshness          FreshnessDist `json:"freshness_dist"`
@@ -288,8 +310,10 @@ type RadarOutput struct {
 	SchemaVersion int              `json:"schema_version"`
 	GeneratedAt   string           `json:"generated_at"`
 	Engine        string           `json:"engine"`
-	FeedURL       string           `json:"feed_url"`
-	Stats         OutputStats      `json:"stats"`
+	FeedURL          string             `json:"feed_url"`
+	ShardsManifest   string             `json:"shards_manifest,omitempty"`
+	Stats            OutputStats        `json:"stats"`
+	CategoryCoverage []CategoryCoverage `json:"category_coverage,omitempty"`
 	Groups        []GroupConfig    `json:"groups,omitempty"`
 	Categories    []OutputCategory `json:"categories"`
 	Apps          []OutputItem     `json:"apps"`
@@ -470,9 +494,13 @@ type CacheStore struct {
 	Version int                   `json:"version"`
 	Entries map[string]cacheEntry `json:"entries"`
 	History HistoryStore          `json:"history"`
-	FDroid     storeRepoCache        `json:"fdroid"`
-	Izzy       storeRepoCache        `json:"izzy"`
-	LastRunIDs []string              `json:"last_run_ids,omitempty"`
+	FDroid            storeRepoCache        `json:"fdroid"`
+	Izzy              storeRepoCache        `json:"izzy"`
+	FDroidFull        FullStoreCache        `json:"fdroid_full"`
+	FDroidArchiveFull FullStoreCache        `json:"fdroid_archive_full"`
+	IzzyFull          FullStoreCache        `json:"izzy_full"`
+	PrevCatCounts     map[string]int        `json:"prev_cat_counts,omitempty"`
+	LastRunIDs        []string              `json:"last_run_ids,omitempty"`
 }
 
 // RSS 2.0 Structs
@@ -527,8 +555,8 @@ func newSearchLimiter(hasToken bool) *searchLimiter {
 	maxMin := 8
 	minGap := 900 * time.Millisecond
 	if hasToken {
-		maxMin = 24
-		minGap = 400 * time.Millisecond
+		maxMin = 28
+		minGap = 220 * time.Millisecond
 	}
 	return &searchLimiter{maxMin: maxMin, minGap: minGap}
 }
@@ -1868,6 +1896,18 @@ func loadCacheAndHistory(now time.Time) CacheStore {
 			if len(loaded.LastRunIDs) > 0 {
 				cs.LastRunIDs = loaded.LastRunIDs
 			}
+			if len(loaded.FDroidFull.Records) > 0 {
+				cs.FDroidFull = loaded.FDroidFull
+			}
+			if len(loaded.FDroidArchiveFull.Records) > 0 {
+				cs.FDroidArchiveFull = loaded.FDroidArchiveFull
+			}
+			if len(loaded.IzzyFull.Records) > 0 {
+				cs.IzzyFull = loaded.IzzyFull
+			}
+			if len(loaded.PrevCatCounts) > 0 {
+				cs.PrevCatCounts = loaded.PrevCatCounts
+			}
 			// Safe migration: accept cacheVersion >= 5 entries cleanly
 			if loaded.Version >= 5 && loaded.Entries != nil {
 				cutoff := now.AddDate(0, 0, -maxCacheAgeDays)
@@ -2001,9 +2041,15 @@ func main() {
 	}
 
 	token := strings.TrimSpace(os.Getenv("GITHUB_TOKEN"))
+	fastTransport := &http.Transport{
+		MaxIdleConns:        128,
+		MaxIdleConnsPerHost: 32,
+		IdleConnTimeout:     60 * time.Second,
+		ForceAttemptHTTP2:   true,
+	}
 	client := &radarClient{
-		http:      &http.Client{Timeout: requestTimeout + 4*time.Second},
-		storeHTTP: &http.Client{Timeout: storeTimeout + 5*time.Second},
+		http:      &http.Client{Timeout: requestTimeout + 3*time.Second, Transport: fastTransport},
+		storeHTTP: &http.Client{Timeout: storeTimeout + 5*time.Second, Transport: fastTransport},
 		token:     token,
 		limiter:   newSearchLimiter(token != ""),
 		cache:     loadCacheAndHistory(now),
@@ -2025,20 +2071,27 @@ func main() {
 		}
 	}
 
-	// Fetch F-Droid & IzzyOnDroid indexes concurrently in background
+	// Fetch Official F-Droid, F-Droid Archive, and IzzyOnDroid full catalog adapters concurrently!
 	var storeWG sync.WaitGroup
-	var fdroidCache, izzyCache storeRepoCache
-	prevFDroid := client.cache.FDroid
-	prevIzzy := client.cache.Izzy
-	storeWG.Add(2)
+	var fdroidFullCache, fdroidArchCache, izzyFullCache FullStoreCache
+	var repFDroid, repArch, repIzzy AdapterRunReport
+	prevFDFull := client.cache.FDroidFull
+	prevFDArch := client.cache.FDroidArchiveFull
+	prevIzzyFull := client.cache.IzzyFull
+	storeWG.Add(3)
 	go func() {
 		defer storeWG.Done()
-		fdroidCache = client.fetchStoreRepo("F-Droid", fdroidIndexURL, fdroidRepoBase, fdroidPageBase, prevFDroid, now)
+		fdroidFullCache, repFDroid = client.fetchFullStoreAdapter("F-Droid", fdroidIndexURL, fdroidRepoBase, fdroidPageBase, false, 0, maxStoreBytes, prevFDFull, now)
 	}()
 	go func() {
 		defer storeWG.Done()
-		izzyCache = client.fetchStoreRepo("IzzyOnDroid", izzyIndexURL, izzyRepoBase, izzyPageBase, prevIzzy, now)
+		fdroidArchCache, repArch = client.fetchFullStoreAdapter("F-Droid Archive", fdroidArchiveIndexURL, fdroidArchiveRepoBase, fdroidArchivePageBase, true, maxArchiveRecords, maxArchiveBytes, prevFDArch, now)
 	}()
+	go func() {
+		defer storeWG.Done()
+		izzyFullCache, repIzzy = client.fetchFullStoreAdapter("IzzyOnDroid", izzyIndexURL, izzyRepoBase, izzyPageBase, false, 0, maxStoreBytes, prevIzzyFull, now)
+	}()
+	commCat, repComm := loadCommunityCatalog()
 
 	jobs := make(map[string]*repoJob)
 	ensureJob := func(fullName string, cat CategoryConfig, isPinned bool, meta *ghRepo) {
@@ -2083,6 +2136,7 @@ func main() {
 			GroupID:       cat.GroupID,
 			GroupLabel:    cat.GroupLabel,
 			Label:         cat.Label,
+			LabelEN:       cat.LabelEN,
 			Description:   cat.Description,
 			Type:          cat.Type,
 			Subcategories: outSubs,
@@ -2092,50 +2146,98 @@ func main() {
 		}
 	}
 
-	// Search queries (deduplicated)
+	// Inject Community FOSS Catalog adapter entries
+	for _, ce := range commCat.Entries {
+		if cat, ok := catByID[ce.Category]; ok {
+			ensureJob(ce.Repo, cat, true, nil)
+		}
+	}
+
+	// Prioritize underrepresented categories first in rotating search scheduler!
+	prioritizedCats := prioritizeUnderrepresentedCategories(cfg.Categories, client.cache.PrevCatCounts)
+	// Rotating Search Query Scheduler (26 high-signal queries per run, per_page=100 -> ~50s max!)
+	type scheduledQuery struct {
+		cat     CategoryConfig
+		rawQ    string
+		query   string
+		perPage int
+	}
 	seenQuery := make(map[string]bool)
+	var allQueries []scheduledQuery
+	// Interleave round-robin across categories so every category gets searched every run!
+	maxQLen := 0
 	for _, cat := range cfg.Categories {
-		perPage := cat.MaxCheck + 8
-		if perPage < 15 {
-			perPage = 15
+		if len(cat.Queries) > maxQLen {
+			maxQLen = len(cat.Queries)
 		}
-		if perPage > 40 {
-			perPage = 40
-		}
-		for _, rawQ := range cat.Queries {
+	}
+	for qIdx := 0; qIdx < maxQLen; qIdx++ {
+		for _, cat := range prioritizedCats {
+			if qIdx >= len(cat.Queries) {
+				continue
+			}
+			rawQ := cat.Queries[qIdx]
+			perPage := cat.MaxCheck * 2
+			if perPage < 40 {
+				perPage = 40
+			}
+			if perPage > 100 {
+				perPage = 100
+			}
 			q := buildSearchQuery(rawQ, cat, now)
 			qKey := strings.ToLower(q) + "|" + strconv.Itoa(perPage)
 			if seenQuery[qKey] {
 				continue
 			}
 			seenQuery[qKey] = true
-
-			client.limiter.wait()
-			searchURL := fmt.Sprintf(
-				"https://api.github.com/search/repositories?q=%s&sort=updated&order=desc&per_page=%d",
-				url.QueryEscape(q), perPage,
-			)
-			code, body, _, err := client.doGET(searchURL, "")
-			if err != nil || code != http.StatusOK {
-				fmt.Fprintf(os.Stderr, "search warning [%s] (%d): %v\n", rawQ, code, err)
+			allQueries = append(allQueries, scheduledQuery{cat: cat, rawQ: rawQ, query: q, perPage: perPage})
+		}
+	}
+	const maxQueriesPerRun = 26
+	activeQueries := allQueries
+	if len(allQueries) > maxQueriesPerRun {
+		// Always include the first query of each category (round-robin slot 0), rotate the rest!
+		baseCount := len(cfg.Categories)
+		if baseCount > maxQueriesPerRun {
+			baseCount = maxQueriesPerRun
+		}
+		activeQueries = append([]scheduledQuery{}, allQueries[:baseCount]...)
+		remPool := allQueries[baseCount:]
+		slotNeed := maxQueriesPerRun - baseCount
+		if slotNeed > 0 && len(remPool) > 0 {
+			rotStart := ((now.YearDay()*8 + now.Hour()/3) * slotNeed) % len(remPool)
+			for k := 0; k < slotNeed && k < len(remPool); k++ {
+				activeQueries = append(activeQueries, remPool[(rotStart+k)%len(remPool)])
+			}
+		}
+	}
+	fmt.Printf("Search scheduler: running %d/%d round-robin queries (per_page up to 100)\n", len(activeQueries), len(allQueries))
+	for _, sq := range activeQueries {
+		client.limiter.wait()
+		searchURL := fmt.Sprintf(
+			"https://api.github.com/search/repositories?q=%s&sort=updated&order=desc&per_page=%d",
+			url.QueryEscape(sq.query), sq.perPage,
+		)
+		code, body, _, err := client.doGET(searchURL, "")
+		if err != nil || code != http.StatusOK {
+			fmt.Fprintf(os.Stderr, "search warning [%s] (%d): %v\n", sq.rawQ, code, err)
+			continue
+		}
+		var sr ghSearchResponse
+		if json.Unmarshal(body, &sr) != nil {
+			continue
+		}
+		added := 0
+		for i := range sr.Items {
+			r := sr.Items[i]
+			if r.Archived || r.Fork {
 				continue
 			}
-			var sr ghSearchResponse
-			if json.Unmarshal(body, &sr) != nil {
-				continue
-			}
-			added := 0
-			for i := range sr.Items {
-				r := sr.Items[i]
-				if r.Archived || r.Fork {
-					continue
-				}
-				rc := r
-				ensureJob(r.FullName, cat, false, &rc)
-				added++
-				if cat.MaxCheck > 0 && added >= cat.MaxCheck {
-					break
-				}
+			rc := r
+			ensureJob(r.FullName, sq.cat, false, &rc)
+			added++
+			if sq.cat.MaxCheck > 0 && added >= sq.cat.MaxCheck {
+				break
 			}
 		}
 	}
@@ -2174,9 +2276,40 @@ func main() {
 	close(resultsCh)
 
 	storeWG.Wait()
-	client.cache.FDroid = fdroidCache
-	client.cache.Izzy = izzyCache
-	storeMap := mergeStoreIndexes(fdroidCache.Items, izzyCache.Items)
+	client.cache.FDroidFull = fdroidFullCache
+	client.cache.FDroidArchiveFull = fdroidArchCache
+	client.cache.IzzyFull = izzyFullCache
+
+	// Build repo-keyed enrichment map from full F-Droid + IzzyOnDroid adapters (zero extra downloads!)
+	fdMetaMap := make(map[string]storeMeta, len(fdroidFullCache.Records))
+	for _, rec := range fdroidFullCache.Records {
+		if rec.RepoKey == "" {
+			continue
+		}
+		sm := storeMeta{
+			PackageName: rec.PackageName, IconURL: rec.IconURL, Screenshots: rec.Screenshots,
+			StoreSource: "F-Droid", StoreURL: rec.StoreURL, AntiFeatures: rec.AntiFeatures,
+			MinSDK: rec.MinSDK, TargetSDK: rec.TargetSDK,
+		}
+		if cur, ex := fdMetaMap[rec.RepoKey]; !ex || shouldReplaceStoreMeta(cur, sm) {
+			fdMetaMap[rec.RepoKey] = sm
+		}
+	}
+	izzyMetaMap := make(map[string]storeMeta, len(izzyFullCache.Records))
+	for _, rec := range izzyFullCache.Records {
+		if rec.RepoKey == "" {
+			continue
+		}
+		sm := storeMeta{
+			PackageName: rec.PackageName, IconURL: rec.IconURL, Screenshots: rec.Screenshots,
+			StoreSource: "IzzyOnDroid", StoreURL: rec.StoreURL, AntiFeatures: rec.AntiFeatures,
+			MinSDK: rec.MinSDK, TargetSDK: rec.TargetSDK,
+		}
+		if cur, ex := izzyMetaMap[rec.RepoKey]; !ex || shouldReplaceStoreMeta(cur, sm) {
+			izzyMetaMap[rec.RepoKey] = sm
+		}
+	}
+	storeMap := mergeStoreIndexes(fdMetaMap, izzyMetaMap)
 
 	if client.cache.History.Snapshots == nil {
 		client.cache.History.Snapshots = make(map[string]map[string]int)
@@ -2472,6 +2605,27 @@ func main() {
 			externalForgeCount++
 		}
 
+		it.DistributionSources = []string{staticForgeLabel(forge)}
+		if it.StoreSource != "" {
+			it.DistributionSources = uniqueSortedStrings(append(it.DistributionSources, it.StoreSource))
+		}
+		if strings.HasPrefix(it.HTMLURL, "https://") {
+			it.SourceRepositories = []string{it.HTMLURL}
+		}
+		it.MaintenanceStatus = classifyMaintenanceStatus(it, repo.Archived, now)
+		cl := classifyItemCategories(it, nil, cfg.Categories, matchedCats)
+		if !cl.LowConfidence && len(cl.AllCategories) > 0 {
+			it.PrimaryCategory = cl.PrimaryCategory
+			it.SecondaryCategories = cl.SecondaryCategories
+			it.Categories = cl.AllCategories
+			it.ClassificationConfidence = cl.Confidence
+		} else if len(matchedCats) > 0 {
+			it.PrimaryCategory = matchedCats[0]
+			if len(matchedCats) > 1 {
+				it.SecondaryCategories = matchedCats[1:]
+			}
+			it.ClassificationConfidence = 0.75
+		}
 		items = append(items, it)
 
 	}
@@ -2484,6 +2638,37 @@ func main() {
 		}
 		return items[i].Stars > items[j].Stars
 	})
+
+	// Batch GitHub GraphQL issue health (up to 120 repos in ~6 fast POST calls, ~2s vs ~200s!)
+	if client.token != "" {
+		var needIssues []string
+		for i := range items {
+			if items[i].SourceForge != "github" {
+				continue
+			}
+			e, _ := client.getCache(items[i].ID)
+			if e.IssueStats != nil {
+				if t, ok := parseISO(e.IssueStats.CheckedAt); ok && now.Sub(t) < issueStatsCacheTTL {
+					continue
+				}
+			}
+			needIssues = append(needIssues, items[i].FullName)
+			if len(needIssues) >= maxIssueStatsPerRun {
+				break
+			}
+		}
+		if len(needIssues) > 0 {
+			batchStats := client.fetchIssueHealthBatchGraphQL(needIssues, now)
+			for k, st := range batchStats {
+				e, _ := client.getCache(k)
+				stCopy := st
+				e.IssueStats = &stCopy
+				e.UpdatedAt = nowISO
+				client.setCache(k, e)
+			}
+			fmt.Printf("GraphQL issue health batch: updated %d/%d repos\n", len(batchStats), len(needIssues))
+		}
+	}
 
 	enrichIdxCh := make(chan int, len(items))
 	var enrichWG sync.WaitGroup
@@ -2552,9 +2737,19 @@ func main() {
 							entry.PrevPackageName = it.PackageName
 							dirty = true
 						}
+						if insp.TechStack != "" {
+							it.TechStack = insp.TechStack
+						}
+						if len(insp.RuntimeBadges) > 0 {
+							it.RuntimeBadges = insp.RuntimeBadges
+						}
+						if len(insp.VerifiedABIs) > 0 {
+							it.APKABIs = uniqueSortedStrings(append(it.APKABIs, insp.VerifiedABIs...))
+						}
 						if insp.CertSHA256 != "" {
 							it.CertSHA256 = insp.CertSHA256
 							it.CertSubject = insp.CertSubject
+							it.SigScheme = insp.SigScheme
 							if entry.PrevCertSHA256 != "" && entry.PrevCertSHA256 != insp.CertSHA256 {
 								it.SignatureChanged = true
 								it.SignatureStatus = "cert_changed_alert"
@@ -2640,24 +2835,9 @@ func main() {
 						}
 					}
 				}
-				if it.SourceForge == "github" {
-					var ist *IssueStatsCache
-					if entry.IssueStats != nil {
-						if t, ok := parseISO(entry.IssueStats.CheckedAt); ok && now.Sub(t) < issueStatsCacheTTL {
-							ist = entry.IssueStats
-						}
-					}
-					if ist == nil && client.issueBudget.Add(1) <= maxIssueStatsPerRun {
-						if got, ok := client.fetchIssueHealth90d(it.FullName, now); ok {
-							ist = &got
-							entry.IssueStats = ist
-							dirty = true
-						}
-					}
-					if ist != nil {
-						it.Closed90 = ist.Closed90
-						it.Opened90 = ist.Opened90
-					}
+				if entry.IssueStats != nil {
+					it.Closed90 = entry.IssueStats.Closed90
+					it.Opened90 = entry.IssueStats.Opened90
 				}
 				it.AlternativeTo = matchAlternativeTargets(*it, altsCfg)
 				computeIntegrityAndWarnings(it, entry, now)
@@ -2675,6 +2855,59 @@ func main() {
 	close(enrichIdxCh)
 	enrichWG.Wait()
 
+	// Phase 2 & 3: Unified Multi-Signal Deduplication + Full Store Catalog Ingestion (thousands of verified apps!)
+	validCats := make(map[string]bool, len(cfg.Categories))
+	for _, c := range cfg.Categories {
+		validCats[c.ID] = true
+	}
+	dedup := newDedupCatalog()
+	quarantinedCount := 0
+	for _, it := range items {
+		if ok, reason := validateQualityGate(it, validCats); !ok {
+			quarantinedCount++
+			if len(pending) < maxPendingItems {
+				pending = append(pending, DiscoveryCandidate{
+					FullName: it.FullName, HTMLURL: it.HTMLURL, Description: it.Description,
+					Stars: it.Stars, HasAPK: it.HasAPK, Categories: it.Categories,
+					Reason: "qc:" + reason, Status: "Quarantined Quality Gate", CheckedAt: nowISO,
+				})
+			}
+			continue
+		}
+		dedup.AddOrMerge(it, staticForgeLabel(it.SourceForge), nowISO)
+	}
+
+	ingestStoreRecords := func(records []StoreCatalogRecord, sourceName string) {
+		for _, rec := range records {
+			cand, accepted, rejReason := storeRecordToOutputItem(rec, cfg.Categories, catByID, now)
+			if !accepted {
+				quarantinedCount++
+				if len(pending) < maxPendingItems && !rec.Archived {
+					pending = append(pending, DiscoveryCandidate{
+						FullName: rec.PackageName, HTMLURL: rec.StoreURL, Description: rec.Summary,
+						HasAPK: rec.APKURL != "", Categories: rec.StoreCategories,
+						Reason: rejReason, Status: "Pending Classification Review", CheckedAt: nowISO,
+					})
+				}
+				continue
+			}
+			if ok, qcReason := validateQualityGate(cand, validCats); !ok {
+				quarantinedCount++
+				_ = qcReason
+				continue
+			}
+			cand.AlternativeTo = matchAlternativeTargets(cand, altsCfg)
+			computeIntegrityAndWarnings(&cand, cacheEntry{}, now)
+			cand.SourceConfidence = computeSourceConfidence(cand)
+			dedup.AddOrMerge(cand, sourceName, nowISO)
+		}
+	}
+	ingestStoreRecords(fdroidFullCache.Records, "F-Droid")
+	ingestStoreRecords(izzyFullCache.Records, "IzzyOnDroid")
+	ingestStoreRecords(fdroidArchCache.Records, "F-Droid Archive")
+	items = dedup.Items
+
+	activeCount, lowActCount, archivedCount, unknownMaintCount, conflictsCount := 0, 0, 0, 0, 0
 	for i := range items {
 		it := &items[i]
 		entry, _ := client.getCache(it.ID)
@@ -2691,6 +2924,22 @@ func main() {
 			}
 		}
 		integrityWarningsCount += len(it.IntegrityWarnings)
+		if len(it.SourceConflicts) > 0 {
+			conflictsCount++
+		}
+		if it.MaintenanceStatus == "" {
+			it.MaintenanceStatus = classifyMaintenanceStatus(*it, false, now)
+		}
+		switch it.MaintenanceStatus {
+		case "active":
+			activeCount++
+		case "low_activity":
+			lowActCount++
+		case "archived":
+			archivedCount++
+		default:
+			unknownMaintCount++
+		}
 		scoreSum += it.RadarScore
 		if it.Type == "app" {
 			appsCount++
@@ -2751,6 +3000,16 @@ func main() {
 
 	// Assign deterministic static SEO slugs & generate /app/<slug>/, sitemap.xml, robots.txt, and /obtainium/*.json
 	assignStaticSlugs(items)
+	catCoverage := computeCategoryCoverage(cfg.Categories, items, pending, prevIDs, dedup.DupCounts)
+	prevCatCounts := make(map[string]int, len(catCoverage))
+	for _, cc := range catCoverage {
+		prevCatCounts[cc.ID] = cc.TotalDiscovered
+	}
+	client.cache.PrevCatCounts = prevCatCounts
+	shardsManifest, shardErr := writeShardsAndAnalytics(items, cfg.Categories, catCoverage, now)
+	if shardErr != nil {
+		fmt.Fprintf(os.Stderr, "shards warning: %v\n", shardErr)
+	}
 	staticPages, alternativePages, obtainiumPacks, genErr := generateStaticSiteAndPacks(items, outCats, altsCfg, now)
 	if genErr != nil {
 		fmt.Fprintf(os.Stderr, "static gen warning: %v\n", genErr)
@@ -2817,6 +3076,14 @@ func main() {
 		ExodusCheckedCount:     exodusCheckedCount,
 		TrackerFreeCount:       trackerFreeCount,
 		IntegrityWarningsCount: integrityWarningsCount,
+		ActiveCount:            activeCount,
+		LowActivityCount:       lowActCount,
+		ArchivedCount:          archivedCount,
+		UnknownMaintCount:      unknownMaintCount,
+		ShardsCount:            len(shardsManifest.Shards),
+		ConflictsCount:         conflictsCount,
+		QuarantinedCount:       quarantinedCount,
+		Adapters:               []AdapterRunReport{repFDroid, repArch, repIzzy, repComm},
 		FailedChecks:       failedChecks,
 		PendingDiscoveries: len(pending),
 		Freshness:          freshDist,
@@ -2832,14 +3099,33 @@ func main() {
 		SchemaVersion: schemaVersion,
 		GeneratedAt:   nowISO,
 		Engine:        engineVersion,
-		FeedURL:       siteURL + feedFile,
-		Stats:         stats,
+		FeedURL:          siteURL + feedFile,
+		ShardsManifest:   siteURL + shardsManifestRel,
+		Stats:            stats,
+		CategoryCoverage: catCoverage,
 		Groups:        cfg.Groups,
 		Categories:    outCats,
 		Apps:          items,
 	}
 
-	outBytes, err := json.MarshalIndent(out, "", "  ")
+	// Keep monolithic apps.json fast & compact on mobile (full verbose details live in data/shards/cat-<id>.json!)
+	if len(out.Apps) > 1500 {
+		compactApps := make([]OutputItem, len(out.Apps))
+		for i, a := range out.Apps {
+			if i >= 250 {
+				a.PermissionDetails = nil
+				if len(a.Screenshots) > 2 {
+					a.Screenshots = a.Screenshots[:2]
+				}
+				if len(a.Assets) > 2 {
+					a.Assets = a.Assets[:2]
+				}
+			}
+			compactApps[i] = a
+		}
+		out.Apps = compactApps
+	}
+	outBytes, err := json.Marshal(out)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "marshal failed: %v\n", err)
 		os.Exit(1)

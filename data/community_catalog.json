@@ -1,0 +1,152 @@
+{
+  "version": "1.0.0",
+  "source": "community_curated_foss",
+  "description": "Curated community-maintained open-source Android repositories (GitHub, GitLab, Codeberg) verified for FOSS licensing and Android relevance.",
+  "entries": [
+    {
+      "repo": "uazo/cromite",
+      "category": "browsers-networking",
+      "package_name": "org.cromite.cromite"
+    },
+    {
+      "repo": "organicmaps/organicmaps",
+      "category": "maps-navigation",
+      "package_name": "app.organicmaps"
+    },
+    {
+      "repo": "koreader/koreader",
+      "category": "ebooks-rss-podcasts",
+      "package_name": "org.koreader.launcher"
+    },
+    {
+      "repo": "T8RIN/ImageToolbox",
+      "category": "graphics-design",
+      "package_name": "ru.tech.imageresizershrinker"
+    },
+    {
+      "repo": "Darkempire78/OpenCalc",
+      "category": "mathematics",
+      "package_name": "com.darkempire78.opencalculator"
+    },
+    {
+      "repo": "sadellie/unitto",
+      "category": "mathematics",
+      "package_name": "com.sadellie.unitto"
+    },
+    {
+      "repo": "futsch1/medTimer",
+      "category": "medical-healthcare",
+      "package_name": "com.futsch1.medtimer"
+    },
+    {
+      "repo": "CatimaLoyalty/Android",
+      "category": "shopping-utilities",
+      "package_name": "protect.card_locker"
+    },
+    {
+      "repo": "markusfisch/BinaryEye",
+      "category": "shopping-utilities",
+      "package_name": "de.markusfisch.android.binaryeye"
+    },
+    {
+      "repo": "iSoron/uhabits",
+      "category": "lifestyle-daily",
+      "package_name": "org.isoron.uhabits"
+    },
+    {
+      "repo": "kaajjo/LibreSudoku",
+      "category": "puzzles-board",
+      "package_name": "com.kaajjo.libresudoku"
+    },
+    {
+      "repo": "chrisboyle/sgtpuzzles",
+      "category": "puzzles-board",
+      "package_name": "name.boyle.chris.sgtpuzzles"
+    },
+    {
+      "repo": "lichess-org/mobile",
+      "category": "puzzles-board",
+      "package_name": "org.lichess.mobileV2"
+    },
+    {
+      "repo": "Ashinch/ReadYou",
+      "category": "news-rss",
+      "package_name": "me.ash.reader"
+    },
+    {
+      "repo": "jocmp/capyreader",
+      "category": "news-rss",
+      "package_name": "com.capyreader.app"
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "category": "social-networking",
+      "package_name": "com.keylesspalace.tusky"
+    },
+    {
+      "repo": "mtotschnig/MyExpenses",
+      "category": "finance-money",
+      "package_name": "org.totschnig.myexpenses"
+    },
+    {
+      "repo": "Razeeman/Android-SimpleTimeTracker",
+      "category": "business-work",
+      "package_name": "com.razeeman.util.simpletimetracker"
+    },
+    {
+      "repo": "NeoApplications/Neo-Backup",
+      "category": "storage-backup",
+      "package_name": "com.machiav3lli.backup"
+    },
+    {
+      "repo": "proninyaroslav/libretorrent",
+      "category": "browsers-networking",
+      "package_name": "org.proninyaroslav.libretorrent"
+    },
+    {
+      "repo": "VREMSoftwareDevelopment/WiFiAnalyzer",
+      "category": "networking-tools",
+      "package_name": "com.vrem.wifianalyzer"
+    },
+    {
+      "repo": "kiwix/kiwix-android",
+      "category": "education",
+      "package_name": "org.kiwix.kiwixmobile"
+    },
+    {
+      "repo": "sky-map-team/stardroid",
+      "category": "science",
+      "package_name": "com.google.android.stardroid"
+    },
+    {
+      "repo": "breezy-weather/breezy-weather",
+      "category": "weather-climate",
+      "package_name": "org.breezyweather"
+    },
+    {
+      "repo": "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+      "category": "health-fitness",
+      "package_name": "nodomain.freeyourgadget.gadgetbridge"
+    },
+    {
+      "repo": "https://codeberg.org/mollyim/mollyim-android",
+      "category": "communication-messaging",
+      "package_name": "im.molly.app"
+    },
+    {
+      "repo": "https://codeberg.org/y20k/transistor",
+      "category": "audio-music",
+      "package_name": "org.y20k.transistor"
+    },
+    {
+      "repo": "https://gitlab.com/AuroraOSS/AuroraStore",
+      "category": "dev-android-tools",
+      "package_name": "com.aurora.store"
+    },
+    {
+      "repo": "https://gitlab.com/Nulide/FindMyDevice",
+      "category": "privacy-security",
+      "package_name": "de.nulide.findmydevice"
+    }
+  ]
+}

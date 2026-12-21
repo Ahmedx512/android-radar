@@ -411,6 +411,175 @@
       "categories": [
         "privacy-security"
       ]
+    },
+    {
+      "slug": "chrome",
+      "name": "Google Chrome",
+      "name_ar": "جوجل كروم (Chrome)",
+      "desc_ar": "أفضل متصفحات أندرويد وويندوز المفتوحة لحماية الخصوصية وحجب الإعلانات.",
+      "desc_en": "Best open-source browsers replacing Google Chrome with built-in ad/tracker blocking.",
+      "repos": [
+        "uazo/cromite",
+        "brave/brave-browser",
+        "mozilla-mobile/firefox-android"
+      ],
+      "keywords": [
+        "browser",
+        "cromite",
+        "brave",
+        "firefox"
+      ],
+      "categories": [
+        "browsers-networking"
+      ]
+    },
+    {
+      "slug": "microsoft-office",
+      "name": "Microsoft Office",
+      "name_ar": "مايكروسوفت أوفيس (Word/Excel)",
+      "desc_ar": "أفضل بدائل Office المفتوحة للمستندات والجداول والملاحظات.",
+      "desc_en": "Best open-source office and document editing suites replacing Microsoft Office.",
+      "repos": [
+        "win:libreoffice/core",
+        "gsantner/markor"
+      ],
+      "keywords": [
+        "office",
+        "document",
+        "spreadsheet",
+        "libreoffice"
+      ],
+      "categories": [
+        "productivity"
+      ]
+    },
+    {
+      "slug": "anydesk-teamviewer",
+      "name": "AnyDesk / TeamViewer",
+      "name_ar": "AnyDesk / TeamViewer (تحكم عن بُعد)",
+      "desc_ar": "أفضل بديل مفتوح المصدر للتحكم في الكمبيوتر عن بُعد بدون قيود جلسات.",
+      "desc_en": "Best open-source remote desktop alternative to AnyDesk and TeamViewer.",
+      "repos": [
+        "win:rustdesk/rustdesk",
+        "kde/kdeconnect-android"
+      ],
+      "keywords": [
+        "remote",
+        "rustdesk",
+        "vnc",
+        "rdp"
+      ],
+      "categories": [
+        "dev-android-tools"
+      ]
+    },
+    {
+      "slug": "gmail-outlook",
+      "name": "Gmail / Outlook",
+      "name_ar": "Gmail / Outlook (البريد الإلكتروني)",
+      "desc_ar": "أفضل عملاء البريد الإلكتروني مفتوحي المصدر للأندرويد وويندوز.",
+      "desc_en": "Best open-source email clients replacing Gmail and Outlook.",
+      "repos": [
+        "thunderbird/thunderbird-android",
+        "m66b/fairemail",
+        "protonmail/android-mail"
+      ],
+      "keywords": [
+        "email",
+        "imap",
+        "thunderbird",
+        "fairemail",
+        "mail"
+      ],
+      "categories": [
+        "communication-messaging"
+      ]
+    },
+    {
+      "slug": "google-maps",
+      "name": "Google Maps",
+      "name_ar": "خرائط جوجل (Google Maps)",
+      "desc_ar": "أفضل تطبيقات الخرائط والملاحة الأوفلاين مفتوحة المصدر المبنية على OpenStreetMap.",
+      "desc_en": "Best offline OpenStreetMap navigation alternatives to Google Maps.",
+      "repos": [
+        "organicmaps/organicmaps",
+        "osmandapp/osmand",
+        "comaps/comaps"
+      ],
+      "keywords": [
+        "map",
+        "osm",
+        "navigation",
+        "gps",
+        "organicmaps",
+        "osmand"
+      ],
+      "categories": [
+        "maps-navigation"
+      ]
+    },
+    {
+      "slug": "winrar",
+      "name": "WinRAR",
+      "name_ar": "WinRAR (فك ضغط الملفات)",
+      "desc_ar": "أفضل برامج ضغط وفك ضغط الملفات مفتوحة المصدر بدون رسائل شراء.",
+      "desc_en": "Best free open-source archive tools replacing WinRAR.",
+      "repos": [
+        "win:ip7z/7zip",
+        "zhanghai/materialfiles"
+      ],
+      "keywords": [
+        "7zip",
+        "zip",
+        "archive",
+        "rar"
+      ],
+      "categories": [
+        "file-managers"
+      ]
+    },
+    {
+      "slug": "photoshop",
+      "name": "Adobe Photoshop",
+      "name_ar": "فوتوشوب (Photoshop)",
+      "desc_ar": "أفضل برامج تعديل الصور والرسم الرقمي والتصميم المتجهي مجانًا.",
+      "desc_en": "Best open-source graphic design and photo editing alternatives to Photoshop.",
+      "repos": [
+        "gnome/gimp",
+        "win:kde/krita",
+        "win:inkscape/inkscape"
+      ],
+      "keywords": [
+        "gimp",
+        "krita",
+        "inkscape",
+        "image-editor",
+        "design"
+      ],
+      "categories": [
+        "design"
+      ]
+    },
+    {
+      "slug": "gboard",
+      "name": "Gboard / SwiftKey",
+      "name_ar": "كيبورد جوجل (Gboard)",
+      "desc_ar": "أفضل لوحات مفاتيح أندرويد مفتوحة المصدر أوفلاين بدون تتبع الكتابة.",
+      "desc_en": "Best offline privacy-focused open-source Android keyboards replacing Gboard.",
+      "repos": [
+        "helium314/heliboard",
+        "florisboard/florisboard",
+        "julow/unexpected-keyboard"
+      ],
+      "keywords": [
+        "keyboard",
+        "ime",
+        "heliboard",
+        "florisboard"
+      ],
+      "categories": [
+        "launchers-customization"
+      ]
     }
   ]
 }

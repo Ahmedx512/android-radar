@@ -21,6 +21,7 @@ const (
 	sitemapFile            = "sitemap.xml"
 	robotsFile             = "robots.txt"
 	obtainiumSafeLimit     = 15
+	maxStaticAppPages      = 600
 	obtainiumCategoryColor = int64(4279994329)
 )
 
@@ -129,8 +130,10 @@ func assignStaticSlugs(items []OutputItem) {
 		}
 		used[slug] = 1
 		items[i].Slug = slug
-		items[i].StaticURL = siteURL + staticAppDir + "/" + slug + "/"
-		items[i].StaticURLEN = siteURL + staticENDir + "/" + staticAppDir + "/" + slug + "/"
+		if i < maxStaticAppPages {
+			items[i].StaticURL = siteURL + staticAppDir + "/" + slug + "/"
+			items[i].StaticURLEN = siteURL + staticENDir + "/" + staticAppDir + "/" + slug + "/"
+		}
 	}
 }
 
@@ -874,7 +877,10 @@ func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsC
 	}
 
 	staticPages := 0
-	for _, it := range items {
+	for idx, it := range items {
+		if idx >= maxStaticAppPages {
+			break
+		}
 		if it.Slug == "" {
 			continue
 		}

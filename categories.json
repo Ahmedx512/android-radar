@@ -1,457 +1,127 @@
 {
-  "schema_version": 3,
+  "schema_version": 5,
   "groups": [
     {
-      "id": "islamic",
-      "label": "الدين والإسلاميات",
-      "label_en": "Islamic & Quran"
+      "id": "productivity-work",
+      "label": "الإنتاجية والملفات والأعمال",
+      "label_en": "Productivity, Files & Work"
     },
     {
-      "id": "re-security",
-      "label": "الهندسة العكسية والأمان",
-      "label_en": "Reverse Engineering & Security"
+      "id": "dev-infra",
+      "label": "أدوات المطورين والنظام والبنية التحتية",
+      "label_en": "Developer Tools, System & Infrastructure"
     },
     {
-      "id": "daily-tools",
-      "label": "الأدوات اليومية والوسائط",
-      "label_en": "Daily Apps, Media & Reading"
+      "id": "ai-ml",
+      "label": "الذكاء الاصطناعي وتعلّم الآلة",
+      "label_en": "AI & Machine Learning"
     },
     {
-      "id": "dev-ai",
-      "label": "المطورون والذكاء الاصطناعي",
-      "label_en": "Developers & Local AI"
+      "id": "privacy-sec-net",
+      "label": "الخصوصية والأمان والإنترنت والشبكات",
+      "label_en": "Privacy, Security & Networking"
+    },
+    {
+      "id": "comm-social-news",
+      "label": "التواصل والشبكات الاجتماعية والأخبار",
+      "label_en": "Communication, Social & News"
+    },
+    {
+      "id": "edu-sci-med",
+      "label": "التعليم والعلوم والرياضيات والطب",
+      "label_en": "Education, Science, Math & Medical"
+    },
+    {
+      "id": "media-creative-read",
+      "label": "الوسائط والكتب والتصوير والتصميم",
+      "label_en": "Media, Reading, Photo & Design"
+    },
+    {
+      "id": "islamic-life-games",
+      "label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label_en": "Islamic, Lifestyle, Maps & Games"
     }
   ],
   "categories": [
     {
-      "id": "reverse-engineering",
-      "group_id": "re-security",
-      "group_label": "الهندسة العكسية والأمان",
-      "label": "هندسة عكسية APK",
-      "description": "تطبيقات أندرويد جاهزة للفحص والتحليل والتعديل وتفكيك ملفات APK و Smali.",
-      "type": "app",
-      "require_apk": true,
-      "days_active": 420,
-      "min_stars": 5,
-      "max_check": 22,
-      "subcategories": [
-        {
-          "id": "apk-analysis",
-          "label": "تحليل وفحص APK",
-          "keywords": [
-            "analyzer",
-            "checker",
-            "inspect",
-            "manifest",
-            "lib",
-            "signature"
-          ]
-        },
-        {
-          "id": "patching-modding",
-          "label": "تعديل ودمج الحزم",
-          "keywords": [
-            "patch",
-            "revanced",
-            "split",
-            "antisplit",
-            "apktool",
-            "smali",
-            "dex"
-          ]
-        },
-        {
-          "id": "android-internals",
-          "label": "صلاحيات ونظام أندرويد",
-          "keywords": [
-            "shizuku",
-            "adb",
-            "root",
-            "package-manager",
-            "system"
-          ]
-        }
-      ],
-      "queries": [
-        "android reverse engineering",
-        "android apk editor",
-        "android apk analyzer"
-      ],
-      "pinned": [
-        "ReVanced/revanced-manager",
-        "MuntashirAkon/AppManager",
-        "LibChecker/LibChecker",
-        "AbdurazaaqMohammed/AntiSplit-M",
-        "RikkaApps/Shizuku"
-      ]
-    },
-    {
-      "id": "re-tools",
-      "group_id": "re-security",
-      "group_label": "الهندسة العكسية والأمان",
-      "label": "محركات وأدوات RE",
-      "description": "محركات تفكيك وتحليل وأدوات سطر أوامر وملحقات للهندسة العكسية (ليست بالضرورة APK).",
-      "type": "engine",
-      "require_apk": false,
-      "days_active": 450,
-      "min_stars": 10,
-      "max_check": 20,
-      "subcategories": [
-        {
-          "id": "decompilation",
-          "label": "تفكيك الأكواد (Decompilation)",
-          "keywords": [
-            "jadx",
-            "apktool",
-            "smali",
-            "decompiler",
-            "dex",
-            "ghidra",
-            "disassembler"
-          ]
-        },
-        {
-          "id": "dynamic-analysis",
-          "label": "التحليل الديناميكي (Dynamic)",
-          "keywords": [
-            "frida",
-            "instrumentation",
-            "hook",
-            "dynamic-analysis"
-          ]
-        },
-        {
-          "id": "static-security",
-          "label": "التحليل الساكن والأمان",
-          "keywords": [
-            "mobsf",
-            "androguard",
-            "static-analysis",
-            "pentest",
-            "signer",
-            "malware"
-          ]
-        }
-      ],
-      "queries": [
-        "apk reverse engineering",
-        "smali decompiler"
-      ],
-      "pinned": [
-        "skylot/jadx",
-        "iBotPeaches/Apktool",
-        "frida/frida",
-        "NationalSecurityAgency/ghidra",
-        "androguard/androguard",
-        "MobSF/Mobile-Security-Framework-MobSF",
-        "patrickfav/uber-apk-signer"
-      ]
-    },
-    {
-      "id": "manga-novels",
-      "group_id": "daily-tools",
-      "group_label": "الأدوات اليومية والوسائط",
-      "label": "مانجا وروايات",
-      "description": "قارئات المانجا والمانهوا والروايات الخفيفة مفتوحة المصدر مع دعم التحميل والقراءة.",
-      "type": "app",
-      "require_apk": true,
-      "days_active": 300,
-      "min_stars": 5,
-      "max_check": 22,
-      "subcategories": [
-        {
-          "id": "manga-manhwa",
-          "label": "مانجا ومانهوا",
-          "keywords": [
-            "manga",
-            "manhwa",
-            "manhua",
-            "tachiyomi",
-            "mihon",
-            "comic",
-            "mangadex"
-          ]
-        },
-        {
-          "id": "light-novels",
-          "label": "روايات خفيفة وكتب",
-          "keywords": [
-            "novel",
-            "light-novel",
-            "epub",
-            "ebook",
-            "webnovel"
-          ]
-        }
-      ],
-      "queries": [
-        "android manga reader",
-        "android manhwa reader",
-        "android light novel reader"
-      ],
-      "pinned": [
-        "mihonapp/mihon",
-        "kodjodevf/mangayomi",
-        "komikku-app/komikku",
-        "LNReader/lnreader",
-        "aniyomiorg/aniyomi",
-        "nekomangaorg/Neko",
-        "LagradOst/QuickNovel"
-      ]
-    },
-    {
-      "id": "file-managers",
-      "group_id": "daily-tools",
-      "group_label": "الأدوات اليومية والوسائط",
-      "label": "مديرو ملفات",
-      "description": "مديرو ملفات أندرويد متقدمون مع ميزات الأرشفة والشبكة وتخصيص الواجهة.",
-      "type": "app",
-      "require_apk": true,
-      "days_active": 300,
-      "min_stars": 5,
-      "max_check": 20,
-      "subcategories": [
-        {
-          "id": "dual-pane-power",
-          "label": "مديرو ملفات متقدمون",
-          "keywords": [
-            "dual-pane",
-            "dual-panel",
-            "sftp",
-            "smb",
-            "webdav",
-            "ftp",
-            "root",
-            "shizuku"
-          ]
-        },
-        {
-          "id": "cleaners-storage",
-          "label": "التنظيف وإدارة التخزين",
-          "keywords": [
-            "cleaner",
-            "storage",
-            "archive",
-            "download-manager"
-          ]
-        }
-      ],
-      "queries": [
-        "android file manager",
-        "topic:android topic:file-manager"
-      ],
-      "pinned": [
-        "zhanghai/MaterialFiles",
-        "TeamAmaze/AmazeFileManager",
-        "FossifyOrg/File-Manager",
-        "d4rken-org/sdmaid-se"
-      ]
-    },
-    {
-      "id": "quran-apps",
-      "group_id": "islamic",
-      "group_label": "الدين والإسلاميات",
-      "label": "تطبيقات القرآن",
-      "description": "مصاحف وتطبيقات قراءة وحفظ واستماع وتدبر للقرآن الكريم مفتوحة المصدر.",
-      "type": "app",
-      "require_apk": true,
-      "days_active": 365,
-      "min_stars": 3,
-      "max_check": 22,
-      "subcategories": [
-        {
-          "id": "mushaf-reading",
-          "label": "المصحف والقراءة",
-          "keywords": [
-            "mushaf",
-            "quran",
-            "reading",
-            "ayah",
-            "surah"
-          ]
-        },
-        {
-          "id": "hifz-tajweed",
-          "label": "الحفظ والتجويد",
-          "keywords": [
-            "hifz",
-            "memoriz",
-            "tajweed",
-            "recitation",
-            "tilawah"
-          ]
-        },
-        {
-          "id": "tafsir-translation",
-          "label": "التفسير والترجمة",
-          "keywords": [
-            "tafsir",
-            "tafseer",
-            "translation",
-            "word-by-word"
-          ]
-        }
-      ],
-      "queries": [
-        "quran android",
-        "mushaf android",
-        "quran flutter"
-      ],
-      "pinned": [
-        "quran/quran_android"
-      ]
-    },
-    {
-      "id": "islamic-apps",
-      "group_id": "islamic",
-      "group_label": "الدين والإسلاميات",
-      "label": "برامج دينية شاملة",
-      "description": "تطبيقات الأذكار والحديث ومواقيت الصلاة والقبلة والمكتبات الإسلامية.",
-      "type": "app",
-      "require_apk": true,
-      "days_active": 365,
-      "min_stars": 3,
-      "max_check": 20,
-      "subcategories": [
-        {
-          "id": "prayer-qibla",
-          "label": "مواقيت الصلاة والقبلة",
-          "keywords": [
-            "prayer",
-            "adhan",
-            "azan",
-            "athan",
-            "qibla"
-          ]
-        },
-        {
-          "id": "adhkar-hadith",
-          "label": "الأذكار والحديث",
-          "keywords": [
-            "adhkar",
-            "azkar",
-            "dua",
-            "hadith",
-            "hisn"
-          ]
-        }
-      ],
-      "queries": [
-        "muslim prayer android",
-        "hadith android",
-        "adhkar android"
-      ],
-      "pinned": [
-        "rn0x/altaqwaa-android",
-        "metinkale38/prayer-times-android"
-      ]
-    },
-    {
-      "id": "quran-tech-engines",
-      "group_id": "islamic",
-      "group_label": "الدين والإسلاميات",
-      "label": "محركات القرآن والذكاء الاصطناعي",
-      "description": "أحدث المحركات المفتوحة في التعرف على التلاوة ASR، التجويد، القراءات، الذكاء الاصطناعي الطرفي، ومحركات المصحف والـ APIs.",
-      "type": "engine",
-      "require_apk": false,
-      "days_active": 450,
-      "min_stars": 3,
-      "max_check": 22,
-      "subcategories": [
-        {
-          "id": "quran-asr-tajweed",
-          "label": "التعرف على التلاوة والتجويد (ASR)",
-          "keywords": [
-            "speech",
-            "asr",
-            "align",
-            "audio",
-            "recitation",
-            "tajweed",
-            "whisper"
-          ]
-        },
-        {
-          "id": "quran-apis-data",
-          "label": "قواعد بيانات و APIs للقرآن",
-          "keywords": [
-            "api",
-            "json",
-            "tanzil",
-            "dataset",
-            "engine",
-            "translation"
-          ]
-        }
-      ],
-      "queries": [
-        "quran speech",
-        "quran tajweed",
-        "quran ai",
-        "quran engine",
-        "quran api"
-      ],
-      "pinned": [
-        "fawazahmed0/quran-api",
-        "risan/quran-json",
-        "quran/quran.com-api",
-        "cpfair/quran-align"
-      ]
-    },
-    {
       "id": "productivity",
-      "group_id": "daily-tools",
-      "group_label": "الأدوات اليومية والوسائط",
-      "label": "إنتاجية وملاحظات",
-      "description": "تطبيقات تدوين الملاحظات والمهام وإدارة الوقت والمذاكرة وملفات Markdown و PDF.",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "الإنتاجية والملاحظات",
+      "label_en": "Productivity",
+      "description": "تطبيقات الملاحظات، المهام، التقويم، البومودورو، وتنظيم الوقت بدون اشتراكات.",
       "type": "app",
       "require_apk": true,
-      "days_active": 270,
-      "min_stars": 10,
-      "max_check": 20,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Time",
+        "Writing"
+      ],
+      "keywords": [
+        "notes",
+        "markdown",
+        "todo",
+        "tasks",
+        "calendar",
+        "pomodoro",
+        "habit",
+        "productivity",
+        "joplin",
+        "logseq",
+        "obsidian",
+        "checklist"
+      ],
       "subcategories": [
         {
-          "id": "markdown-notes",
+          "id": "notes-md",
           "label": "ملاحظات Markdown",
           "keywords": [
             "markdown",
             "notes",
-            "note-taking",
-            "obsidian",
+            "joplin",
             "logseq",
-            "knowledge"
+            "anytype",
+            "markor",
+            "notesnook"
           ]
         },
         {
-          "id": "pdf-ebooks",
-          "label": "قارئات PDF والكتب",
-          "keywords": [
-            "pdf",
-            "ebook",
-            "epub",
-            "document",
-            "djvu",
-            "reader"
-          ]
-        },
-        {
-          "id": "tasks-study",
-          "label": "المهام والمذاكرة",
+          "id": "tasks-calendar",
+          "label": "مهام وتقويم",
           "keywords": [
             "todo",
-            "tasks",
-            "anki",
-            "flashcard",
-            "time-tracker",
-            "focus",
-            "calendar"
+            "task",
+            "calendar",
+            "habit",
+            "pomodoro",
+            "schedule",
+            "reminder"
+          ]
+        },
+        {
+          "id": "office-docs",
+          "label": "مستندات ومكتب",
+          "keywords": [
+            "office",
+            "document",
+            "spreadsheet",
+            "libreoffice",
+            "writer"
           ]
         }
       ],
       "queries": [
         "android notes markdown",
         "android productivity app",
-        "android pdf reader"
+        "android pdf reader",
+        "android markdown notes",
+        "android habit tracker",
+        "android pdf reader foss",
+        "android pomodoro",
+        "android markdown notes foss",
+        "android task manager open source"
       ],
       "pinned": [
         "gsantner/markor",
@@ -460,161 +130,447 @@
         "logseq/logseq",
         "tasks/tasks",
         "foobnix/LibreraReader",
-        "AnytypeAssociation/anytype-kotlin"
+        "AnytypeAssociation/anytype-kotlin",
+        "AppFlowy-IO/AppFlowy",
+        "zadam/trilium",
+        "FossifyOrg/Notes",
+        "FossifyOrg/Calendar",
+        "FossifyOrg/Clock",
+        "jtxBoard/jtxBoard",
+        "br3ndonland/todo",
+        "sgt-pepper/Notesnook",
+        "streetwriters/notesnook",
+        "mrzl/Super-Productivity",
+        "johannesjo/super-productivity",
+        "Habitica/habitica-android"
       ]
     },
     {
-      "id": "media-players",
-      "group_id": "daily-tools",
-      "group_label": "الأدوات اليومية والوسائط",
-      "label": "ميديا وفيديو وصوت",
-      "description": "مشغلات فيديو وصوت وبودكاست مفتوحة المصدر بدون إعلانات.",
+      "id": "file-managers",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "إدارة الملفات",
+      "label_en": "File Management",
+      "description": "مديرو ملفات متقدمون للأندرويد بدعم SFTP وSMB وShizuku وضغط الأرشيف.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
-      "min_stars": 15,
-      "max_check": 18,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "System"
+      ],
+      "keywords": [
+        "file manager",
+        "file-manager",
+        "explorer",
+        "sftp",
+        "smb",
+        "archive",
+        "zip",
+        "rar",
+        "storage",
+        "cleaner",
+        "materialfiles"
+      ],
       "subcategories": [
         {
-          "id": "video-streaming",
-          "label": "فيديو وبث (mpv / ExoPlayer)",
+          "id": "explorers",
+          "label": "مستعرضات ملفات",
           "keywords": [
-            "video",
-            "mpv",
-            "exoplayer",
-            "youtube",
-            "newpipe",
-            "jellyfin",
-            "iptv"
+            "file",
+            "explorer",
+            "materialfiles",
+            "amaze",
+            "fossify"
           ]
         },
         {
-          "id": "music-podcasts",
-          "label": "موسيقى وبودكاست",
+          "id": "cleaners-transfer",
+          "label": "تنظيف ونقل محلي",
           "keywords": [
-            "music",
-            "audio",
-            "podcast",
-            "flac",
-            "subsonic",
-            "navidrome",
-            "lyrics"
+            "cleaner",
+            "sdmaid",
+            "localsend",
+            "transfer",
+            "share"
           ]
         }
       ],
       "queries": [
-        "android video player",
-        "android music player open source"
+        "android file manager",
+        "topic:android topic:file-manager",
+        "android file manager foss",
+        "android sftp smb client",
+        "android storage cleaner",
+        "android file manager open source",
+        "android sftp client"
       ],
       "pinned": [
-        "anilbeesetti/nextplayer",
-        "mpv-android/mpv-android",
-        "TeamNewPipe/NewPipe",
-        "AntennaPod/AntennaPod",
-        "OxygenCobalt/Auxio",
-        "libre-tube/LibreTube",
-        "https://codeberg.org/y20k/transistor",
-        "OuterTune/OuterTune"
+        "zhanghai/MaterialFiles",
+        "TeamAmaze/AmazeFileManager",
+        "FossifyOrg/File-Manager",
+        "d4rken-org/sdmaid-se",
+        "localsend/localsend",
+        "syncthing/syncthing-android",
+        "Catfriend1/syncthing-android",
+        "FolderSync/FolderSync",
+        "nicorac/RcloneExplorer",
+        "newhinton/Round-Sync",
+        "niedev/Rethink-Files"
       ]
     },
     {
-      "id": "privacy-security",
-      "group_id": "re-security",
-      "group_label": "الهندسة العكسية والأمان",
-      "label": "خصوصية وأمان",
-      "description": "مديرو كلمات مرور وجدران حماية وتطبيقات خصوصية وتشفير للأندرويد.",
+      "id": "storage-backup",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "التخزين والنسخ الاحتياطي",
+      "label_en": "Storage & Backup",
+      "description": "أدوات النسخ الاحتياطي، المزامنة المحلية والسحابية، Rclone، وSyncthing.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
-      "min_stars": 15,
-      "max_check": 18,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "System",
+        "Connectivity"
+      ],
+      "keywords": [
+        "backup",
+        "sync",
+        "syncthing",
+        "rclone",
+        "webdav",
+        "cloud",
+        "storage",
+        "seedvault",
+        "neo-backup",
+        "restore"
+      ],
       "subcategories": [
         {
-          "id": "passwords-2fa",
-          "label": "كلمات المرور والمصادقة (2FA)",
+          "id": "sync-p2p",
+          "label": "مزامنة وP2P",
           "keywords": [
-            "password",
-            "keepass",
-            "bitwarden",
-            "2fa",
-            "totp",
-            "otp",
-            "passkey",
-            "vault"
+            "syncthing",
+            "sync",
+            "rclone",
+            "webdav",
+            "nextcloud"
           ]
         },
         {
-          "id": "firewall-dns-vpn",
-          "label": "جدار ناري و DNS و VPN",
+          "id": "app-backup",
+          "label": "نسخ احتياطي للتطبيقات",
           "keywords": [
-            "firewall",
-            "dns",
-            "vpn",
-            "adblock",
-            "ad-blocker",
-            "tor",
-            "wireguard",
-            "netguard"
+            "backup",
+            "neo-backup",
+            "seedvault",
+            "restore",
+            "archive"
           ]
         }
       ],
       "queries": [
-        "android password manager",
-        "android privacy firewall"
+        "android backup app open source",
+        "android syncthing OR rclone"
       ],
       "pinned": [
-        "Kunzisoft/KeePassDX",
-        "bitwarden/android",
-        "M66B/NetGuard",
-        "celzero/rethink-app",
-        "beemdevelopment/Aegis",
-        "AdAway/AdAway",
-        "https://codeberg.org/mollyim/mollyim-android",
-        "https://gitlab.com/Nulide/FindMyDevice",
-        "ente-io/ente"
+        "NeoApplications/Neo-Backup",
+        "Catfriend1/syncthing-android",
+        "newhinton/Round-Sync",
+        "nextcloud/android",
+        "owncloud/android"
+      ]
+    },
+    {
+      "id": "finance-money",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "المالية وإدارة المصروفات",
+      "label_en": "Finance",
+      "description": "متابعة المصروفات، الميزانية، الفواتير، وتحويل العملات أوفلاين بدون تتبع.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Money"
+      ],
+      "keywords": [
+        "finance",
+        "budget",
+        "expense",
+        "money",
+        "accounting",
+        "ledger",
+        "currency",
+        "wallet",
+        "invoice",
+        "gnucash",
+        "firefly"
+      ],
+      "subcategories": [
+        {
+          "id": "budget-expenses",
+          "label": "ميزانية ومصروفات",
+          "keywords": [
+            "budget",
+            "expense",
+            "money",
+            "spending",
+            "firefly",
+            "paisa"
+          ]
+        },
+        {
+          "id": "currency-calc",
+          "label": "عملات ومحاسبة",
+          "keywords": [
+            "currency",
+            "converter",
+            "accounting",
+            "ledger",
+            "split",
+            "bill"
+          ]
+        }
+      ],
+      "queries": [
+        "android expense tracker open source",
+        "android budget app foss"
+      ],
+      "pinned": [
+        "mtotschnig/MyExpenses",
+        "RetroMusicPlayer/Paisa",
+        "f-droid/fdroidclient",
+        "cashew-app/cashew",
+        "banasiak/CoinFlip"
+      ]
+    },
+    {
+      "id": "business-work",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "الأعمال وإدارة المشاريع",
+      "label_en": "Business",
+      "description": "أدوات العمل الحر، تتبع ساعات العمل، الفواتير، وإدارة فرق العمل.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Office",
+        "Money"
+      ],
+      "keywords": [
+        "business",
+        "crm",
+        "erp",
+        "timesheet",
+        "time-tracker",
+        "invoice",
+        "kanban",
+        "project-management",
+        "work"
+      ],
+      "subcategories": [
+        {
+          "id": "time-billing",
+          "label": "تتبع الوقت والفواتير",
+          "keywords": [
+            "timesheet",
+            "time tracker",
+            "invoice",
+            "billing",
+            "shift"
+          ]
+        },
+        {
+          "id": "kanban-teams",
+          "label": "لوحات مهام وفرق",
+          "keywords": [
+            "kanban",
+            "deck",
+            "project",
+            "jira",
+            "gitlab",
+            "github"
+          ]
+        }
+      ],
+      "queries": [
+        "android time tracker open source",
+        "android kanban open source"
+      ],
+      "pinned": [
+        "stefan-niedermann/nextcloud-deck",
+        "Razeeman/Android-SimpleTimeTracker",
+        "johannesjo/super-productivity"
+      ]
+    },
+    {
+      "id": "shopping-utilities",
+      "group_id": "productivity-work",
+      "group_label": "الإنتاجية والملفات والأعمال",
+      "label": "أدوات التسوق والباركود",
+      "label_en": "Shopping Utilities",
+      "description": "قوائم التسوق، بطاقات الولاء أوفلاين، قراءة الباركود والـ QR ومقارنة الأسعار.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Money",
+        "Navigation"
+      ],
+      "keywords": [
+        "shopping",
+        "grocery",
+        "loyalty",
+        "barcode",
+        "qrcode",
+        "qr-code",
+        "catima",
+        "cart",
+        "receipt",
+        "scanner"
+      ],
+      "subcategories": [
+        {
+          "id": "loyalty-cards",
+          "label": "بطاقات الولاء",
+          "keywords": [
+            "loyalty",
+            "catima",
+            "pass",
+            "voucher",
+            "barcode"
+          ]
+        },
+        {
+          "id": "shopping-lists",
+          "label": "قوائم تسوق ومسح QR",
+          "keywords": [
+            "shopping",
+            "grocery",
+            "list",
+            "qr",
+            "scanner",
+            "openfoodfacts"
+          ]
+        }
+      ],
+      "queries": [
+        "android loyalty card open source",
+        "android qr barcode scanner foss"
+      ],
+      "pinned": [
+        "CatimaLoyalty/Android",
+        "openfoodfacts/smooth-app",
+        "SecUSo/privacy-friendly-shopping-list",
+        "markusfisch/BinaryEye"
       ]
     },
     {
       "id": "dev-android-tools",
-      "group_id": "dev-ai",
-      "group_label": "المطورون والذكاء الاصطناعي",
-      "label": "أدوات نظام ومطورين",
-      "description": "متتبعات التحديثات من GitHub وتطبيقات الطرفية (Terminal) وأدوات النظام والمطورين.",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "أدوات المطورين",
+      "label_en": "Developer Tools",
+      "description": "محررات أكواد، عملاء Git وSSH، طرفيات Termux، وفحص API وقواعد البيانات.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
-      "min_stars": 10,
-      "max_check": 20,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Development"
+      ],
+      "keywords": [
+        "developer",
+        "ide",
+        "git",
+        "terminal",
+        "termux",
+        "ssh",
+        "api",
+        "http",
+        "database",
+        "sql",
+        "code editor",
+        "debug",
+        "logcat",
+        "adb",
+        "obtainium"
+      ],
       "subcategories": [
         {
-          "id": "updaters-stores",
-          "label": "متتبعات التحديث ومتاجر FOSS",
+          "id": "ides-editors",
+          "label": "بيئات تطوير ومحررات",
           "keywords": [
-            "obtainium",
-            "fdroid",
-            "f-droid",
-            "updater",
-            "store"
+            "ide",
+            "code editor",
+            "acode",
+            "androidide",
+            "sora",
+            "syntax"
           ]
         },
         {
-          "id": "terminal-git-root",
-          "label": "طرفية و Git وأدوات نظام",
+          "id": "terminals-ssh",
+          "label": "طرفيات وSSH",
           "keywords": [
-            "terminal",
             "termux",
-            "git",
+            "terminal",
             "ssh",
-            "root",
-            "magisk",
-            "kernelsu"
+            "shell",
+            "console",
+            "connectbot"
+          ]
+        },
+        {
+          "id": "git-api-db",
+          "label": "Git وAPI وقواعد بيانات",
+          "keywords": [
+            "git",
+            "api",
+            "http",
+            "sql",
+            "database",
+            "debug",
+            "logcat",
+            "adb"
+          ]
+        },
+        {
+          "id": "stores-updaters",
+          "label": "متاجر ومديرو تحديث",
+          "keywords": [
+            "obtainium",
+            "fdroid",
+            "store",
+            "updater",
+            "aurora",
+            "neo-store"
           ]
         }
       ],
       "queries": [
         "android app updater github",
         "android terminal emulator",
-        "fdroid client android"
+        "fdroid client android",
+        "android terminal ide",
+        "android packet capture",
+        "android github updater",
+        "android code editor",
+        "android git client open source",
+        "android ssh terminal open source",
+        "android code editor apk"
       ],
       "pinned": [
         "ImranR98/Obtainium",
@@ -627,56 +583,2703 @@
         "https://gitlab.com/fdroid/fdroidclient",
         "https://codeberg.org/Freeyourgadget/Gadgetbridge",
         "localsend/localsend",
-        "syncthing/syncthing-android"
+        "syncthing/syncthing-android",
+        "termux/termux-api",
+        "KDE/kdeconnect-android",
+        "MuntashirAkon/AppManager",
+        "soralis0912/Obtainium",
+        "Acode-Foundation/Acode",
+        "AndroidIDEOfficial/AndroidIDE",
+        "Rosemoe/sora-editor",
+        "httptoolkit/httptoolkit-android",
+        "PCAPdroid/PCAPdroid",
+        "emanuele-f/PCAPdroid",
+        "LiskovSoft/SmartTube",
+        "SagerNet/sing-box-for-android",
+        "MatsuriDayo/NekoBoxForAndroid",
+        "connectbot/connectbot"
+      ]
+    },
+    {
+      "id": "reverse-engineering",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "هندسة عكسية وفحص APK",
+      "label_en": "APK Analysis & RE",
+      "description": "أدوات فحص وتحليل الحزم والمكتبات والصلاحيات والـ Split APKs لأغراض التعلم والأمان.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Development",
+        "System"
+      ],
+      "keywords": [
+        "apk",
+        "smali",
+        "decompile",
+        "antisplit",
+        "libchecker",
+        "appmanager",
+        "shizuku",
+        "magisk",
+        "kernelsu",
+        "lsposed",
+        "revanced"
+      ],
+      "subcategories": [
+        {
+          "id": "apk-inspect",
+          "label": "فحص الحزم والمكتبات",
+          "keywords": [
+            "appmanager",
+            "libchecker",
+            "manifest",
+            "inspector",
+            "analyzer"
+          ]
+        },
+        {
+          "id": "split-system",
+          "label": "دمج Split وأدوات نظام",
+          "keywords": [
+            "antisplit",
+            "shizuku",
+            "magisk",
+            "kernelsu",
+            "lsposed",
+            "sai"
+          ]
+        }
+      ],
+      "queries": [
+        "android reverse engineering",
+        "android apk editor",
+        "android apk analyzer",
+        "topic:shizuku",
+        "android xposed module",
+        "android apk analyzer open source"
+      ],
+      "pinned": [
+        "ReVanced/revanced-manager",
+        "MuntashirAkon/AppManager",
+        "LibChecker/LibChecker",
+        "AbdurazaaqMohammed/AntiSplit-M",
+        "RikkaApps/Shizuku",
+        "tiann/KernelSU",
+        "topjohnwu/Magisk",
+        "LSPosed/LSPosed",
+        "PerformanC/ReZygisk",
+        "zacharee/InstallWithOptions",
+        "Aefyr/SAI"
+      ]
+    },
+    {
+      "id": "system-utilities",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "أدوات النظام والمراقبة",
+      "label_en": "System Utilities",
+      "description": "مراقبة البطارية والمعالج، الأتمتة، النسخ، الإشعارات، وأدوات النظام اليومية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "System"
+      ],
+      "keywords": [
+        "system",
+        "battery",
+        "cpu",
+        "monitor",
+        "sensor",
+        "automation",
+        "clipboard",
+        "usb",
+        "flashlight",
+        "calculator",
+        "benchmark",
+        "device info"
+      ],
+      "subcategories": [
+        {
+          "id": "monitors",
+          "label": "مراقبة العتاد والبطارية",
+          "keywords": [
+            "battery",
+            "cpu",
+            "ram",
+            "sensor",
+            "device",
+            "info",
+            "monitor"
+          ]
+        },
+        {
+          "id": "automation-utils",
+          "label": "أتمتة ومرافق يومية",
+          "keywords": [
+            "automation",
+            "keymapper",
+            "macro",
+            "clipboard",
+            "calculator",
+            "clock"
+          ]
+        }
+      ],
+      "queries": [
+        "android system monitor open source",
+        "android battery monitor foss"
+      ],
+      "pinned": [
+        "KeyMapperOrg/KeyMapper",
+        "FossifyOrg/Calculator",
+        "FossifyOrg/Clock",
+        "FossifyOrg/Flashlight",
+        "MuntashirAkon/AppManager"
+      ]
+    },
+    {
+      "id": "launchers-customization",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "التخصيص واللانشرات والكيبورد",
+      "label_en": "Personalization",
+      "description": "لانشرات سريعة بدون إعلانات، لوحات مفاتيح أوفلاين، حزم أيقونات، وخلفيات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Theming",
+        "System"
+      ],
+      "keywords": [
+        "launcher",
+        "keyboard",
+        "ime",
+        "theme",
+        "wallpaper",
+        "icon pack",
+        "widget",
+        "minimal",
+        "customization",
+        "heliboard",
+        "lawnchair"
+      ],
+      "subcategories": [
+        {
+          "id": "launchers",
+          "label": "لانشرات",
+          "keywords": [
+            "launcher",
+            "lawnchair",
+            "kiss",
+            "kvaesitso",
+            "olauncher"
+          ]
+        },
+        {
+          "id": "keyboards",
+          "label": "لوحات مفاتيح",
+          "keywords": [
+            "keyboard",
+            "ime",
+            "heliboard",
+            "florisboard",
+            "unexpected"
+          ]
+        },
+        {
+          "id": "themes-walls",
+          "label": "خلفيات وأيقونات",
+          "keywords": [
+            "wallpaper",
+            "icon",
+            "theme",
+            "widget"
+          ]
+        }
+      ],
+      "queries": [
+        "android launcher open source",
+        "android keyboard open source",
+        "android weather app foss",
+        "fossify android",
+        "android keyboard foss"
+      ],
+      "pinned": [
+        "LawnchairLauncher/lawnchair",
+        "MM2-0/Kvaesitso",
+        "Neamar/KISS",
+        "tanujnotes/Olauncher",
+        "Helium314/HeliBoard",
+        "florisboard/florisboard",
+        "Julow/Unexpected-Keyboard",
+        "breezy-weather/breezy-weather",
+        "FossifyOrg/Gallery",
+        "FossifyOrg/Camera",
+        "FossifyOrg/Calculator",
+        "FossifyOrg/Keyboard",
+        "FossifyOrg/Launcher",
+        "IacobIonut01/Gallery",
+        "deckerst/aves",
+        "Kunzisoft/AndroidClearWave",
+        "KeyMapper/KeyMapper"
+      ]
+    },
+    {
+      "id": "accessibility-tools",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "إمكانية الوصول والمساعدة",
+      "label_en": "Accessibility",
+      "description": "قارئات الشاشة، التكبير، قراءة النصوص صوتيًا (TTS)، وأدوات تسهيل الاستخدام.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "System",
+        "Reading"
+      ],
+      "keywords": [
+        "accessibility",
+        "a11y",
+        "screen-reader",
+        "braille",
+        "tts",
+        "text-to-speech",
+        "magnifier",
+        "caption",
+        "dyslexia",
+        "hearing",
+        "vision"
+      ],
+      "subcategories": [
+        {
+          "id": "tts-speech",
+          "label": "قراءة نصية وصوتية",
+          "keywords": [
+            "tts",
+            "speech",
+            "rhvoice",
+            "espeak",
+            "sherpa",
+            "caption"
+          ]
+        },
+        {
+          "id": "vision-motor",
+          "label": "دعم البصر والحركة",
+          "keywords": [
+            "accessibility",
+            "magnifier",
+            "braille",
+            "contrast",
+            "hearing"
+          ]
+        }
+      ],
+      "queries": [
+        "android accessibility open source",
+        "android tts engine open source"
+      ],
+      "pinned": [
+        "RHVoice/RHVoice",
+        "k2-fsa/sherpa-onnx",
+        "futo-org/voice-input"
+      ]
+    },
+    {
+      "id": "re-tools",
+      "group_id": "dev-infra",
+      "group_label": "أدوات المطورين والنظام والبنية التحتية",
+      "label": "البنية التحتية المفتوحة وأدوات التحليل",
+      "label_en": "Open-Source Infrastructure",
+      "description": "أدوات البناء، التفكيك، التوقيع، SDKs، ومكتبات البنية التحتية لمطوري أندرويد.",
+      "type": "engine",
+      "require_apk": false,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Development"
+      ],
+      "keywords": [
+        "infrastructure",
+        "sdk",
+        "framework",
+        "library",
+        "compiler",
+        "decompiler",
+        "apktool",
+        "jadx",
+        "ghidra",
+        "frida",
+        "gradle",
+        "build",
+        "ci",
+        "fdroidserver"
+      ],
+      "subcategories": [
+        {
+          "id": "re-analysis",
+          "label": "تحليل وتفكيك ثنائي",
+          "keywords": [
+            "jadx",
+            "apktool",
+            "ghidra",
+            "frida",
+            "radare",
+            "rizin",
+            "smali"
+          ]
+        },
+        {
+          "id": "build-infra",
+          "label": "بنية تحتية ومكتبات",
+          "keywords": [
+            "sdk",
+            "framework",
+            "library",
+            "fdroid",
+            "gradle",
+            "compiler",
+            "signer"
+          ]
+        }
+      ],
+      "queries": [
+        "apk reverse engineering",
+        "smali decompiler",
+        "dex decompiler",
+        "smali patcher",
+        "android open source sdk library",
+        "apk decompiler OR signer"
+      ],
+      "pinned": [
+        "skylot/jadx",
+        "iBotPeaches/Apktool",
+        "frida/frida",
+        "NationalSecurityAgency/ghidra",
+        "androguard/androguard",
+        "MobSF/Mobile-Security-Framework-MobSF",
+        "patrickfav/uber-apk-signer",
+        "radareorg/radare2",
+        "rizinorg/rizin",
+        "REAndroid/APKEditor",
+        "Konloch/bytecode-viewer",
+        "CalebFenton/simplify"
       ]
     },
     {
       "id": "local-ai",
-      "group_id": "dev-ai",
-      "group_label": "المطورون والذكاء الاصطناعي",
-      "label": "ذكاء اصطناعي محلي",
-      "description": "تطبيقات تشغيل النماذج اللغوية (LLM) والتعرف الصوتي (Whisper) محليًا على أندرويد بدون سحابة.",
+      "group_id": "ai-ml",
+      "group_label": "الذكاء الاصطناعي وتعلّم الآلة",
+      "label": "الذكاء الاصطناعي وتطبيقات AI",
+      "label_en": "Artificial Intelligence",
+      "description": "تطبيقات تشغيل نماذج LLM محليًا، المساعدات الذكية، الترجمة الأوفلاين، والإملاء الصوتي.",
       "type": "app",
       "require_apk": true,
-      "days_active": 300,
-      "min_stars": 10,
-      "max_check": 16,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Science & Education",
+        "Writing"
+      ],
+      "keywords": [
+        "llm",
+        "ai",
+        "gpt",
+        "ollama",
+        "gguf",
+        "chatbot",
+        "whisper",
+        "ocr",
+        "translate",
+        "translation",
+        "voice",
+        "pocketpal",
+        "chatterui",
+        "on-device"
+      ],
       "subcategories": [
         {
-          "id": "on-device-llm",
-          "label": "نماذج لغوية محلية (LLM)",
+          "id": "local-llm",
+          "label": "نماذج LLM محلية",
           "keywords": [
             "llm",
-            "llama",
             "gguf",
+            "llama",
             "ollama",
-            "chat",
-            "local-ai",
-            "on-device"
+            "pocketpal",
+            "chatterui",
+            "maid"
           ]
         },
         {
-          "id": "speech-ocr-vision",
-          "label": "صوت و OCR ورؤية محلية",
+          "id": "speech-ocr-trans",
+          "label": "صوت وOCR وترجمة",
           "keywords": [
             "whisper",
             "stt",
             "tts",
-            "voice",
             "ocr",
-            "vision"
+            "translate",
+            "translation",
+            "voice"
           ]
         }
       ],
       "queries": [
         "android local llm apk",
         "android llama.cpp offline",
-        "android whisper offline"
+        "android whisper offline",
+        "android local llm",
+        "android offline ai",
+        "android whisper stt",
+        "android on-device ocr",
+        "android offline ai translator OR ocr"
       ],
       "pinned": [
         "a-ghorbani/pocketpal-ai",
         "Vali-98/ChatterUI",
-        "woheller69/whisperIME"
+        "woheller69/whisperIME",
+        "Maid-app/maid",
+        "Mobile-Artificial-Intelligence/maid",
+        "k2-fsa/sherpa-onnx",
+        "mlc-ai/mlc-llm",
+        "alibaba/MNN",
+        "Futo-org/voice-input",
+        "futo-org/android-keyboard",
+        "Siddharth-25/offline-llm-android",
+        "ggerganov/llama.cpp",
+        "rhasspy/piper",
+        "LibreTranslate/LibreTranslate"
+      ]
+    },
+    {
+      "id": "ai-engines-ml",
+      "group_id": "ai-ml",
+      "group_label": "الذكاء الاصطناعي وتعلّم الآلة",
+      "label": "تعلّم الآلة ومحركات الاستدلال",
+      "label_en": "Machine Learning",
+      "description": "محركات الاستدلال على الجهاز (ONNX, llama.cpp, ExecuTorch, MNN)، الرؤية الحاسوبية، وASR/TTS.",
+      "type": "engine",
+      "require_apk": false,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Development",
+        "Science & Education"
+      ],
+      "keywords": [
+        "machine-learning",
+        "ml",
+        "deep-learning",
+        "inference",
+        "onnx",
+        "tflite",
+        "litert",
+        "executorch",
+        "llama.cpp",
+        "whisper.cpp",
+        "computer-vision",
+        "nlp",
+        "asr",
+        "tts"
+      ],
+      "subcategories": [
+        {
+          "id": "inference-runtimes",
+          "label": "محركات استدلال",
+          "keywords": [
+            "llama",
+            "onnx",
+            "executorch",
+            "mnn",
+            "mlc",
+            "litert",
+            "mediapipe"
+          ]
+        },
+        {
+          "id": "cv-speech-nlp",
+          "label": "رؤية حاسوبية وصوت",
+          "keywords": [
+            "whisper",
+            "sherpa",
+            "ocr",
+            "paddleocr",
+            "tesseract",
+            "piper",
+            "kokoro"
+          ]
+        }
+      ],
+      "queries": [
+        "on-device llm inference android",
+        "offline tts stt whisper android",
+        "arabic ocr engine open source",
+        "llama.cpp OR executorch OR onnxruntime mobile",
+        "android on-device machine learning",
+        "mobile llm inference engine"
+      ],
+      "pinned": [
+        "ggml-org/llama.cpp",
+        "ggml-org/whisper.cpp",
+        "k2-fsa/sherpa-onnx",
+        "pytorch/executorch",
+        "alibaba/MNN",
+        "microsoft/onnxruntime",
+        "mlc-ai/mlc-llm",
+        "PaddlePaddle/PaddleOCR",
+        "tesseract-ocr/tesseract",
+        "rhasspy/piper",
+        "hexgrad/kokoro",
+        "openai/whisper",
+        "ollama/ollama",
+        "google-ai-edge/LiteRT",
+        "google-ai-edge/mediapipe"
+      ]
+    },
+    {
+      "id": "privacy-security",
+      "group_id": "privacy-sec-net",
+      "group_label": "الخصوصية والأمان والإنترنت والشبكات",
+      "label": "الخصوصية وحماية البيانات",
+      "label_en": "Privacy",
+      "description": "منع التتبّع والإعلانات، تشفير الملفات، DNS خاص، وحماية الخصوصية اليومية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Security",
+        "Internet"
+      ],
+      "keywords": [
+        "privacy",
+        "tracker",
+        "adblock",
+        "adaway",
+        "dns",
+        "tor",
+        "degoogle",
+        "metadata",
+        "exif",
+        "scramble",
+        "vault",
+        "ente",
+        "findmydevice"
+      ],
+      "subcategories": [
+        {
+          "id": "anti-tracking",
+          "label": "منع تتبع وإعلانات",
+          "keywords": [
+            "adaway",
+            "rethink",
+            "netguard",
+            "dns",
+            "tracker",
+            "adblock",
+            "exif"
+          ]
+        },
+        {
+          "id": "encrypted-vaults",
+          "label": "خزائن وخصوصية صور",
+          "keywords": [
+            "ente",
+            "cryptomator",
+            "vault",
+            "encrypt",
+            "findmydevice"
+          ]
+        }
+      ],
+      "queries": [
+        "android password manager",
+        "android privacy firewall",
+        "android firewall dns",
+        "android 2fa totp",
+        "android privacy vault",
+        "android privacy app foss",
+        "android adblock dns open source"
+      ],
+      "pinned": [
+        "Kunzisoft/KeePassDX",
+        "bitwarden/android",
+        "M66B/NetGuard",
+        "celzero/rethink-app",
+        "beemdevelopment/Aegis",
+        "AdAway/AdAway",
+        "https://codeberg.org/mollyim/mollyim-android",
+        "https://gitlab.com/Nulide/FindMyDevice",
+        "ente-io/ente",
+        "Tutanota/tutanota",
+        "ProtonMail/android-mail",
+        "GrapheneOS/Auditor",
+        "Divested-Mobile/Hypatia",
+        "SecUSo/privacy-friendly-pedometer",
+        "DP-3T/dp3t-app-android-ch",
+        "cryptomator/android",
+        "BitBoxSwiss/bitbox-wallet-app",
+        "f-droid/fdroid-website",
+        "open-keychain/open-keychain",
+        "PhilippC/keepass2android"
+      ]
+    },
+    {
+      "id": "security-tools",
+      "group_id": "privacy-sec-net",
+      "group_label": "الخصوصية والأمان والإنترنت والشبكات",
+      "label": "الأمان وكلمات المرور و2FA",
+      "label_en": "Security",
+      "description": "مديرو كلمات المرور المشفرة، المصادقة الثنائية TOTP، التوقيع GPG، وفحص الأمان.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Security"
+      ],
+      "keywords": [
+        "security",
+        "password",
+        "keepass",
+        "bitwarden",
+        "2fa",
+        "totp",
+        "otp",
+        "aegis",
+        "pgp",
+        "gpg",
+        "yubikey",
+        "passkey",
+        "auditor",
+        "antivirus"
+      ],
+      "subcategories": [
+        {
+          "id": "passwords",
+          "label": "كلمات مرور",
+          "keywords": [
+            "keepass",
+            "bitwarden",
+            "password",
+            "passkey",
+            "vault"
+          ]
+        },
+        {
+          "id": "2fa-crypto",
+          "label": "مصادقة ثنائية وتشفير",
+          "keywords": [
+            "aegis",
+            "2fa",
+            "totp",
+            "otp",
+            "openkeychain",
+            "gpg",
+            "pgp",
+            "auditor"
+          ]
+        }
+      ],
+      "queries": [
+        "android password manager open source",
+        "android 2fa authenticator foss"
+      ],
+      "pinned": [
+        "bitwarden/android",
+        "Kunzisoft/KeePassDX",
+        "beemdevelopment/Aegis",
+        "open-keychain/open-keychain",
+        "GrapheneOS/Auditor",
+        "Divested-Mobile/Hypatia"
+      ]
+    },
+    {
+      "id": "browsers-networking",
+      "group_id": "privacy-sec-net",
+      "group_label": "الخصوصية والأمان والإنترنت والشبكات",
+      "label": "الإنترنت والمتصفحات",
+      "label_en": "Internet & Browsers",
+      "description": "متصفحات سريعة تحترم الخصوصية، إضافات الويب، ومديرو التنزيل المفتوحون.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Internet"
+      ],
+      "keywords": [
+        "browser",
+        "firefox",
+        "cromite",
+        "brave",
+        "iceraven",
+        "ironfox",
+        "webview",
+        "download",
+        "torrent",
+        "internet",
+        "web"
+      ],
+      "subcategories": [
+        {
+          "id": "browsers",
+          "label": "متصفحات خصوصية",
+          "keywords": [
+            "browser",
+            "cromite",
+            "firefox",
+            "brave",
+            "iceraven",
+            "ironfox",
+            "falkon"
+          ]
+        },
+        {
+          "id": "downloaders",
+          "label": "مديرو تنزيل وتورنت",
+          "keywords": [
+            "download",
+            "torrent",
+            "libretorrent",
+            "aria2",
+            "seal",
+            "ytdlnis"
+          ]
+        }
+      ],
+      "queries": [
+        "android browser privacy topic:android",
+        "android vpn wireguard dns",
+        "android adblock firewall",
+        "cromite OR ironfox OR mullvad android",
+        "android privacy browser open source",
+        "android torrent downloader foss"
+      ],
+      "pinned": [
+        "uazo/cromite",
+        "guardianproject/orbot-android",
+        "WireGuard/wireguard-android",
+        "mullvad/mullvadvpn-app",
+        "2dust/v2rayNG",
+        "SagerNet/sing-box",
+        "krlvm/PowerTunnel-Android",
+        "celzero/rethink-app",
+        "brave/brave-browser",
+        "mozilla-mobile/firefox-android",
+        "I2P/i2p.android.base",
+        "tailscale/tailscale-android",
+        "netbirdio/netbird",
+        "kiwibrowser/src.next",
+        "fork-maintainers/iceraven-browser",
+        "proninyaroslav/libretorrent",
+        "JunkFood02/Seal",
+        "deniscerri/ytdlnis"
+      ]
+    },
+    {
+      "id": "networking-tools",
+      "group_id": "privacy-sec-net",
+      "group_label": "الخصوصية والأمان والإنترنت والشبكات",
+      "label": "الشبكات وVPN وتحليل الحزم",
+      "label_en": "Networking",
+      "description": "عملاء WireGuard وVPN وTor، فحص الواي فاي والشبكة المحلية، وتحليل الحزم PCAPdroid.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Connectivity",
+        "Internet",
+        "Security"
+      ],
+      "keywords": [
+        "network",
+        "vpn",
+        "wireguard",
+        "tailscale",
+        "tor",
+        "orbot",
+        "proxy",
+        "v2ray",
+        "sing-box",
+        "wifi",
+        "ping",
+        "pcap",
+        "packet",
+        "dns",
+        "ssh"
+      ],
+      "subcategories": [
+        {
+          "id": "vpn-mesh",
+          "label": "VPN وشبكات Mesh",
+          "keywords": [
+            "wireguard",
+            "mullvad",
+            "tailscale",
+            "netbird",
+            "orbot",
+            "tor",
+            "v2ray",
+            "sing-box"
+          ]
+        },
+        {
+          "id": "diagnostics",
+          "label": "فحص الشبكة والواي فاي",
+          "keywords": [
+            "pcap",
+            "wifi",
+            "analyzer",
+            "ping",
+            "dns",
+            "port",
+            "scanner"
+          ]
+        }
+      ],
+      "queries": [
+        "android wireguard OR vpn open source",
+        "android wifi network analyzer foss"
+      ],
+      "pinned": [
+        "WireGuard/wireguard-android",
+        "guardianproject/orbot-android",
+        "mullvad/mullvadvpn-app",
+        "emanuele-f/PCAPdroid",
+        "VREMSoftwareDevelopment/WiFiAnalyzer",
+        "2dust/v2rayNG"
+      ]
+    },
+    {
+      "id": "communication-messaging",
+      "group_id": "comm-social-news",
+      "group_label": "التواصل والشبكات الاجتماعية والأخبار",
+      "label": "التواصل والمراسلة والبريد",
+      "label_en": "Communication",
+      "description": "تطبيقات المحادثات المشفرة، البريد الإلكتروني الحر، الرسائل SMS، والمكالمات الصوتية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Phone & SMS",
+        "Internet"
+      ],
+      "keywords": [
+        "messenger",
+        "messaging",
+        "chat",
+        "signal",
+        "molly",
+        "matrix",
+        "element",
+        "xmpp",
+        "email",
+        "mail",
+        "thunderbird",
+        "fairemail",
+        "sms",
+        "phone",
+        "contacts",
+        "voip",
+        "sip",
+        "deltachat",
+        "simplex"
+      ],
+      "subcategories": [
+        {
+          "id": "chat-e2e",
+          "label": "مراسلة مشفّرة",
+          "keywords": [
+            "signal",
+            "molly",
+            "matrix",
+            "element",
+            "simplex",
+            "xmpp",
+            "conversations",
+            "deltachat"
+          ]
+        },
+        {
+          "id": "email-sms",
+          "label": "بريد إلكتروني وSMS",
+          "keywords": [
+            "email",
+            "mail",
+            "thunderbird",
+            "fairemail",
+            "sms",
+            "messages",
+            "quik",
+            "phone"
+          ]
+        }
+      ],
+      "queries": [
+        "android encrypted messenger",
+        "android email client open source",
+        "android matrix OR xmpp client",
+        "android sms mms open source",
+        "android encrypted chat open source",
+        "android email client foss"
+      ],
+      "pinned": [
+        "https://codeberg.org/mollyim/mollyim-android",
+        "signalapp/Signal-Android",
+        "element-hq/element-x-android",
+        "thunderbird/thunderbird-android",
+        "M66B/FairEmail",
+        "simplex-chat/simplex-chat",
+        "iNPUTmice/Conversations",
+        "deltachat/deltachat-android",
+        "meshtastic/Meshtastic-Android",
+        "FossifyOrg/Messages",
+        "FossifyOrg/Phone",
+        "FossifyOrg/Contacts",
+        "QKSMS/QKSMS",
+        "octoshrimpy/quik",
+        "DrKLO/Telegram",
+        "Telegram-FOSS-Team/Telegram-FOSS"
+      ]
+    },
+    {
+      "id": "social-networking",
+      "group_id": "comm-social-news",
+      "group_label": "التواصل والشبكات الاجتماعية والأخبار",
+      "label": "الشبكات الاجتماعية والـ Fediverse",
+      "label_en": "Social Networking",
+      "description": "عملاء Mastodon وLemmy وBluesky وPixelfed وReddit وNostr مفتوحو المصدر.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Internet"
+      ],
+      "keywords": [
+        "social",
+        "mastodon",
+        "fediverse",
+        "lemmy",
+        "reddit",
+        "bluesky",
+        "nostr",
+        "pixelfed",
+        "tusky",
+        "infinity",
+        "forum",
+        "community"
+      ],
+      "subcategories": [
+        {
+          "id": "fediverse",
+          "label": "Fediverse وMastodon",
+          "keywords": [
+            "mastodon",
+            "tusky",
+            "fedilab",
+            "lemmy",
+            "pixelfed",
+            "misskey"
+          ]
+        },
+        {
+          "id": "forums-alt",
+          "label": "منتديات وNostr",
+          "keywords": [
+            "reddit",
+            "infinity",
+            "nostr",
+            "amethyst",
+            "bluesky",
+            "forum"
+          ]
+        }
+      ],
+      "queries": [
+        "android mastodon OR lemmy client",
+        "android nostr OR fediverse app"
+      ],
+      "pinned": [
+        "tuskyapp/Tusky",
+        "Docile-Alligator/Infinity-For-Reddit",
+        "vitorpamplona/amethyst",
+        "jerboa-app/jerboa",
+        "moshidon/Moshidon"
+      ]
+    },
+    {
+      "id": "news-rss",
+      "group_id": "comm-social-news",
+      "group_label": "التواصل والشبكات الاجتماعية والأخبار",
+      "label": "الأخبار وقارئات RSS",
+      "label_en": "News & RSS",
+      "description": "قارئات أخبار RSS وAtom أوفلاين، تجميع المقالات، والقراءة الهادئة بدون خوارزميات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Reading",
+        "Internet"
+      ],
+      "keywords": [
+        "rss",
+        "atom",
+        "feed",
+        "news",
+        "feeder",
+        "readyou",
+        "freshrss",
+        "miniflux",
+        "wallabag",
+        "article",
+        "newspaper"
+      ],
+      "subcategories": [
+        {
+          "id": "rss-clients",
+          "label": "قارئات RSS/Atom",
+          "keywords": [
+            "rss",
+            "atom",
+            "feeder",
+            "readyou",
+            "freshrss",
+            "feed"
+          ]
+        },
+        {
+          "id": "read-later",
+          "label": "حفظ المقالات",
+          "keywords": [
+            "wallabag",
+            "read-later",
+            "bookmark",
+            "article",
+            "news"
+          ]
+        }
+      ],
+      "queries": [
+        "android rss reader foss",
+        "android news reader open source"
+      ],
+      "pinned": [
+        "Ashinch/ReadYou",
+        "spacecowboy/Feeder",
+        "wallabag/android-app",
+        "jocmp/capyreader"
+      ]
+    },
+    {
+      "id": "education",
+      "group_id": "edu-sci-med",
+      "group_label": "التعليم والعلوم والرياضيات والطب",
+      "label": "التعليم وتعلّم اللغات",
+      "label_en": "Education",
+      "description": "البطاقات التعليمية Anki، القواميس أوفلاين، تعلّم اللغات، وتطبيقات المذاكرة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Science & Education"
+      ],
+      "keywords": [
+        "education",
+        "learning",
+        "anki",
+        "flashcard",
+        "language",
+        "dictionary",
+        "wiki",
+        "kiwix",
+        "study",
+        "school",
+        "course",
+        "quiz",
+        "vocabulary"
+      ],
+      "subcategories": [
+        {
+          "id": "flashcards-lang",
+          "label": "بطاقات ولغات",
+          "keywords": [
+            "anki",
+            "flashcard",
+            "language",
+            "vocabulary",
+            "dictionary",
+            "quiz"
+          ]
+        },
+        {
+          "id": "offline-wiki",
+          "label": "موسوعات أوفلاين",
+          "keywords": [
+            "kiwix",
+            "wikipedia",
+            "encyclopedia",
+            "course",
+            "study"
+          ]
+        }
+      ],
+      "queries": [
+        "android flashcards learning open source",
+        "android offline dictionary OR wikipedia"
+      ],
+      "pinned": [
+        "ankidroid/Anki-Android",
+        "kiwix/kiwix-android",
+        "wikimedia/apps-android-wikipedia",
+        "aarddict/android"
+      ]
+    },
+    {
+      "id": "science",
+      "group_id": "edu-sci-med",
+      "group_label": "التعليم والعلوم والرياضيات والطب",
+      "label": "العلوم والفلك والمختبر",
+      "label_en": "Science",
+      "description": "تطبيقات الفلك، الفيزياء، الكيمياء، الجدول الدوري، ومستشعرات القياس العلمي.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Science & Education"
+      ],
+      "keywords": [
+        "science",
+        "astronomy",
+        "physics",
+        "chemistry",
+        "periodic-table",
+        "biology",
+        "sensor",
+        "oscilloscope",
+        "spectrometer",
+        "satellite",
+        "planetarium",
+        "stellarium"
+      ],
+      "subcategories": [
+        {
+          "id": "astronomy-space",
+          "label": "فلك وفضاء",
+          "keywords": [
+            "astronomy",
+            "sky",
+            "star",
+            "satellite",
+            "planet",
+            "moon",
+            "sun"
+          ]
+        },
+        {
+          "id": "lab-chem-phys",
+          "label": "فيزياء وكيمياء ومختبر",
+          "keywords": [
+            "chemistry",
+            "periodic",
+            "physics",
+            "sensor",
+            "phyphox",
+            "science"
+          ]
+        }
+      ],
+      "queries": [
+        "android astronomy OR science app open source",
+        "android physics OR chemistry open source"
+      ],
+      "pinned": [
+        "sky-map-team/stardroid",
+        "phyphox/phyphox-android",
+        "ultrasonic/ultrasonic",
+        "Look4Sat/Look4Sat"
+      ]
+    },
+    {
+      "id": "mathematics",
+      "group_id": "edu-sci-med",
+      "group_label": "التعليم والعلوم والرياضيات والطب",
+      "label": "الرياضيات والآلات الحاسبة",
+      "label_en": "Mathematics",
+      "description": "آلات حاسبة علمية ورسوم بيانية، جبر، هندسة، ومحولات وحدات دقيقة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Science & Education"
+      ],
+      "keywords": [
+        "math",
+        "mathematics",
+        "calculator",
+        "graphing",
+        "algebra",
+        "geometry",
+        "latex",
+        "matrix",
+        "statistics",
+        "unit-converter",
+        "symbolic"
+      ],
+      "subcategories": [
+        {
+          "id": "scientific-calc",
+          "label": "آلات حاسبة علمية",
+          "keywords": [
+            "calculator",
+            "graphing",
+            "scientific",
+            "rpn",
+            "matrix",
+            "unit"
+          ]
+        },
+        {
+          "id": "math-practice",
+          "label": "جبر ورياضيات",
+          "keywords": [
+            "math",
+            "algebra",
+            "geometry",
+            "equation",
+            "formula"
+          ]
+        }
+      ],
+      "queries": [
+        "android scientific calculator open source",
+        "android math graphing open source"
+      ],
+      "pinned": [
+        "Darkempire78/OpenCalc",
+        "sadellie/unitto",
+        "Xlythe/Calculator",
+        "SecUSo/privacy-friendly-unit-converter"
+      ]
+    },
+    {
+      "id": "medical-healthcare",
+      "group_id": "edu-sci-med",
+      "group_label": "التعليم والعلوم والرياضيات والطب",
+      "label": "التعليم الطبي والتمريض والرعاية",
+      "label_en": "Medical & Healthcare Education",
+      "description": "تطبيقات التشريح والمصطلحات الطبية، جرعات ومذكرات الأدوية، والإسعافات الأولية التعليمية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Science & Education",
+        "Sports & Health"
+      ],
+      "keywords": [
+        "medical",
+        "medicine",
+        "nursing",
+        "anatomy",
+        "clinical",
+        "first-aid",
+        "medication",
+        "pill",
+        "blood-pressure",
+        "vitals",
+        "ecg",
+        "pharmacy",
+        "healthcare",
+        "icd"
+      ],
+      "subcategories": [
+        {
+          "id": "med-edu",
+          "label": "تشريح وتعليم طبي",
+          "keywords": [
+            "anatomy",
+            "medical",
+            "nursing",
+            "clinical",
+            "first-aid",
+            "icd",
+            "terminology"
+          ]
+        },
+        {
+          "id": "med-track",
+          "label": "تذكير دوائي ومؤشرات",
+          "keywords": [
+            "medication",
+            "pill",
+            "blood-pressure",
+            "diabetes",
+            "glucose",
+            "meditimer"
+          ]
+        }
+      ],
+      "queries": [
+        "android medical OR anatomy open source",
+        "android medication reminder OR blood pressure foss"
+      ],
+      "pinned": [
+        "futsch1/medTimer",
+        "NightscoutFoundation/xDrip",
+        "SecUSo/privacy-friendly-blood-pressure",
+        "T-Rex96/Easy_xkcd"
+      ]
+    },
+    {
+      "id": "ebooks-rss-podcasts",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "الكتب الإلكترونية والقراءة",
+      "label_en": "Books & Reading",
+      "description": "قارئات الكتب EPUB وPDF وDjVu وKOReader والكتب الصوتية أوفلاين.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Reading"
+      ],
+      "keywords": [
+        "ebook",
+        "epub",
+        "pdf",
+        "djvu",
+        "koreader",
+        "librera",
+        "book",
+        "audiobook",
+        "reading",
+        "library",
+        "calibre",
+        "opds",
+        "readest"
+      ],
+      "subcategories": [
+        {
+          "id": "ebook-readers",
+          "label": "قارئات EPUB/PDF",
+          "keywords": [
+            "epub",
+            "pdf",
+            "koreader",
+            "librera",
+            "readest",
+            "calibre",
+            "book"
+          ]
+        },
+        {
+          "id": "audiobooks",
+          "label": "كتب صوتية",
+          "keywords": [
+            "audiobook",
+            "voice",
+            "audiobookshelf"
+          ]
+        }
+      ],
+      "queries": [
+        "android rss reader open source",
+        "android epub pdf reader",
+        "android podcast player foss",
+        "android audiobook player",
+        "android epub pdf reader open source",
+        "android audiobook player foss"
+      ],
+      "pinned": [
+        "koreader/koreader",
+        "foobnix/LibreraReader",
+        "AntennaPod/AntennaPod",
+        "Ashinch/ReadYou",
+        "spacecowboy/Feeder",
+        "YangDai2003/OpenReader-Android",
+        "PaulWoitaschek/Voice",
+        "advplyr/audiobookshelf-app",
+        "https://codeberg.org/y20k/transistor",
+        "FossifyOrg/Voice-Recorder",
+        "breezy-weather/breezy-weather",
+        "mueller-ma/OwnTracks",
+        "Notsyncing/Readest",
+        "readest/readest",
+        "A-EDev/NewsBlur"
+      ]
+    },
+    {
+      "id": "manga-novels",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "مانجا ومانهوا وروايات",
+      "label_en": "Manga & Light Novels",
+      "description": "أشهر قارئات المانجا والمانهوا والويبتون والروايات الخفيفة مفتوحة المصدر.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Reading",
+        "Multimedia"
+      ],
+      "keywords": [
+        "manga",
+        "manhwa",
+        "manhua",
+        "webtoon",
+        "novel",
+        "light-novel",
+        "comic",
+        "cbz",
+        "cbr",
+        "mihon",
+        "tachiyomi",
+        "komikku",
+        "kotatsu"
+      ],
+      "subcategories": [
+        {
+          "id": "manga-manhwa",
+          "label": "مانجا ومانهوا",
+          "keywords": [
+            "manga",
+            "manhwa",
+            "mihon",
+            "komikku",
+            "mangayomi",
+            "neko",
+            "kotatsu"
+          ]
+        },
+        {
+          "id": "light-novels",
+          "label": "روايات خفيفة",
+          "keywords": [
+            "novel",
+            "lnreader",
+            "quicknovel",
+            "shosetsu"
+          ]
+        }
+      ],
+      "queries": [
+        "android manga reader",
+        "android manhwa reader",
+        "android light novel reader",
+        "android comic reader",
+        "android manga reader open source"
+      ],
+      "pinned": [
+        "mihonapp/mihon",
+        "kodjodevf/mangayomi",
+        "komikku-app/komikku",
+        "LNReader/lnreader",
+        "aniyomiorg/aniyomi",
+        "nekomangaorg/Neko",
+        "LagradOst/QuickNovel",
+        "jays2kings/tachiyomiJ2K",
+        "yuzono/tachiyomiSY",
+        "yuzono/aniyomi-extensions",
+        "KotatsuApp/Kotatsu"
+      ]
+    },
+    {
+      "id": "media-players",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "الوسائط المتعددة",
+      "label_en": "Multimedia",
+      "description": "مشغلات وسائط شاملة، عملاء بث منزلي، وتنزيل وسائط مفتوحة المصدر بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Multimedia"
+      ],
+      "keywords": [
+        "multimedia",
+        "media",
+        "player",
+        "kodi",
+        "vlc",
+        "jellyfin",
+        "stream",
+        "dlna",
+        "cast",
+        "iptv",
+        "subtitle"
+      ],
+      "subcategories": [
+        {
+          "id": "universal-players",
+          "label": "مشغلات شاملة",
+          "keywords": [
+            "vlc",
+            "kodi",
+            "media",
+            "dlna",
+            "cast",
+            "iptv"
+          ]
+        },
+        {
+          "id": "media-download",
+          "label": "تنزيل ومعالجة",
+          "keywords": [
+            "yt-dlp",
+            "seal",
+            "ytdlnis",
+            "ffmpeg",
+            "converter"
+          ]
+        }
+      ],
+      "queries": [
+        "android video player",
+        "android music player open source",
+        "android video player mpv",
+        "android youtube client foss",
+        "android music player offline",
+        "android downloader yt-dlp",
+        "android media player open source",
+        "android yt-dlp downloader"
+      ],
+      "pinned": [
+        "anilbeesetti/nextplayer",
+        "mpv-android/mpv-android",
+        "TeamNewPipe/NewPipe",
+        "AntennaPod/AntennaPod",
+        "OxygenCobalt/Auxio",
+        "libre-tube/LibreTube",
+        "https://codeberg.org/y20k/transistor",
+        "OuterTune/OuterTune",
+        "FossifyOrg/Music-Player",
+        "FossifyOrg/Voice-Recorder",
+        "FossifyOrg/Gallery",
+        "ReVanced/revanced-manager",
+        "BravePipe/BravePipe",
+        "JunkFood02/Seal",
+        "deniscerri/ytdlnis",
+        "kieraneglin/pinchflat",
+        "SymphonyMP/Symphony",
+        "Naman14/TimberX",
+        "deckerst/aves",
+        "Braun-Daniel/OuterTune",
+        "MostafaGazar/VLC-Android",
+        "xbmc/xbmc"
+      ]
+    },
+    {
+      "id": "audio-music",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "الصوت والموسيقى والبودكاست",
+      "label_en": "Audio",
+      "description": "مشغلات موسيقى أوفلاين (FLAC/MP3)، بودكاست، راديو إنترنت، ومسجلات صوت نظيفة.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Multimedia"
+      ],
+      "keywords": [
+        "audio",
+        "music",
+        "mp3",
+        "flac",
+        "podcast",
+        "radio",
+        "recorder",
+        "equalizer",
+        "synth",
+        "tuner",
+        "metronome",
+        "auxio",
+        "antennapod",
+        "outertune"
+      ],
+      "subcategories": [
+        {
+          "id": "music-players",
+          "label": "مشغلات موسيقى",
+          "keywords": [
+            "music",
+            "auxio",
+            "outertune",
+            "symphony",
+            "flac",
+            "mp3",
+            "player"
+          ]
+        },
+        {
+          "id": "podcasts-radio",
+          "label": "بودكاست وراديو وتسجيل",
+          "keywords": [
+            "podcast",
+            "antennapod",
+            "radio",
+            "transistor",
+            "recorder",
+            "tuner"
+          ]
+        }
+      ],
+      "queries": [
+        "android music player open source",
+        "android podcast OR radio player foss"
+      ],
+      "pinned": [
+        "OxygenCobalt/Auxio",
+        "OuterTune/OuterTune",
+        "AntennaPod/AntennaPod",
+        "https://codeberg.org/y20k/transistor",
+        "FossifyOrg/Music-Player",
+        "FossifyOrg/Voice-Recorder"
+      ]
+    },
+    {
+      "id": "video-streaming",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "الفيديو والبث",
+      "label_en": "Video",
+      "description": "مشغلات فيديو متقدمة (mpv / ExoPlayer / NextPlayer) وعملاء يوتيوب وبث بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Multimedia"
+      ],
+      "keywords": [
+        "video",
+        "mpv",
+        "exoplayer",
+        "media3",
+        "youtube",
+        "newpipe",
+        "libretube",
+        "smarttube",
+        "peertube",
+        "twitch",
+        "hdr",
+        "subtitle"
+      ],
+      "subcategories": [
+        {
+          "id": "video-players",
+          "label": "مشغلات فيديو محلية",
+          "keywords": [
+            "mpv",
+            "nextplayer",
+            "exoplayer",
+            "video",
+            "hdr",
+            "subtitle"
+          ]
+        },
+        {
+          "id": "video-clients",
+          "label": "عملاء بث وفيديو",
+          "keywords": [
+            "youtube",
+            "newpipe",
+            "libretube",
+            "smarttube",
+            "peertube",
+            "grayjay",
+            "tubular"
+          ]
+        }
+      ],
+      "queries": [
+        "android video player open source",
+        "android youtube client foss"
+      ],
+      "pinned": [
+        "anilbeesetti/nextplayer",
+        "mpv-android/mpv-android",
+        "TeamNewPipe/NewPipe",
+        "libre-tube/LibreTube",
+        "yuliskov/SmartTube",
+        "polymorphicshade/Tubular"
+      ]
+    },
+    {
+      "id": "photography-camera",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "التصوير والكاميرا ومعارض الصور",
+      "label_en": "Photography",
+      "description": "تطبيقات كاميرا مفتوحة بدعم RAW، ومعارض صور سريعة ومشفرة بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Graphics",
+        "Multimedia"
+      ],
+      "keywords": [
+        "camera",
+        "photo",
+        "photography",
+        "gallery",
+        "raw",
+        "dng",
+        "exif",
+        "aves",
+        "opencamera",
+        "scanner",
+        "document-scanner"
+      ],
+      "subcategories": [
+        {
+          "id": "cameras",
+          "label": "تطبيقات كاميرا",
+          "keywords": [
+            "camera",
+            "raw",
+            "dng",
+            "opencamera",
+            "grapheneos"
+          ]
+        },
+        {
+          "id": "galleries",
+          "label": "معارض صور",
+          "keywords": [
+            "gallery",
+            "aves",
+            "photos",
+            "exif",
+            "viewer",
+            "ente"
+          ]
+        }
+      ],
+      "queries": [
+        "android gallery app open source",
+        "android camera app open source"
+      ],
+      "pinned": [
+        "deckerst/aves",
+        "FossifyOrg/Gallery",
+        "FossifyOrg/Camera",
+        "IacobIonut01/Gallery",
+        "GrapheneOS/Camera"
+      ]
+    },
+    {
+      "id": "graphics-design",
+      "group_id": "media-creative-read",
+      "group_label": "الوسائط والكتب والتصوير والتصميم",
+      "label": "الجرافيك والتصميم والرسم",
+      "label_en": "Graphics & Design",
+      "description": "تطبيقات الرسم، تعديل الصور، الفيكتور SVG، الألوان، والتصميم الإبداعي للأندرويد.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Graphics"
+      ],
+      "keywords": [
+        "graphics",
+        "design",
+        "draw",
+        "drawing",
+        "paint",
+        "image-editor",
+        "photo-editor",
+        "svg",
+        "vector",
+        "pixel-art",
+        "color",
+        "palette",
+        "resize",
+        "compress"
+      ],
+      "subcategories": [
+        {
+          "id": "photo-editing",
+          "label": "تعديل وضغط الصور",
+          "keywords": [
+            "image",
+            "editor",
+            "compress",
+            "resize",
+            "toolbox",
+            "filter",
+            "crop"
+          ]
+        },
+        {
+          "id": "drawing-art",
+          "label": "رسم وتصميم",
+          "keywords": [
+            "draw",
+            "paint",
+            "sketch",
+            "pixel",
+            "svg",
+            "color",
+            "palette"
+          ]
+        }
+      ],
+      "queries": [
+        "android image editor open source",
+        "android drawing paint app foss"
+      ],
+      "pinned": [
+        "T8RIN/ImageToolbox",
+        "FossifyOrg/Paint",
+        "Catrobat/Paintroid",
+        "MuntashirAkon/ColorPicker"
+      ]
+    },
+    {
+      "id": "quran-apps",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "القرآن والتجويد والحفظ",
+      "label_en": "Quran & Tajweed",
+      "description": "مصاحف إلكترونية مفتوحة المصدر بدون إعلانات، تحفيظ، تجويد، وتفسير أوفلاين.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Reading",
+        "Science & Education"
+      ],
+      "keywords": [
+        "quran",
+        "mushaf",
+        "tajweed",
+        "tafsir",
+        "hifz",
+        "recitation",
+        "tilawah",
+        "ayah",
+        "surah",
+        "قرآن",
+        "مصحف",
+        "تجويد"
+      ],
+      "subcategories": [
+        {
+          "id": "mushaf-read",
+          "label": "مصاحف وقراءة وتفسير",
+          "keywords": [
+            "mushaf",
+            "quran",
+            "tafsir",
+            "ayah",
+            "surah"
+          ]
+        },
+        {
+          "id": "hifz-tajweed",
+          "label": "تحفيظ وتجويد وتلاوة",
+          "keywords": [
+            "hifz",
+            "tajweed",
+            "memorization",
+            "recitation",
+            "audio"
+          ]
+        }
+      ],
+      "queries": [
+        "quran android",
+        "mushaf android",
+        "quran flutter",
+        "quran offline android",
+        "tafsir android apk",
+        "hifz quran android",
+        "quran android open source",
+        "mushaf OR tajweed android"
+      ],
+      "pinned": [
+        "quran/quran_android",
+        "rn0x/AlTaqwaa-Android",
+        "quran-com/quran-android",
+        "islamic-network/alquran-cloud",
+        "AyahApp/Ayah-Android",
+        "hamzamuhammad1/noor",
+        "muslimboard/mushaf",
+        "AlfaazPlus/QuranApp",
+        "al-quran-app/quran"
+      ]
+    },
+    {
+      "id": "quran-tech-engines",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "محركات القرآن والحديث واللغة العربية",
+      "label_en": "Quranic & Arabic Engines",
+      "description": "قواعد بيانات ومصاحف JSON، محركات محاذاة التلاوة، التشكيل، والحديث الشريف.",
+      "type": "engine",
+      "require_apk": false,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Development",
+        "Science & Education"
+      ],
+      "keywords": [
+        "quran-api",
+        "quran-json",
+        "quran-align",
+        "hadith-api",
+        "tafsir",
+        "arabic-nlp",
+        "tashkeel",
+        "diacritics",
+        "morphology",
+        "tajweed"
+      ],
+      "subcategories": [
+        {
+          "id": "quran-data",
+          "label": "بيانات ومصاحف رقمية",
+          "keywords": [
+            "dataset",
+            "json",
+            "api",
+            "tafsir",
+            "hadith",
+            "morphology"
+          ]
+        },
+        {
+          "id": "speech-nlp",
+          "label": "تلاوة ومعالجة عربية",
+          "keywords": [
+            "align",
+            "asr",
+            "tajweed",
+            "tashkeel",
+            "ocr",
+            "arabic"
+          ]
+        }
+      ],
+      "queries": [
+        "quran speech",
+        "quran tajweed",
+        "quran ai",
+        "quran engine",
+        "quran api",
+        "quran dataset json",
+        "arabic quran ocr",
+        "hadith database json",
+        "quran dataset json OR api",
+        "arabic nlp OR tajweed open source"
+      ],
+      "pinned": [
+        "fawazahmed0/quran-api",
+        "risan/quran-json",
+        "quran/quran.com-api",
+        "cpfair/quran-align",
+        "quran/quran-align",
+        "tarteel-io/quran-dataset",
+        "spa5k/tafsir_api",
+        "fawazahmed0/hadith-api",
+        "QuranHub/quran-pages-images",
+        "mustafa0x/quran-morphology"
+      ]
+    },
+    {
+      "id": "islamic-apps",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "التطبيقات الإسلامية والأذكار والصلاة",
+      "label_en": "Islamic Applications",
+      "description": "مواقيت الصلاة، الأذكار، اتجاه القبلة، الحديث الشريف، والتقويم الهجري بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Time",
+        "Reading"
+      ],
+      "keywords": [
+        "islamic",
+        "muslim",
+        "prayer",
+        "adhan",
+        "azan",
+        "adhkar",
+        "azkar",
+        "hadith",
+        "qibla",
+        "hijri",
+        "ramadan",
+        "dua",
+        "أذكار",
+        "صلاة"
+      ],
+      "subcategories": [
+        {
+          "id": "prayer-qibla",
+          "label": "مواقيت الصلاة والقبلة",
+          "keywords": [
+            "prayer",
+            "adhan",
+            "azan",
+            "qibla",
+            "hijri",
+            "salah"
+          ]
+        },
+        {
+          "id": "adhkar-hadith",
+          "label": "أذكار وحديث ومكتبات",
+          "keywords": [
+            "adhkar",
+            "azkar",
+            "hadith",
+            "dua",
+            "hisn",
+            "library"
+          ]
+        }
+      ],
+      "queries": [
+        "muslim prayer android",
+        "hadith android",
+        "adhkar android",
+        "prayer times android",
+        "qibla android",
+        "azkar android",
+        "prayer times android open source",
+        "adhkar OR hadith android"
+      ],
+      "pinned": [
+        "rn0x/altaqwaa-android",
+        "metinkale38/prayer-times-android",
+        "FossifyOrg/Calendar",
+        "muslim/adhkar-android",
+        "hamza-sami/Islamic-App",
+        "Al-Muazzin/Al-Muazzin",
+        "persian-calendar/persian-calendar"
+      ]
+    },
+    {
+      "id": "maps-navigation",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "الخرائط والملاحة الأوفلاين",
+      "label_en": "Maps & Navigation",
+      "description": "خرائط OpenStreetMap أوفلاين بدون إنترنت، ملاحة GPS، ومسارات الرحلات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Navigation"
+      ],
+      "keywords": [
+        "map",
+        "maps",
+        "osm",
+        "openstreetmap",
+        "navigation",
+        "gps",
+        "gpx",
+        "offline-maps",
+        "compass",
+        "trail",
+        "organicmaps",
+        "osmand"
+      ],
+      "subcategories": [
+        {
+          "id": "osm-nav",
+          "label": "ملاحة وخرائط OSM",
+          "keywords": [
+            "organicmaps",
+            "osmand",
+            "comaps",
+            "navigation",
+            "map",
+            "osm"
+          ]
+        },
+        {
+          "id": "gps-outdoor",
+          "label": "GPS ورحلات برية",
+          "keywords": [
+            "gpx",
+            "trail",
+            "compass",
+            "streetcomplete",
+            "hiking",
+            "gps"
+          ]
+        }
+      ],
+      "queries": [
+        "android offline maps osm",
+        "android gps navigation open source",
+        "android fitness tracker foss",
+        "android gps navigation foss"
+      ],
+      "pinned": [
+        "organicmaps/organicmaps",
+        "osmandapp/OsmAnd",
+        "streetcomplete/StreetComplete",
+        "kylecorry31/Trail-Sense",
+        "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+        "grote/Transportr",
+        "comaps/comaps",
+        "OpenTracksApp/OpenTracks",
+        "abrenoch/nomad",
+        "Nextcloud/maps",
+        "MuntashirAkon/SunCalculator"
+      ]
+    },
+    {
+      "id": "travel-transit",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "السفر والمواصلات العامة",
+      "label_en": "Travel",
+      "description": "مواعيد القطارات والمواصلات، التذاكر، التخطيط للرحلات، والترجمة أثناء السفر.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Navigation"
+      ],
+      "keywords": [
+        "travel",
+        "transit",
+        "public-transport",
+        "train",
+        "bus",
+        "flight",
+        "trip",
+        "itinerary",
+        "transportr",
+        "offline-guide"
+      ],
+      "subcategories": [
+        {
+          "id": "transit",
+          "label": "مواصلات عامة وقطارات",
+          "keywords": [
+            "transit",
+            "transportr",
+            "bus",
+            "train",
+            "metro",
+            "gtfs"
+          ]
+        },
+        {
+          "id": "trip-tools",
+          "label": "تخطيط رحلات وتذاكر",
+          "keywords": [
+            "travel",
+            "trip",
+            "flight",
+            "itinerary",
+            "packing"
+          ]
+        }
+      ],
+      "queries": [
+        "android public transport open source",
+        "android travel planner foss"
+      ],
+      "pinned": [
+        "grote/Transportr",
+        "schildbach/oeffi",
+        "kylecorry31/Trail-Sense"
+      ]
+    },
+    {
+      "id": "weather-climate",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "الطقس والمناخ والرادار الجوي",
+      "label_en": "Weather",
+      "description": "توقعات الطقس الدقيقة، رادار الأمطار، جودة الهواء، وويدجت الطقس بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Navigation",
+        "Science & Education"
+      ],
+      "keywords": [
+        "weather",
+        "forecast",
+        "climate",
+        "radar",
+        "air-quality",
+        "rain",
+        "temperature",
+        "wind",
+        "breezy",
+        "meteo"
+      ],
+      "subcategories": [
+        {
+          "id": "forecasts",
+          "label": "توقعات وويدجت الطقس",
+          "keywords": [
+            "weather",
+            "forecast",
+            "breezy",
+            "meteo",
+            "rain",
+            "wind"
+          ]
+        }
+      ],
+      "queries": [
+        "android weather app open source",
+        "android forecast foss"
+      ],
+      "pinned": [
+        "breezy-weather/breezy-weather",
+        "martykan/forecastie",
+        "SecUSo/privacy-friendly-weather"
+      ]
+    },
+    {
+      "id": "health-fitness",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "الصحة واللياقة والساعات الذكية",
+      "label_en": "Health & Fitness",
+      "description": "تتبع الخطوات والتمارين، الساعات الذكية (Gadgetbridge)، النوم، والتغذية أوفلاين.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Sports & Health"
+      ],
+      "keywords": [
+        "health",
+        "fitness",
+        "workout",
+        "running",
+        "cycling",
+        "steps",
+        "pedometer",
+        "sleep",
+        "weight",
+        "nutrition",
+        "calories",
+        "gadgetbridge",
+        "opentracks"
+      ],
+      "subcategories": [
+        {
+          "id": "workouts-track",
+          "label": "تمارين وخطوات",
+          "keywords": [
+            "workout",
+            "running",
+            "cycling",
+            "opentracks",
+            "pedometer",
+            "fitness"
+          ]
+        },
+        {
+          "id": "wearables-health",
+          "label": "ساعات ذكية وتغذية",
+          "keywords": [
+            "gadgetbridge",
+            "watch",
+            "band",
+            "sleep",
+            "weight",
+            "calories",
+            "waistline"
+          ]
+        }
+      ],
+      "queries": [
+        "android fitness tracker open source",
+        "android workout OR pedometer foss"
+      ],
+      "pinned": [
+        "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+        "OpenTracksApp/OpenTracks",
+        "davidhealey/waistline",
+        "wger-project/flutter"
+      ]
+    },
+    {
+      "id": "selfhosted-clients",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "أتمتة المنزل والسحابة الذاتية",
+      "label_en": "Home Automation",
+      "description": "التحكم في المنزل الذكي (Home Assistant / MQTT / Zigbee) وعملاء الخوادم المنزلية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Connectivity",
+        "System"
+      ],
+      "keywords": [
+        "home-automation",
+        "smart-home",
+        "home-assistant",
+        "iot",
+        "mqtt",
+        "zigbee",
+        "openhab",
+        "self-hosted",
+        "homelab",
+        "immich",
+        "jellyfin",
+        "paperless"
+      ],
+      "subcategories": [
+        {
+          "id": "smart-home",
+          "label": "منزل ذكي وIoT",
+          "keywords": [
+            "home-assistant",
+            "openhab",
+            "mqtt",
+            "iot",
+            "smart-home",
+            "wled"
+          ]
+        },
+        {
+          "id": "homelab-clients",
+          "label": "عملاء السحابة الذاتية",
+          "keywords": [
+            "immich",
+            "jellyfin",
+            "findroid",
+            "paperless",
+            "nextcloud",
+            "self-hosted"
+          ]
+        }
+      ],
+      "queries": [
+        "android jellyfin client",
+        "android nextcloud OR immich OR owncloud",
+        "android self-hosted client",
+        "android home assistant",
+        "android home assistant OR openhab"
+      ],
+      "pinned": [
+        "nextcloud/android",
+        "immich-app/immich",
+        "jellyfin/jellyfin-android",
+        "jarnedemeulemeester/findroid",
+        "jellyfin/jellyfin-androidtv",
+        "home-assistant/android",
+        "ente-io/ente",
+        "owncloud/android",
+        "nabil828/streamyfin",
+        "Cymric/Feishin",
+        "paperless-ngx/paperless-ngx",
+        "antoniusu/paperless-mobile",
+        "astubenbord/paperless-mobile",
+        "Ilikeyourhat/DSub",
+        "openhab/openhab-android"
+      ]
+    },
+    {
+      "id": "emulation-gaming",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "الألعاب والمحاكيات",
+      "label_en": "Games",
+      "description": "محاكيات الأجهزة الكلاسيكية وأفضل الألعاب الحرة الخالية من الإعلانات والمشتريات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Games"
+      ],
+      "keywords": [
+        "game",
+        "games",
+        "gaming",
+        "emulator",
+        "retroarch",
+        "ppsspp",
+        "dolphin",
+        "duckstation",
+        "rpg",
+        "dungeon",
+        "strategy",
+        "voxel",
+        "action",
+        "arcade",
+        "mindustry",
+        "unciv",
+        "luanti"
+      ],
+      "subcategories": [
+        {
+          "id": "emulators",
+          "label": "محاكيات",
+          "keywords": [
+            "emulator",
+            "ppsspp",
+            "dolphin",
+            "lemuroid",
+            "duckstation",
+            "retroarch",
+            "scummvm"
+          ]
+        },
+        {
+          "id": "action-rpg-strat",
+          "label": "ألعاب حرة",
+          "keywords": [
+            "dungeon",
+            "unciv",
+            "mindustry",
+            "luanti",
+            "openmw",
+            "rpg",
+            "strategy",
+            "arcade"
+          ]
+        }
+      ],
+      "queries": [
+        "android emulator open source",
+        "android open source game apk",
+        "libretro OR dolphin OR ppsspp android"
+      ],
+      "pinned": [
+        "hrydgard/ppsspp",
+        "Swordfish90/Lemuroid",
+        "stenzek/duckstation",
+        "dolphin-emu/dolphin",
+        "00-Evan/shattered-pixel-dungeon",
+        "yairm210/Unciv",
+        "Anuken/Mindustry",
+        "luanti-org/luanti",
+        "veloce/lichobile",
+        "OpenMW/openmw",
+        "libretro/RetroArch",
+        "azahar-emu/azahar",
+        "vita3k/vita3k-android",
+        "scummvm/scummvm",
+        "godotengine/godot"
+      ]
+    },
+    {
+      "id": "puzzles-board",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "الألغاز والشطرنج والألعاب الذهنية",
+      "label_en": "Puzzles",
+      "description": "الشطرنج (Lichess)، السودوكو، الألغاز المنطقية، وألعاب الطاولة بدون إعلانات.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Games"
+      ],
+      "keywords": [
+        "puzzle",
+        "puzzles",
+        "chess",
+        "lichess",
+        "sudoku",
+        "crossword",
+        "nonogram",
+        "minesweeper",
+        "solitaire",
+        "board-game",
+        "2048",
+        "wordle",
+        "go-game"
+      ],
+      "subcategories": [
+        {
+          "id": "chess-board",
+          "label": "شطرنج وألعاب طاولة",
+          "keywords": [
+            "chess",
+            "lichess",
+            "board",
+            "checkers",
+            "go",
+            "reversi"
+          ]
+        },
+        {
+          "id": "logic-sudoku",
+          "label": "سودوكو وألغاز منطقية",
+          "keywords": [
+            "sudoku",
+            "puzzle",
+            "minesweeper",
+            "nonogram",
+            "solitaire",
+            "crossword",
+            "2048"
+          ]
+        }
+      ],
+      "queries": [
+        "android sudoku OR chess open source",
+        "android puzzle game foss"
+      ],
+      "pinned": [
+        "veloce/lichobile",
+        "lichess-org/mobile",
+        "kaajjo/LibreSudoku",
+        "chrisboyle/sgtpuzzles",
+        "SecUSo/privacy-friendly-sudoku"
+      ]
+    },
+    {
+      "id": "lifestyle-daily",
+      "group_id": "islamic-life-games",
+      "group_label": "الإسلاميات والحياة والخرائط والألعاب",
+      "label": "نمط الحياة واليوميات والطبخ",
+      "label_en": "Lifestyle",
+      "description": "تطبيقات اليوميات الخاصة، الوصفات والطبخ، تتبع العادات، وأدوات الحياة اليومية.",
+      "type": "app",
+      "require_apk": true,
+      "days_active": 450,
+      "min_stars": 0,
+      "max_check": 24,
+      "fdroid_categories": [
+        "Writing",
+        "Time",
+        "Sports & Health"
+      ],
+      "keywords": [
+        "lifestyle",
+        "diary",
+        "journal",
+        "recipe",
+        "cooking",
+        "food",
+        "habit",
+        "mood",
+        "meditation",
+        "plant",
+        "garden",
+        "pet",
+        "hobby"
+      ],
+      "subcategories": [
+        {
+          "id": "journal-habits",
+          "label": "يوميات وعادات",
+          "keywords": [
+            "diary",
+            "journal",
+            "habit",
+            "mood",
+            "meditation",
+            "loop"
+          ]
+        },
+        {
+          "id": "cooking-home",
+          "label": "وصفات وطبخ ومنزل",
+          "keywords": [
+            "recipe",
+            "cooking",
+            "food",
+            "plant",
+            "mealie",
+            "grocy"
+          ]
+        }
+      ],
+      "queries": [
+        "android habit tracker open source",
+        "android recipe OR journal app foss"
+      ],
+      "pinned": [
+        "iSoron/uhabits",
+        "patzly/grocy-android",
+        "A-EDev/EnRecipes",
+        "enrecipes/enrecipes"
       ]
     }
   ]

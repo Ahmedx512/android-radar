@@ -51,8 +51,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .radar-cache.json
-          key: radar-cache-v9-${{ github.run_id }}-${{ github.run_attempt }}
+          key: radar-cache-v12-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            radar-cache-v12-
+            radar-cache-v11-
             radar-cache-v9-
             radar-cache-v7-
             radar-cache-v6-

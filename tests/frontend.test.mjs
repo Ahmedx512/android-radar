@@ -73,3 +73,12 @@ test("Watchlist migration & backup/restore integrity", () => {
   const res = wl2.importBackup(backup);
   assert.equal(res.total, 1);
 });
+
+test("Taxonomy & Community Catalog & Windows Data Integrity", () => {
+  const cats = JSON.parse(fs.readFileSync("categories.json", "utf8"));
+  assert.ok(cats.categories.length >= 40, `expected >= 40 categories, got ${cats.categories.length}`);
+  const comm = JSON.parse(fs.readFileSync("data/community_catalog.json", "utf8"));
+  assert.ok(Array.isArray(comm.entries) && comm.entries.length >= 20);
+  const win = JSON.parse(fs.readFileSync("data/windows.json", "utf8"));
+  assert.ok(Array.isArray(win.apps) && win.apps.length >= 30);
+});

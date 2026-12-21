@@ -108,7 +108,8 @@ const state = {
   categories: [], groups: [], catMap: new Map(), subcatMap: new Map(),
   engine: "", stats: null, generatedAt: "",
   activeCat: "all", activeSubcat: "all", catModalType: "all", activeType: "all",
-  activeLang: "all", activeAbi: "all", activeTopic: "",
+  activeLang: "all", activeAbi: "all", activeMaint: "all", activeSource: "all", activeTopic: "",
+  coverage: [], loadedShards: new Set(),
   new24Only: false, hotOnly: false, apkOnly: false, scoreOnly: false, compatOnly: false, trackerFreeOnly: false, compact: false,
   alternatives: [], waitingSW: null,
   liveMode: false, liveQuery: "", liveUsedQuery: "", liveItems: [],
@@ -654,6 +655,8 @@ function readUrlState() {
     const sort = sp.get("sort");
     if (sort && $("sort") && Array.from($("sort").options).some((o) => o.value === sort)) $("sort").value = sort;
     if (sp.get("lang")) state.activeLang = sp.get("lang");
+    if (sp.get("maint")) { state.activeMaint = sp.get("maint"); if ($("maint-filter")) $("maint-filter").value = state.activeMaint; }
+    if (sp.get("src")) { state.activeSource = sp.get("src"); if ($("source-filter")) $("source-filter").value = state.activeSource; }
     const abi = sp.get("abi");
     if (abi && $("abi-filter") && Array.from($("abi-filter").options).some((o) => o.value === abi)) {
       state.activeAbi = abi; $("abi-filter").value = abi;
@@ -679,6 +682,8 @@ function syncUrlState() {
     if (q) sp.set("q", q);
     if (sort !== "featured") sp.set("sort", sort);
     if (state.activeLang !== "all") sp.set("lang", state.activeLang);
+    if (state.activeMaint !== "all") sp.set("maint", state.activeMaint);
+    if (state.activeSource !== "all") sp.set("src", state.activeSource);
     if (state.activeAbi !== "all") sp.set("abi", state.activeAbi);
     if (state.new24Only) sp.set("new24", "1");
     if (state.hotOnly) sp.set("hot", "1");
@@ -772,7 +777,12 @@ function renderEngineInfo() {
     <div class="sheet-stats">
       <div class="mini-stat"><strong class="ltr">${esc(st.failed_checks ?? 0)}</strong><span>فحوصات فاشلة</span></div>
       <div class="mini-stat"><strong class="ltr">${esc(rateText)}</strong><span>حصة API المتبقية</span></div>
-      <div class="mini-stat"><strong class="ltr">${esc(st.pending_discoveries ?? 0)}</strong><span>مرشحون للمراجعة</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.shards_count ?? 0)}</strong><span>شظايا التصنيف</span></div>
+    </div>
+    <div class="sheet-stats">
+      <div class="mini-stat"><strong class="ltr">${esc(st.active_count ?? 0)}</strong><span>نشط</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.archived_count ?? 0)}</strong><span>مؤرشف</span></div>
+      <div class="mini-stat"><strong class="ltr">${esc(st.conflicts_count ?? 0)}</strong><span>تعارض مصادر</span></div>
     </div>
     <div style="font-size:0.76rem;color:var(--text-soft);margin:8px 0;line-height:1.6">
       آخر تحديث ناجح: <strong>${esc(fmtDate(state.generatedAt))}</strong> • محرك البحث: <strong class="ltr">${esc(st.search_index_version || searchEngine?.version || "2.0")}</strong><br/>
@@ -889,14 +899,14 @@ function renderBentoTrending() {
     const delta = Number(a.stars_7d || 0) > 0 ? `+${fmtNum(a.stars_7d)} ★` : `★ ${fmtNum(a.stars)}`;
     return `<button type="button" class="bento-card${feat}" data-bento="${i}">
       <div style="display:flex;align-items:center;gap:10px;min-inline-size:0">
-        <div class="avatar-box${ic.isReal ? " has-app-icon" : ""}" style="inline-size:${i === 0 ? 52 : 38}px;block-size:${i === 0 ? 52 : 38}px"><img src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" loading="lazy" referrerpolicy="no-referrer"/></div>
+        <div class="avatar-box${ic.isReal ? " has-app-icon" : ""}" style="inline-size:${i === 0 ? 52 : 40}px;block-size:${i === 0 ? 52 : 40}px;min-inline-size:${i === 0 ? 52 : 40}px;flex-shrink:0;overflow:hidden"><img src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" loading="lazy" referrerpolicy="no-referrer"/></div>
         <div style="min-inline-size:0">
           <div style="font-weight:700;font-size:${i === 0 ? "1.08rem" : "0.88rem"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="ltr">${esc(a.name)}</div>
           <div class="repo-sub ltr">${esc(a.full_name)}</div>
         </div>
       </div>
       ${i === 0 ? `<p class="desc" style="-webkit-line-clamp:3">${esc(a.description || "")}</p>` : ""}
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.74rem">
+      <div class="bento-card-foot">
         <span class="badge ${scoreTier(a.radar_score || 0)} ltr">${a.radar_score || 0}/100</span>
         <span class="ltr" style="color:var(--ok);font-weight:700">${esc(delta)}</span>
       </div>
@@ -905,6 +915,71 @@ function renderBentoTrending() {
   bindImageFallbacks(grid);
   grid.querySelectorAll("[data-bento]").forEach((btn) => {
     btn.addEventListener("click", () => openDetail(picks[Number(btn.dataset.bento)]));
+  });
+}
+
+
+async function ensureCategoryShardLoaded(catId) {
+  if (!catId || catId === "all" || state.loadedShards.has(catId)) return;
+  state.loadedShards.add(catId);
+  try {
+    const res = await fetch(`./data/shards/cat-${encodeURIComponent(catId)}.json`, { cache: "default" });
+    if (!res.ok) return;
+    const shard = await res.json();
+    if (!Array.isArray(shard.apps) || !shard.apps.length) return;
+    const byId = new Map(state.androidItems.map((x, idx) => [String(x.id || "").toLowerCase(), idx]));
+    let enriched = 0;
+    for (const full of shard.apps) {
+      const k = String(full.id || "").toLowerCase();
+      if (byId.has(k)) {
+        state.androidItems[byId.get(k)] = applyCuratedMeta(full);
+        enriched++;
+      } else {
+        state.androidItems.push(applyCuratedMeta(full));
+        enriched++;
+      }
+    }
+    if (enriched > 0) {
+      state.items = [...state.androidItems, ...state.windowsItems];
+      if (searchEngine) searchEngine.indexItems(state.items, state.catMap);
+      renderList();
+    }
+  } catch {}
+}
+
+function renderCoverageAnalytics() {
+  const sec = $("coverage-section"), grid = $("coverage-grid");
+  if (!sec || !grid) return;
+  const cov = Array.isArray(state.coverage) ? state.coverage : [];
+  if (!cov.length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  if ($("review-cnt")) $("review-cnt").textContent = String(state.stats?.pending_discoveries ?? 0);
+  const isEN = window.RadarI18N?.getLang() === "en";
+  const sorted = [...cov].sort((a, b) => (b.total_discovered || 0) - (a.total_discovered || 0));
+  grid.innerHTML = sorted.slice(0, 16).map((c) => {
+    const lbl = isEN ? (c.label_en || c.label) : c.label;
+    const comp = Math.round(Number(c.data_completeness || 0));
+    const lowCls = comp < 65 ? " low" : "";
+    return `<button type="button" class="cov-card" data-cov-cat="${esc(c.id)}">
+      <div class="cov-top"><span>${esc(lbl)}</span><span class="ltr" style="color:var(--accent)">${c.total_discovered}</span></div>
+      <div class="cov-bar"><div class="cov-fill${lowCls}" style="width:${Math.min(100, comp)}%"></div></div>
+      <div class="cov-meta">
+        <span>APK: ${c.with_apk} • ${isEN ? "Active" : "نشط"}: ${c.active_projects}</span>
+        <span class="ltr">${comp}%</span>
+      </div>
+    </button>`;
+  }).join("");
+  grid.querySelectorAll("[data-cov-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.liveMode = false;
+      state.activeCat = btn.dataset.covCat;
+      state.activeSubcat = "all";
+      populateSubcategories();
+      ensureCategoryShardLoaded(state.activeCat);
+      state.visibleLimit = 24;
+      renderCatTrigger(); renderCatsHub(); updateFilterUI(); renderList();
+      $("results-section")?.scrollIntoView({ behavior: "smooth" });
+    });
   });
 }
 
@@ -989,6 +1064,8 @@ function updateFilterUI() {
     (state.activeSubcat !== "all" ? 1 : 0) +
     (state.activeLang !== "all" ? 1 : 0) +
     (state.activeAbi !== "all" ? 1 : 0) +
+    (state.activeMaint !== "all" ? 1 : 0) +
+    (state.activeSource !== "all" ? 1 : 0) +
     (state.new24Only ? 1 : 0) +
     (state.hotOnly ? 1 : 0) +
     (state.apkOnly ? 1 : 0) +
@@ -1003,11 +1080,13 @@ function updateFilterUI() {
 }
 
 function resetFilters(silent = false) {
-  state.activeSubcat = "all"; state.activeLang = "all"; state.activeAbi = "all"; state.activeTopic = "";
+  state.activeSubcat = "all"; state.activeLang = "all"; state.activeAbi = "all"; state.activeMaint = "all"; state.activeSource = "all"; state.activeTopic = "";
   state.new24Only = false; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false; state.compatOnly = false; state.trackerFreeOnly = false;
   if ($("subcat-filter")) $("subcat-filter").value = "all";
   if ($("lang-filter")) $("lang-filter").value = "all";
   if ($("abi-filter")) $("abi-filter").value = "all";
+  if ($("maint-filter")) $("maint-filter").value = "all";
+  if ($("source-filter")) $("source-filter").value = "all";
   if ($("sort")) $("sort").value = "featured";
   ["new24-only", "hot-only", "apk-only", "score-only", "compat-only", "tracker-free-only"].forEach((id) => { $(id)?.classList.remove("active"); $(id)?.setAttribute("aria-pressed", "false"); });
   state.visibleLimit = 24;
@@ -1167,6 +1246,11 @@ function computeFiltered() {
     if (state.activeType !== "favorites" && state.activeSubcat !== "all" && !(a.subcategories || []).includes(state.activeSubcat)) return false;
     if (state.activeLang !== "all" && a.language !== state.activeLang) return false;
     if (!matchesAbiFilter(a)) return false;
+    if (state.activeMaint !== "all" && (a.maintenance_status || "unknown") !== state.activeMaint) return false;
+    if (state.activeSource !== "all") {
+      const ds = Array.isArray(a.distribution_sources) ? a.distribution_sources : [a.store_source || (a.win ? "Windows" : "GitHub")];
+      if (!ds.some((s) => String(s || "").toLowerCase().includes(state.activeSource.toLowerCase()))) return false;
+    }
     if (state.new24Only && !isItemNew24h(a)) return false;
     if (state.hotOnly && a.activity_status !== "hot") return false;
     if (state.apkOnly && !a.has_apk) return false;
@@ -1318,6 +1402,10 @@ function renderList() {
     if (Array.isArray(a.added_perms) && a.added_perms.length) signals.push(`<span class="sig-pill warn">+${a.added_perms.length} ${isEN ? "perms" : "أذونات"}</span>`);
     if (compat && compat.status === "incompatible") signals.push(`<span class="sig-pill bad">${esc(compat.text)}</span>`);
     else if (compat && compat.status === "compatible" && deviceProfile?.isActive()) signals.push(`<span class="sig-pill ok">${esc(compat.text)}</span>`);
+    if (a.maintenance_status === "archived") signals.push(`<span class="badge maint-archived">${isEN ? "Archived" : "مؤرشف"}</span>`);
+    else if (a.maintenance_status === "low_activity") signals.push(`<span class="badge maint-low">${isEN ? "Low activity" : "نشاط منخفض"}</span>`);
+    if (a.tech_stack) signals.push(`<span class="badge tech-pill ltr">${esc(a.tech_stack)}</span>`);
+    if (Array.isArray(a.runtime_badges) && a.runtime_badges.length) signals.push(`<span class="badge runtime-pill ltr">${esc(a.runtime_badges[0])}</span>`);
     if (a.source_forge === "codeberg" || a.source_forge === "gitlab") signals.push(`<span class="sig-pill ltr">${a.source_forge === "codeberg" ? "Codeberg" : "GitLab"}</span>`);
 
     const starTxt = Number(a.stars || 0) > 0 ? fmtNum(a.stars) : "—";
@@ -1476,7 +1564,7 @@ function openDetail(item) {
           <div class="avatar-box${sic.isReal ? " has-app-icon" : ""}" style="width:36px;height:36px;border-radius:10px;flex-shrink:0"><img src="${esc(sic.src)}" data-fallback="${esc(sic.fallback)}" data-init="${esc(sic.init)}" alt="" loading="lazy" referrerpolicy="no-referrer" /></div>
           <div class="sim-meta">
             <div class="sim-name ltr">${esc(s.item.name)}</div>
-            <div class="sim-sub">${esc(s.reason)} • ★ ${fmtNum(s.item.stars)}</div>
+            <div class="sim-sub">${esc(s.reason)} • ${s.item.apk_size_mb > 0 ? `${s.item.apk_size_mb}MB` : `★ ${fmtNum(s.item.stars)}`}${s.item.no_internet_verified ? " • أوفلاين" : ""}</div>
           </div>
         </button>`;
       }).join("")}</div>
@@ -1490,7 +1578,8 @@ function openDetail(item) {
         <div class="intel-cell"><div class="intel-k">قناة الإصدار / مصدر APK</div><div class="intel-v">${esc(channelLabel)} • ${esc(apkSrcLabel)}</div></div>
         <div class="intel-cell"><div class="intel-k">أقل إصدار أندرويد (Min SDK)</div><div class="intel-v ltr">${esc(sdkLabel(item.min_sdk))}${compatDet.text ? ` <span style="color:${compatDet.status === "compatible" ? "#4ade80" : "#f87171"}">(${esc(compatDet.text)})</span>` : ""}</div></div>
         <div class="intel-cell"><div class="intel-k">حالة التوقيع (Signature)</div><div class="intel-v">${esc(sigLabel)}</div></div>
-        ${item.cert_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة شهادة توقيع APK (X.509 SHA-256${item.cert_subject ? ` • ${esc(item.cert_subject)}` : ""})</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.cert_sha256)}</div></div>` : ""}
+        ${item.tech_stack || (item.runtime_badges || []).length ? `<div class="intel-cell"><div class="intel-k">التقنية وبيئة التشغيل</div><div class="intel-v ltr">${esc([item.tech_stack, ...(item.runtime_badges || [])].filter(Boolean).join(" • "))}</div></div>` : ""}
+        ${item.cert_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة شهادة توقيع APK (X.509 SHA-256${item.sig_scheme ? ` • ${esc(item.sig_scheme)}` : ""}${item.cert_subject ? ` • ${esc(item.cert_subject)}` : ""})</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.cert_sha256)}</div></div>` : ""}
         ${item.primary_sha256 ? `<div class="intel-cell" style="grid-column:1/-1"><div class="intel-k">بصمة سلامة الملف SHA-256</div><div class="intel-v ltr" style="font-family:var(--mono);font-size:0.68rem">${esc(item.primary_sha256)}</div></div>` : ""}
       </div>
     </div>`;
@@ -1651,6 +1740,8 @@ function openDetail(item) {
     <div class="d-panel" data-dpanel="privacy" hidden>
       ${privacyHtml}
       ${item.exodus_status === "checked_clean" ? `<div class="clean-box"><span>Exodus Privacy: لم يتم رصد أي متتبّعات (0 Trackers)</span></div>` : item.exodus_status === "checked_trackers" ? `<div class="anti-box"><strong>Exodus Privacy: ${esc(item.trackers_count)} متتبّع</strong><div style="font-size:0.74rem;margin-block-start:4px">${esc((item.trackers || []).join(" • "))}</div></div>` : `<div class="notes-box">تقرير المتتبّعات (Exodus Privacy): غير متاح حاليًا — لا يعني ذلك بالضرورة خلو التطبيق أو وجود متتبّعات.</div>`}
+      ${Array.isArray(item.source_conflicts) && item.source_conflicts.length ? `<div class="conflict-box"><strong>تعارضات بين المصادر (${item.source_conflicts.length}) — تم حفظ القيمتين للشفافية:</strong><ul class="expl-list">${item.source_conflicts.map((cf) => `<li class="ltr"><strong>${esc(cf.field)}</strong>: ${esc(cf.source_a)} (${esc(cf.value_a)}) ≠ ${esc(cf.source_b)} (${esc(cf.value_b)})</li>`).join("")}</ul></div>` : ""}
+      ${Array.isArray(item.distribution_sources) && item.distribution_sources.length ? `<div class="notes-box"><strong>App DNA ومصادر التوزيع:</strong><div class="dna-grid"><div class="intel-cell"><div class="intel-k">مصادر التوزيع</div><div class="intel-v ltr">${esc(item.distribution_sources.join(" • "))}</div></div><div class="intel-cell"><div class="intel-k">حالة الصيانة</div><div class="intel-v ltr">${esc(item.maintenance_status || "unknown")}</div></div>${item.language ? `<div class="intel-cell"><div class="intel-k">لغة البرمجة</div><div class="intel-v ltr">${esc(item.language)}</div></div>` : ""}${item.classification_confidence ? `<div class="intel-cell"><div class="intel-k">ثقة التصنيف</div><div class="intel-v ltr">${Math.round(item.classification_confidence * 100)}%</div></div>` : ""}</div></div>` : ""}
       ${Array.isArray(item.integrity_warnings) && item.integrity_warnings.length ? `<div class="anti-box"><strong>تنبيهات سلامة البيانات (${item.integrity_warnings.length}):</strong><ul class="expl-list">${item.integrity_warnings.map((w) => `<li>${esc(w.message_ar)}</li>`).join("")}</ul></div>` : ""}
       ${permsHtml}
       ${intelHtml}
@@ -1790,6 +1881,12 @@ function downloadFile(name, content, mime) {
 function bindEvents() {
   $("brand-home-btn")?.addEventListener("click", () => { state.activeCat = "all"; resetFilters(true); setActiveType("all"); window.scrollTo({ top: 0, behavior: "smooth" }); });
   $("mobile-menu-btn")?.addEventListener("click", () => $("center-nav")?.classList.toggle("open"));
+  document.querySelectorAll("[data-proxy-click]").forEach((b) => {
+    b.addEventListener("click", () => {
+      $("center-nav")?.classList.remove("open");
+      $(b.dataset.proxyClick)?.click();
+    });
+  });
   document.querySelectorAll("#center-nav button").forEach((btn) => {
     btn.addEventListener("click", () => {
       $("center-nav")?.classList.remove("open");
@@ -1810,6 +1907,7 @@ function bindEvents() {
   $("lang-toggle")?.addEventListener("click", () => {
     window.RadarI18N?.toggle();
     renderAlternativesShowcase();
+    renderCoverageAnalytics();
     renderList();
   });
   $("sw-reload-btn")?.addEventListener("click", () => {
@@ -1883,6 +1981,8 @@ function bindEvents() {
   $("subcat-filter")?.addEventListener("change", (e) => { state.activeSubcat = e.target.value; state.visibleLimit = 24; renderCatTrigger(); updateFilterUI(); renderList(); });
   $("lang-filter").addEventListener("change", (e) => { state.activeLang = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
   $("abi-filter")?.addEventListener("change", (e) => { state.activeAbi = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
+  $("maint-filter")?.addEventListener("change", (e) => { state.activeMaint = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
+  $("source-filter")?.addEventListener("change", (e) => { state.activeSource = e.target.value; state.visibleLimit = 24; updateFilterUI(); renderList(); });
 
   $("new24-only")?.addEventListener("click", (e) => { state.new24Only = !state.new24Only; e.currentTarget.classList.toggle("active", state.new24Only); state.visibleLimit = 24; renderFreshStrip(); updateFilterUI(); renderList(); });
   $("hot-only").addEventListener("click", (e) => { state.hotOnly = !state.hotOnly; e.currentTarget.classList.toggle("active", state.hotOnly); state.visibleLimit = 24; updateFilterUI(); renderList(); });
@@ -1931,6 +2031,7 @@ function bindEvents() {
     state.activeCat = card.dataset.cat;
     state.activeSubcat = "all";
     populateSubcategories();
+    ensureCategoryShardLoaded(state.activeCat);
     state.visibleLimit = 24;
     if (state.activeType === "favorites") setActiveType("all", true);
     renderCatTrigger(); renderCatsHub(); updateFilterUI(); renderList();
@@ -2206,6 +2307,7 @@ async function loadData(silent = false, autoMode = false) {
     state.categories.forEach((c) => (c.subcategories || []).forEach((s) => state.subcatMap.set(s.id, s.label)));
     state.engine = data.engine || "";
     state.stats = data.stats || null;
+    state.coverage = Array.isArray(data.category_coverage) ? data.category_coverage : [];
     state.generatedAt = data.generated_at || "";
     if (state.activeCat !== "all" && !state.catMap.has(state.activeCat)) state.activeCat = "all";
 
@@ -2234,6 +2336,7 @@ async function loadData(silent = false, autoMode = false) {
     populateSubcategories();
     renderFreshStrip();
     renderBentoTrending();
+    renderCoverageAnalytics();
     window.RadarCanvas?.updateItems(state.items);
     setActiveType(state.activeType, true);
     renderEngineInfo();

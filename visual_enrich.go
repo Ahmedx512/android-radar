@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	visualTimeout         = 8 * time.Second
-	maxVisualEnrichPerRun = 80
+	visualTimeout         = 6 * time.Second
+	maxVisualEnrichPerRun = 160
 	visualCacheTTL        = 14 * 24 * time.Hour
 	maxReadmeBytes        = 256 << 10
 )

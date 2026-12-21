@@ -1,17 +1,17 @@
-const SW_VERSION = "v11";
+const SW_VERSION = "v13";
 const SHELL_CACHE = `open-radar-shell-${SW_VERSION}`;
 const DATA_CACHE = `open-radar-data-${SW_VERSION}`;
 const MEDIA_CACHE = `open-radar-media-${SW_VERSION}`;
 const MAX_MEDIA_ITEMS = 220;
 
 const APP_SHELL = [
-  "./", "./index.html", "./style.css?v=10",
-  "./js/icons.js?v=10", "./js/i18n.js?v=10", "./js/search-engine.js?v=10",
-  "./js/watchlist.js?v=10", "./js/obtainium-packs.js?v=10",
-  "./js/fx/lite-mode.js?v=10", "./js/fx/radar-canvas.js?v=10", "./js/fx/spotlight.js?v=10",
-  "./js/fx/cards.js?v=10", "./js/fx/scroll.js?v=10", "./js/fx/counters.js?v=10",
-  "./js/fx/magnetic.js?v=10", "./js/fx/transitions.js?v=10", "./js/fx/sheet.js?v=10",
-  "./js/fx/palette.js?v=10", "./app.js?v=10",
+  "./", "./index.html", "./style.css?v=12",
+  "./js/icons.js?v=12", "./js/i18n.js?v=12", "./js/search-engine.js?v=12",
+  "./js/watchlist.js?v=12", "./js/obtainium-packs.js?v=12",
+  "./js/fx/lite-mode.js?v=12", "./js/fx/radar-canvas.js?v=12", "./js/fx/spotlight.js?v=12",
+  "./js/fx/cards.js?v=12", "./js/fx/scroll.js?v=12", "./js/fx/counters.js?v=12",
+  "./js/fx/magnetic.js?v=12", "./js/fx/transitions.js?v=12", "./js/fx/sheet.js?v=12",
+  "./js/fx/palette.js?v=12", "./app.js?v=12",
   "./data/synonyms.json", "./data/alternatives.json", "./data/windows.json", "./data/curated_meta.json", "./icon.svg", "./manifest.json"
 ];
 
@@ -123,7 +123,7 @@ self.addEventListener("fetch", (event) => {
   const same = url.origin === self.location.origin;
   if (same && url.pathname.endsWith("/apps.json")) { event.respondWith(handleDataRequest(request, "./apps.json", false)); return; }
   if (same && url.pathname.endsWith("/feed.xml")) { event.respondWith(handleDataRequest(request, "./feed.xml", true)); return; }
-  if (same && url.pathname.includes("/icons/")) { event.respondWith(handleMedia(request, event)); return; }
+  if (same && (url.pathname.includes("/icons/") || url.pathname.includes("/data/shards/"))) { event.respondWith(handleMedia(request, event)); return; }
   if (same && (
     url.pathname.includes("/app/") || url.pathname.endsWith("/app") ||
     url.pathname.includes("/en/") || url.pathname.endsWith("/en") ||

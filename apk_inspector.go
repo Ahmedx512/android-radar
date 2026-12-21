@@ -21,13 +21,13 @@ import (
 )
 
 const (
-	apkInspectTimeout   = 10 * time.Second
+	apkInspectTimeout   = 8 * time.Second
 	maxEOCDTailBytes    = 65557
 	maxCentralDirBytes  = 4 << 20
 	maxManifestCompSize = 2 << 20
 	maxCertCompSize     = 512 << 10
 	maxManifestRawSize  = 8 << 20
-	maxAPKInspectPerRun = 90
+	maxAPKInspectPerRun = 180
 )
 
 type APKInspectResult struct {
@@ -43,6 +43,10 @@ type APKInspectResult struct {
 	NoInternetVerif   bool     `json:"no_internet_verified,omitempty"`
 	CertSHA256        string   `json:"cert_sha256,omitempty"`
 	CertSubject       string   `json:"cert_subject,omitempty"`
+	SigScheme         string   `json:"sig_scheme,omitempty"`
+	TechStack         string   `json:"tech_stack,omitempty"`
+	VerifiedABIs      []string `json:"verified_abis,omitempty"`
+	RuntimeBadges     []string `json:"runtime_badges,omitempty"`
 	InspectedAt       string   `json:"inspected_at,omitempty"`
 	Inspected         bool     `json:"inspected"`
 }
@@ -290,9 +294,12 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (outRes *AP
 		return nil, errors.New("AndroidManifest.xml not found in apk")
 	}
 
+	techStack, verifiedABIs := detectAPKTechAndABIs(entries)
 	res := &APKInspectResult{
-		AssetURL:    apkURL,
-		InspectedAt: now.Format(time.RFC3339),
+		AssetURL:     apkURL,
+		TechStack:    techStack,
+		VerifiedABIs: verifiedABIs,
+		InspectedAt:  now.Format(time.RFC3339),
 	}
 
 	// Step 4: Fetch & parse AndroidManifest.xml (AXML)
@@ -312,6 +319,7 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (outRes *AP
 					res.VersionCode = meta.VersionCode
 					res.MinSDK = minSDK
 					res.TargetSDK = targetSDK
+					res.RuntimeBadges = meta.RuntimeBadges
 					res.Permissions, res.SensitivePerms, res.HasInternetPerm = classifyPermissions(perms)
 					res.NoInternetVerif = !res.HasInternetPerm
 					res.Inspected = true
@@ -332,7 +340,24 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (outRes *AP
 				if fp, subj, cErr := extractCertFingerprintFromPKCS7(certBytes); cErr == nil {
 					res.CertSHA256 = fp
 					res.CertSubject = subj
+					res.SigScheme = "v1"
 				}
+			}
+		}
+	}
+
+	// Step 5b: APK Signature Scheme v2/v3 fallback ("APK Sig Block 42" right before Central Directory)
+	if res.CertSHA256 == "" && cdOffset > 64 {
+		sigTailLen := int64(131072) // 128 KB window covers almost all v2/v3 signing blocks
+		if sigTailLen > int64(cdOffset) {
+			sigTailLen = int64(cdOffset)
+		}
+		sigStart := int64(cdOffset) - sigTailLen
+		if sigChunk, _, _, sErr := c.fetchRange(finalURL, sigStart, int64(cdOffset)-1); sErr == nil {
+			if fp, subj, scheme, v2Err := extractV2V3CertFromSigningBlock(sigChunk); v2Err == nil {
+				res.CertSHA256 = fp
+				res.CertSubject = subj
+				res.SigScheme = scheme
 			}
 		}
 	}
@@ -350,8 +375,9 @@ type AXMLManifestMeta struct {
 	VersionName string
 	VersionCode int64
 	MinSDK      int
-	TargetSDK   int
-	Permissions []string
+	TargetSDK     int
+	Permissions   []string
+	RuntimeBadges []string
 }
 
 func parseAXMLManifest(data []byte) (pkg string, minSDK int, targetSDK int, perms []string, err error) {
@@ -482,6 +508,22 @@ func parseAXMLManifestFull(data []byte) (meta AXMLManifestMeta, err error) {
 							perms = append(perms, pv)
 						}
 					}
+				case "uses-feature":
+					if attrName == "name" || attrResID == 0x01010003 {
+						fv := strings.ToLower(strings.TrimSpace(getStrVal()))
+						if fv == "android.software.leanback" {
+							meta.RuntimeBadges = append(meta.RuntimeBadges, "Android TV")
+						} else if fv == "android.hardware.type.watch" {
+							meta.RuntimeBadges = append(meta.RuntimeBadges, "Wear OS")
+						}
+					}
+				case "meta-data":
+					if attrName == "name" || attrResID == 0x01010003 {
+						mv := strings.ToLower(strings.TrimSpace(getStrVal()))
+						if mv == "xposedmodule" || mv == "xposeddescription" {
+							meta.RuntimeBadges = append(meta.RuntimeBadges, "LSPosed")
+						}
+					}
 				}
 			}
 		}
@@ -491,6 +533,13 @@ func parseAXMLManifestFull(data []byte) (meta AXMLManifestMeta, err error) {
 	if pkg == "" && minSDK == 0 && len(perms) == 0 {
 		return meta, errors.New("no manifest fields extracted")
 	}
+	for _, p := range perms {
+		if strings.Contains(strings.ToLower(p), "moe.shizuku.manager.permission") {
+			meta.RuntimeBadges = append(meta.RuntimeBadges, "Shizuku")
+			break
+		}
+	}
+	meta.RuntimeBadges = uniqueSortedStrings(meta.RuntimeBadges)
 	meta.PackageName = pkg
 	meta.MinSDK = minSDK
 	meta.TargetSDK = targetSDK
@@ -657,4 +706,170 @@ func certSubjectLabel(cert *x509.Certificate) string {
 		return cert.Subject.Organization[0]
 	}
 	return ""
+}
+
+func detectAPKTechAndABIs(entries []zipCDEntry) (string, []string) {
+	hasFlutter, hasRN, hasUnity, hasGodot, hasDotNet, hasCompose, hasRust := false, false, false, false, false, false, false
+	abiSet := make(map[string]bool)
+	for _, e := range entries {
+		low := strings.ToLower(e.Name)
+		if strings.HasPrefix(low, "lib/") {
+			parts := strings.Split(low, "/")
+			if len(parts) >= 3 && parts[1] != "" {
+				abi := parts[1]
+				if abi == "arm64-v8a" || abi == "armeabi-v7a" || abi == "x86_64" || abi == "x86" {
+					abiSet[abi] = true
+				}
+			}
+			base := parts[len(parts)-1]
+			switch {
+			case base == "libflutter.so":
+				hasFlutter = true
+			case base == "libreactnativejni.so" || base == "libhermes.so" || base == "libreactnative.so":
+				hasRN = true
+			case base == "libunity.so":
+				hasUnity = true
+			case base == "libgodot_android.so":
+				hasGodot = true
+			case strings.Contains(base, "libmonodroid") || strings.Contains(base, "libxamarin"):
+				hasDotNet = true
+			case strings.Contains(base, "uniffi") || strings.Contains(base, "rust"):
+				hasRust = true
+			}
+		} else if strings.Contains(low, "androidx.compose") || strings.HasSuffix(low, "compose_compiler_plugin.version") {
+			hasCompose = true
+		}
+	}
+	stack := ""
+	switch {
+	case hasFlutter:
+		stack = "Flutter"
+	case hasRN:
+		stack = "React Native"
+	case hasUnity:
+		stack = "Unity"
+	case hasGodot:
+		stack = "Godot"
+	case hasDotNet:
+		stack = ".NET MAUI"
+	case hasCompose:
+		stack = "Jetpack Compose"
+	case hasRust:
+		stack = "Rust + Android"
+	}
+	var abis []string
+	for k := range abiSet {
+		abis = append(abis, k)
+	}
+	sort.Strings(abis)
+	return stack, abis
+}
+
+// extractV2V3CertFromSigningBlock parses the APK Signing Block tail immediately preceding the ZIP Central Directory.
+func extractV2V3CertFromSigningBlock(tail []byte) (string, string, string, error) {
+	const magic = "APK Sig Block 42"
+	n := len(tail)
+	if n < 32 || string(tail[n-16:n]) != magic {
+		return "", "", "", errors.New("apk signing block magic not found")
+	}
+	blockSize := binary.LittleEndian.Uint64(tail[n-24 : n-16])
+	if blockSize < 24 || blockSize+8 > uint64(n) {
+		return "", "", "", errors.New("apk signing block spans outside fetched window")
+	}
+	pairsStart := n - int(blockSize+8) + 8
+	pairsEnd := n - 24
+	if pairsStart < 0 || pairsStart >= pairsEnd {
+		return "", "", "", errors.New("invalid signing block bounds")
+	}
+
+	pos := pairsStart
+	var v2Val, v3Val []byte
+	for pos+12 <= pairsEnd {
+		pairLen := binary.LittleEndian.Uint64(tail[pos : pos+8])
+		pos += 8
+		if pairLen < 4 || uint64(pos)+pairLen > uint64(pairsEnd) {
+			break
+		}
+		id := binary.LittleEndian.Uint32(tail[pos : pos+4])
+		val := tail[pos+4 : pos+int(pairLen)]
+		pos += int(pairLen)
+		if id == 0x7109871a { // APK Signature Scheme v2
+			v2Val = val
+		} else if id == 0xf05368c0 { // APK Signature Scheme v3
+			v3Val = val
+		}
+	}
+
+	// Prefer v3 over v2 when both exist
+	candidates := []struct {
+		scheme string
+		data   []byte
+	}{
+		{"v3", v3Val},
+		{"v2", v2Val},
+	}
+	for _, cand := range candidates {
+		if len(cand.data) < 16 {
+			continue
+		}
+		if fp, subj, ok := scanFirstX509InSigningValue(cand.data); ok {
+			return fp, subj, cand.scheme, nil
+		}
+	}
+	return "", "", "", errors.New("no x509 cert decoded from v2/v3 signing block")
+}
+
+// Length-prefixed APK Signature Scheme v2/v3 signer block walker -> extracts first valid X.509 DER cert.
+func scanFirstX509InSigningValue(data []byte) (string, string, bool) {
+	// Outer signers sequence
+	if len(data) < 8 {
+		return "", "", false
+	}
+	signersLen := int(binary.LittleEndian.Uint32(data[0:4]))
+	if signersLen <= 0 || 4+signersLen > len(data) {
+		return "", "", false
+	}
+	// First signer
+	sData := data[4 : 4+signersLen]
+	if len(sData) < 8 {
+		return "", "", false
+	}
+	signerLen := int(binary.LittleEndian.Uint32(sData[0:4]))
+	if signerLen <= 0 || 4+signerLen > len(sData) {
+		return "", "", false
+	}
+	signer := sData[4 : 4+signerLen]
+	if len(signer) < 8 {
+		return "", "", false
+	}
+	// signed data
+	signedLen := int(binary.LittleEndian.Uint32(signer[0:4]))
+	if signedLen <= 0 || 4+signedLen > len(signer) {
+		return "", "", false
+	}
+	sd := signer[4 : 4+signedLen]
+	// skip digests sequence
+	if len(sd) < 4 {
+		return "", "", false
+	}
+	digestsLen := int(binary.LittleEndian.Uint32(sd[0:4]))
+	if digestsLen < 0 || 4+digestsLen+4 > len(sd) {
+		return "", "", false
+	}
+	certsSeq := sd[4+digestsLen:]
+	certsLen := int(binary.LittleEndian.Uint32(certsSeq[0:4]))
+	if certsLen <= 4 || 4+certsLen > len(certsSeq) {
+		return "", "", false
+	}
+	firstCertSeq := certsSeq[4 : 4+certsLen]
+	cLen := int(binary.LittleEndian.Uint32(firstCertSeq[0:4]))
+	if cLen <= 0 || 4+cLen > len(firstCertSeq) {
+		return "", "", false
+	}
+	certDER := firstCertSeq[4 : 4+cLen]
+	cert, err := x509.ParseCertificate(certDER)
+	if err != nil {
+		return "", "", false
+	}
+	return formatCertInfo(cert), certSubjectLabel(cert), true
 }

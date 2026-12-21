@@ -24,6 +24,7 @@ def main():
     now_plus = datetime.now(timezone.utc) + timedelta(days=2)
     valid_abis = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal"}
     valid_integ = {"verified", "published_hash", "mismatch", "unknown", ""}
+    valid_maint = {"active", "low_activity", "archived", "unknown", ""}
     for i, a in enumerate(apps):
         aid = a.get("id", "")
         if not aid or aid in seen_ids:
@@ -39,6 +40,8 @@ def main():
             fail(f"Out-of-range data_confidence for {aid}: {dc}")
         if a.get("integrity_status", "") not in valid_integ:
             fail(f"Invalid integrity_status for {aid}: {a.get('integrity_status')}")
+        if a.get("maintenance_status", "") not in valid_maint:
+            fail(f"Invalid maintenance_status for {aid}: {a.get('maintenance_status')}")
         for abi in a.get("apk_abis", []):
             if abi not in valid_abis:
                 fail(f"Invalid ABI {abi!r} for {aid}")
@@ -73,6 +76,23 @@ def main():
         if not isinstance(m.get("packs"), list):
             fail("obtainium/index.json packs invalid")
         print(f"[PASS] obtainium/index.json ({len(m['packs'])} packs)")
+
+
+    sh_manifest = Path("data/shards/manifest.json")
+    if sh_manifest.exists():
+        sm = json.loads(sh_manifest.read_text(encoding="utf-8"))
+        if not isinstance(sm.get("shards"), list) or len(sm["shards"]) == 0:
+            fail("data/shards/manifest.json has no shards")
+        for s in sm["shards"]:
+            sp = Path(s["file"])
+            if not sp.exists():
+                fail(f"Missing shard file referenced in manifest: {sp}")
+        print(f"[PASS] data/shards/manifest.json ({len(sm['shards'])} category shards verified)")
+    for extra_json in ("data/shards/coverage.json", "data/shards/conflicts.json"):
+        ep = Path(extra_json)
+        if ep.exists():
+            json.loads(ep.read_text(encoding="utf-8"))
+            print(f"[PASS] {extra_json} valid JSON")
 
 if __name__ == "__main__":
     main()

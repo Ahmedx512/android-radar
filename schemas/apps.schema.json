@@ -143,9 +143,68 @@
                 "universal"
               ]
             }
+          },
+          "tech_stack": {
+            "type": "string"
+          },
+          "sig_scheme": {
+            "type": "string",
+            "enum": [
+              "v1",
+              "v2",
+              "v3",
+              ""
+            ]
+          },
+          "runtime_badges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "primary_category": {
+            "type": "string"
+          },
+          "secondary_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maintenance_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "low_activity",
+              "archived",
+              "unknown"
+            ]
+          },
+          "distribution_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "classification_confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "source_conflicts": {
+            "type": "array"
           }
         }
       }
+    },
+    "shards_manifest": {
+      "type": "string"
     }
   }
 }

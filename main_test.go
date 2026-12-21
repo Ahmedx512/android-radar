@@ -223,3 +223,53 @@ func TestBilingualStaticGenAndDiffReport(t *testing.T) {
 		t.Fatalf("diff report fail: %s", diffMD)
 	}
 }
+
+func TestDetectAPKTechAndABIsAndV2SigningBlock(t *testing.T) {
+	entries := []zipCDEntry{
+		{Name: "lib/arm64-v8a/libflutter.so"},
+		{Name: "lib/armeabi-v7a/libapp.so"},
+	}
+	stack, abis := detectAPKTechAndABIs(entries)
+	if stack != "Flutter" || len(abis) != 2 || abis[0] != "arm64-v8a" {
+		t.Fatalf("unexpected tech/abis: %q %v", stack, abis)
+	}
+
+	// Build a minimal synthetic APK Signature Scheme v2 Signing Block with a real ECDSA X.509 cert
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(7), Subject: pkix.Name{CommonName: "V2 Signer"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	certDER, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &priv.PublicKey, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	putLenPref := func(b []byte) []byte {
+		var buf bytes.Buffer
+		_ = binary.Write(&buf, binary.LittleEndian, uint32(len(b)))
+		buf.Write(b)
+		return buf.Bytes()
+	}
+	certsSeq := putLenPref(putLenPref(certDER))
+	signedData := append(putLenPref(nil), certsSeq...)
+	signer := putLenPref(signedData)
+	v2Val := putLenPref(signer)
+
+	var pair bytes.Buffer
+	_ = binary.Write(&pair, binary.LittleEndian, uint64(4+len(v2Val)))
+	_ = binary.Write(&pair, binary.LittleEndian, uint32(0x7109871a))
+	pair.Write(v2Val)
+
+	sizeField := uint64(pair.Len() + 24)
+	var block bytes.Buffer
+	_ = binary.Write(&block, binary.LittleEndian, sizeField)
+	block.Write(pair.Bytes())
+	_ = binary.Write(&block, binary.LittleEndian, sizeField)
+	block.WriteString("APK Sig Block 42")
+
+	fp, subj, scheme, err := extractV2V3CertFromSigningBlock(block.Bytes())
+	if err != nil || scheme != "v2" || subj != "V2 Signer" || len(fp) != 64 {
+		t.Fatalf("v2 cert extraction failed: fp=%q subj=%q scheme=%q err=%v", fp, subj, scheme, err)
+	}
+}

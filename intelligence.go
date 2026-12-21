@@ -17,11 +17,11 @@ import (
 const (
 	alternativesFile     = "data/alternatives.json"
 	diffReportFile       = "diff_report.md"
-	exodusTimeout        = 9 * time.Second
+	exodusTimeout        = 6 * time.Second
 	exodusCacheTTL       = 14 * 24 * time.Hour
-	maxExodusPerRun      = 50
+	maxExodusPerRun      = 100
 	issueStatsCacheTTL   = 7 * 24 * time.Hour
-	maxIssueStatsPerRun  = 40
+	maxIssueStatsPerRun  = 120
 	exodusSearchEndpoint = "https://reports.exodus-privacy.eu.org/api/search/"
 )
 
@@ -505,7 +505,15 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 	fmt.Fprintf(&b, "- **Catalog:** `%d` total (`%d` APK apps, `%d` engines, `%d` new 24h, avg `%.1f/100`)\n", stats.Total, stats.AppsCount, stats.EnginesCount, stats.Released24h, stats.AvgScore)
 	fmt.Fprintf(&b, "- **Intelligence:** Store `%d` | Visual `%d` | APK Inspected `%d` | Offline-Perm `%d` | Exodus `%d` (`%d` clean) | Codeberg/GitLab `%d`\n",
 		stats.StoreEnriched, stats.VisualEnriched, stats.APKInspectedCount, stats.NoInternetCount, stats.ExodusCheckedCount, stats.TrackerFreeCount, stats.ExternalForgeCount)
-	fmt.Fprintf(&b, "- **SEO & Packs:** `%d` static pages (AR+EN) | `%d` alternative pages | `%d` Obtainium packs\n\n", stats.StaticPages, stats.AlternativePages, stats.ObtainiumPacks)
+	fmt.Fprintf(&b, "- **Maintenance:** Active `%d` | Low Activity `%d` | Archived `%d` | Unknown `%d`\n", stats.ActiveCount, stats.LowActivityCount, stats.ArchivedCount, stats.UnknownMaintCount)
+	fmt.Fprintf(&b, "- **Shards & Integrity:** `%d` category shards | `%d` source conflicts | `%d` quarantined | `%d` SEO pages | `%d` Obtainium packs\n\n", stats.ShardsCount, stats.ConflictsCount, stats.QuarantinedCount, stats.StaticPages, stats.ObtainiumPacks)
+	if len(stats.Adapters) > 0 {
+		b.WriteString("### Source Adapters Report\n")
+		for _, ad := range stats.Adapters {
+			fmt.Fprintf(&b, "- **%s** (`%s`): `%s` — `%d` records (%dms)\n", ad.Name, ad.SourceType, ad.Status, ad.Discovered, ad.DurationMs)
+		}
+		b.WriteString("\n")
+	}
 
 	if len(added) > 0 {
 		fmt.Fprintf(&b, "### New Projects Added (%d)\n", len(added))
@@ -552,4 +560,77 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 		}
 	}
 	return b.String()
+}
+
+// fetchIssueHealthBatchGraphQL fetches closed90 and opened90 issue counts for up to 20 GitHub repos
+// in ONE GraphQL HTTP call (~1.5s vs ~200s with REST search limiter!).
+func (c *radarClient) fetchIssueHealthBatchGraphQL(slugs []string, now time.Time) map[string]IssueStatsCache {
+	res := make(map[string]IssueStatsCache)
+	if c.token == "" || len(slugs) == 0 {
+		return res
+	}
+	nowISO := now.UTC().Format(time.RFC3339)
+	since := now.AddDate(0, 0, -90).UTC().Format("2006-01-02")
+
+	for start := 0; start < len(slugs); start += 20 {
+		end := start + 20
+		if end > len(slugs) {
+			end = len(slugs)
+		}
+		chunk := slugs[start:end]
+		var qb strings.Builder
+		qb.WriteString("query {")
+		aliasMap := make(map[string]string, len(chunk))
+		for i, full := range chunk {
+			alias := fmt.Sprintf("r%d", i)
+			aliasMap[alias] = strings.ToLower(full)
+			safeFull := strings.ReplaceAll(full, `"`, "")
+			fmt.Fprintf(&qb, ` o%d: search(query: "repo:%s is:issue created:>=%s", type: ISSUE, first: 1) { issueCount }`, i, safeFull, since)
+			fmt.Fprintf(&qb, ` c%d: search(query: "repo:%s is:issue is:closed closed:>=%s", type: ISSUE, first: 1) { issueCount }`, i, safeFull, since)
+		}
+		qb.WriteString(" }")
+
+		payload, _ := json.Marshal(map[string]string{"query": qb.String()})
+		ctx, cancel := context.WithTimeout(context.Background(), 14*time.Second)
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.github.com/graphql", strings.NewReader(string(payload)))
+		if err != nil {
+			cancel()
+			continue
+		}
+		req.Header.Set("Authorization", "Bearer "+c.token)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "open-android-radar/"+engineVersion)
+
+		resp, err := c.http.Do(req)
+		if err != nil {
+			cancel()
+			continue
+		}
+		body, rErr := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+		resp.Body.Close()
+		cancel()
+		if rErr != nil || resp.StatusCode != http.StatusOK {
+			continue
+		}
+		c.apiCalls.Add(1)
+
+		var parsed struct {
+			Data map[string]struct {
+				IssueCount int `json:"issueCount"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(body, &parsed) != nil || parsed.Data == nil {
+			continue
+		}
+		for i := range chunk {
+			alias := fmt.Sprintf("r%d", i)
+			key := aliasMap[alias]
+			oData, okO := parsed.Data[fmt.Sprintf("o%d", i)]
+			cData, okC := parsed.Data[fmt.Sprintf("c%d", i)]
+			if okO && okC {
+				res[key] = IssueStatsCache{Opened90: oData.IssueCount, Closed90: cData.IssueCount, CheckedAt: nowISO}
+			}
+		}
+	}
+	return res
 }

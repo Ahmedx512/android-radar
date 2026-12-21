@@ -1,5 +1,5 @@
 {
-  "version": "3.1.0",
+  "version": "4.0.0",
   "description": "Bilingual Arabic/English/Arabizi concept, synonym, alternative-to, and intent dictionary for Open Android Radar 9.0 Search Engine 3.0.",
   "stopwords_ar": [
     "اريد",
@@ -805,6 +805,152 @@
         "firefox",
         "adblock",
         "privacy"
+      ]
+    },
+    {
+      "id": "medical_nursing",
+      "label_ar": "الطب والتمريض والتشريح",
+      "ar": [
+        "طب",
+        "تمريض",
+        "تشريح",
+        "ادويه",
+        "دواء",
+        "ضغط الدم",
+        "اسعافات",
+        "طبي"
+      ],
+      "en": [
+        "medical",
+        "nursing",
+        "anatomy",
+        "medication",
+        "pill",
+        "blood-pressure",
+        "clinical",
+        "first-aid"
+      ]
+    },
+    {
+      "id": "finance_budget",
+      "label_ar": "المالية والمصروفات والميزانية",
+      "ar": [
+        "ماليه",
+        "مصروفات",
+        "ميزانيه",
+        "فلوس",
+        "فواتير",
+        "عملات",
+        "محاسبه"
+      ],
+      "en": [
+        "finance",
+        "budget",
+        "expense",
+        "money",
+        "currency",
+        "accounting",
+        "ledger"
+      ]
+    },
+    {
+      "id": "edu_science_math",
+      "label_ar": "التعليم والعلوم والرياضيات",
+      "ar": [
+        "تعليم",
+        "مذاكره",
+        "رياضيات",
+        "اله حاسبه",
+        "علوم",
+        "فلك",
+        "كيمياء",
+        "فيزياء",
+        "قاموس",
+        "موسوعه"
+      ],
+      "en": [
+        "education",
+        "study",
+        "anki",
+        "math",
+        "calculator",
+        "science",
+        "astronomy",
+        "physics",
+        "chemistry",
+        "kiwix",
+        "dictionary"
+      ]
+    },
+    {
+      "id": "maps_weather_travel",
+      "label_ar": "الخرائط والطقس والسفر",
+      "ar": [
+        "خرائط",
+        "ملاحه",
+        "طقس",
+        "امطار",
+        "مواصلات",
+        "سفر",
+        "قطارات"
+      ],
+      "en": [
+        "maps",
+        "osm",
+        "navigation",
+        "gps",
+        "weather",
+        "forecast",
+        "travel",
+        "transit"
+      ]
+    },
+    {
+      "id": "games_puzzles",
+      "label_ar": "الألعاب والمحاكيات والألغاز",
+      "ar": [
+        "العاب",
+        "محاكي",
+        "محاكيات",
+        "شطرنج",
+        "سودوكو",
+        "الغاز"
+      ],
+      "en": [
+        "game",
+        "emulator",
+        "retroarch",
+        "ppsspp",
+        "dolphin",
+        "chess",
+        "lichess",
+        "sudoku",
+        "puzzle"
+      ]
+    },
+    {
+      "id": "backup_home_social",
+      "label_ar": "النسخ الاحتياطي والمنزل الذكي وRSS",
+      "ar": [
+        "نسخ احتياطي",
+        "مزامنه",
+        "منزل ذكي",
+        "اخبار",
+        "rss",
+        "تسوق",
+        "باركود"
+      ],
+      "en": [
+        "backup",
+        "syncthing",
+        "rclone",
+        "home-assistant",
+        "self-hosted",
+        "rss",
+        "news",
+        "mastodon",
+        "loyalty",
+        "barcode"
       ]
     }
   ],
