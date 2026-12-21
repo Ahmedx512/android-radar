@@ -9,6 +9,7 @@ on:
     paths-ignore:
       - "README.md"
       - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 permissions:
@@ -44,13 +45,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .radar-cache.json
-          key: radar-cache-v4-${{ github.run_id }}-${{ github.run_attempt }}
+          key: radar-cache-v6-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            radar-cache-v6-
             radar-cache-v4-
 
-      - name: Vet and Build Go Engine
+      - name: Self-Healing History Fallback from Live Pages
+        run: |
+          if [ ! -f history.json ]; then
+            curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/history.json" -o history.json || true
+          fi
+
+      - name: Vet, Test, and Build Go Engine
         run: |
           go vet ./...
+          go test -v ./...
           go build -trimpath -ldflags="-s -w" -o radar-engine .
 
       - name: Run Go Radar Engine
@@ -60,13 +69,24 @@ jobs:
           ./radar-engine
           rm -f radar-engine
 
+      - name: Run Search Intelligence Unit Tests & Catalog Benchmark
+        run: |
+          if [ -f tests/search_benchmark.py ] && [ -f apps.json ]; then
+            python3 tests/search_benchmark.py --unit --catalog apps.json
+          fi
+
       - name: Prepare Site Files
         run: |
           rm -rf _site
           mkdir -p _site
-          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml; do
+          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json; do
             if [ -f "$f" ]; then
               cp "$f" _site/
+            fi
+          done
+          for d in js data; do
+            if [ -d "$d" ]; then
+              cp -r "$d" _site/
             fi
           done
           touch _site/.nojekyll
