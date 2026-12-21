@@ -1,0 +1,16 @@
+name: 🗄️ الإبلاغ عن مستودع مؤرشف أو متوقف | Report Archived Repository
+description: أبلغ عن مشروع تمت أرشفته أو توقف تطويره رسميًا
+title: "[Archived]: "
+labels: ["data-quality", "archived"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: اسم المستودع | Repository (owner/repo)
+    validations:
+      required: true
+  - type: input
+    id: replacement
+    attributes:
+      label: هل يوجد Fork نشط بديل؟ (اختياري) | Active Fork / Replacement (optional)
+      placeholder: https://github.com/new-owner/fork

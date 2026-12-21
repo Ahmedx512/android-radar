@@ -33,6 +33,8 @@ const (
 type APKInspectResult struct {
 	AssetURL          string   `json:"asset_url,omitempty"`
 	PackageName       string   `json:"package_name,omitempty"`
+	VersionName       string   `json:"version_name,omitempty"`
+	VersionCode       int64    `json:"version_code,omitempty"`
 	MinSDK            int      `json:"min_sdk,omitempty"`
 	TargetSDK         int      `json:"target_sdk,omitempty"`
 	Permissions       []string `json:"permissions,omitempty"`
@@ -91,7 +93,10 @@ func (c *radarClient) fetchRange(rawURL string, start, end int64) ([]byte, int64
 	}
 	defer resp.Body.Close()
 
-	finalURL := resp.Request.URL.String()
+	finalURL := rawURL
+	if resp.Request != nil && resp.Request.URL != nil {
+		finalURL = resp.Request.URL.String()
+	}
 	if resp.StatusCode != http.StatusPartialContent {
 		return nil, 0, finalURL, fmt.Errorf("range unsupported (HTTP %d)", resp.StatusCode)
 	}
@@ -226,7 +231,13 @@ func isAPKCertEntry(name string) bool {
 	return strings.HasSuffix(up, ".RSA") || strings.HasSuffix(up, ".DSA") || strings.HasSuffix(up, ".EC")
 }
 
-func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (*APKInspectResult, error) {
+func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (outRes *APKInspectResult, outErr error) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			outRes = nil
+			outErr = fmt.Errorf("apk inspect panic recovered: %v", rec)
+		}
+	}()
 	if !strings.HasPrefix(apkURL, "https://") {
 		return nil, errors.New("non-https apk url")
 	}
@@ -293,9 +304,12 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (*APKInspec
 		rawLocal, _, _, rErr := c.fetchRange(finalURL, int64(manifestEntry.LocalHeaderOffset), fetchEnd)
 		if rErr == nil {
 			if xmlBytes, zErr := extractLocalZipEntry(rawLocal, *manifestEntry, maxManifestRawSize); zErr == nil {
-				pkg, minSDK, targetSDK, perms, parseErr := parseAXMLManifest(xmlBytes)
+				meta, parseErr := parseAXMLManifestFull(xmlBytes)
 				if parseErr == nil {
+					pkg, minSDK, targetSDK, perms := meta.PackageName, meta.MinSDK, meta.TargetSDK, meta.Permissions
 					res.PackageName = pkg
+					res.VersionName = meta.VersionName
+					res.VersionCode = meta.VersionCode
 					res.MinSDK = minSDK
 					res.TargetSDK = targetSDK
 					res.Permissions, res.SensitivePerms, res.HasInternetPerm = classifyPermissions(perms)
@@ -331,12 +345,32 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (*APKInspec
 
 // Pure Go Android Binary XML (AXML) Parser
 
+type AXMLManifestMeta struct {
+	PackageName string
+	VersionName string
+	VersionCode int64
+	MinSDK      int
+	TargetSDK   int
+	Permissions []string
+}
+
 func parseAXMLManifest(data []byte) (pkg string, minSDK int, targetSDK int, perms []string, err error) {
+	m, err := parseAXMLManifestFull(data)
+	if err != nil {
+		return "", 0, 0, nil, err
+	}
+	return m.PackageName, m.MinSDK, m.TargetSDK, m.Permissions, nil
+}
+
+func parseAXMLManifestFull(data []byte) (meta AXMLManifestMeta, err error) {
+	var pkg string
+	var minSDK, targetSDK int
+	var perms []string
 	if len(data) < 16 {
-		return "", 0, 0, nil, errors.New("axml too short")
+		return meta, errors.New("axml too short")
 	}
 	if binary.LittleEndian.Uint16(data[0:2]) != 0x0003 {
-		return "", 0, 0, nil, errors.New("not binary axml")
+		return meta, errors.New("not binary axml")
 	}
 	hdrSize := int(binary.LittleEndian.Uint16(data[2:4]))
 	totalLen := int(binary.LittleEndian.Uint32(data[4:8]))
@@ -425,6 +459,12 @@ func parseAXMLManifest(data []byte) (pkg string, minSDK int, targetSDK int, perm
 				case "manifest":
 					if attrName == "package" && pkg == "" {
 						pkg = strings.TrimSpace(getStrVal())
+					} else if (attrName == "versionName" || attrResID == 0x0101021c) && meta.VersionName == "" {
+						meta.VersionName = strings.TrimSpace(getStrVal())
+					} else if (attrName == "versionCode" || attrResID == 0x0101021b) && meta.VersionCode == 0 {
+						if v := getIntVal(); v > 0 {
+							meta.VersionCode = int64(v)
+						}
 					}
 				case "uses-sdk":
 					if attrName == "minSdkVersion" || attrResID == 0x0101020c {
@@ -449,9 +489,13 @@ func parseAXMLManifest(data []byte) (pkg string, minSDK int, targetSDK int, perm
 	}
 
 	if pkg == "" && minSDK == 0 && len(perms) == 0 {
-		return "", 0, 0, nil, errors.New("no manifest fields extracted")
+		return meta, errors.New("no manifest fields extracted")
 	}
-	return pkg, minSDK, targetSDK, perms, nil
+	meta.PackageName = pkg
+	meta.MinSDK = minSDK
+	meta.TargetSDK = targetSDK
+	meta.Permissions = perms
+	return meta, nil
 }
 
 func axmlStr(pool []string, idx int) string {

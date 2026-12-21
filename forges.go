@@ -15,11 +15,82 @@ import (
 )
 
 var (
-	reCodebergURL = regexp.MustCompile(`(?i)https?://(?:www\.)?codeberg\.org/([a-z0-9_.-]+)/([a-z0-9_.-]+)`)
-		reGitLabURL   = regexp.MustCompile(`(?i)https?://(?:www\.)?gitlab\.com/([a-z0-9_.-]+(?:/[a-z0-9_.-]+)+)`)
-
-	reMDAPKLink   = regexp.MustCompile(`\[([^\]]+\.apk[^\]]*)\]\((https?://[^)\s]+|/uploads/[^)\s]+)\)`)
+	reMDAPKLink = regexp.MustCompile(`\[([^\]]+\.apk[^\]]*)\]\((https?://[^)\s]+|/uploads/[^)\s]+)\)`)
 )
+
+// cleanForgeSegments extracts a clean repository slug from URL path segments.
+func cleanGitLabSegments(rawPath string) string {
+	trimmed := strings.Trim(strings.TrimSpace(rawPath), "/")
+	if trimmed == "" {
+		return ""
+	}
+	parts := strings.Split(trimmed, "/")
+	var kept []string
+	for _, seg := range parts {
+		seg = strings.TrimSpace(seg)
+		if seg == "" {
+			continue
+		}
+		// GitLab uses "/-/" (or trailing "/-") to separate project path from sub-resources
+		if seg == "-" {
+			break
+		}
+		kept = append(kept, seg)
+	}
+	if len(kept) < 2 {
+		return ""
+	}
+	last := len(kept) - 1
+	kept[last] = strings.TrimSuffix(kept[last], ".git")
+	if kept[last] == "" {
+		return ""
+	}
+	return strings.Join(kept, "/")
+}
+
+func cleanCodebergSegments(rawPath string) string {
+	trimmed := strings.Trim(strings.TrimSpace(rawPath), "/")
+	if trimmed == "" {
+		return ""
+	}
+	parts := strings.Split(trimmed, "/")
+	if len(parts) < 2 {
+		return ""
+	}
+	owner := strings.TrimSpace(parts[0])
+	repo := strings.TrimSuffix(strings.TrimSpace(parts[1]), ".git")
+	if owner == "" || repo == "" {
+		return ""
+	}
+	return owner + "/" + repo
+}
+
+func parseForgeURL(raw string) (forge string, slug string) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", ""
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Host == "" {
+		return "", ""
+	}
+	host := strings.ToLower(strings.TrimPrefix(u.Hostname(), "www."))
+	switch host {
+	case "codeberg.org":
+		if p := cleanCodebergSegments(u.Path); p != "" {
+			return "codeberg", p
+		}
+	case "gitlab.com":
+		if p := cleanGitLabSegments(u.Path); p != "" {
+			return "gitlab", p
+		}
+	case "github.com":
+		if p := normalizeRepoSlug(s); p != "" {
+			return "github", p
+		}
+	}
+	return "", ""
+}
 
 // Parse any repo reference:
 //   "owner/repo" -> ("github", "owner/repo")
@@ -31,28 +102,20 @@ func parseForgeRef(raw string) (forge string, slug string) {
 	if s == "" {
 		return "", ""
 	}
-	if m := reCodebergURL.FindStringSubmatch(s); len(m) >= 3 {
-		owner := strings.TrimSpace(m[1])
-		repo := strings.TrimSuffix(strings.TrimSpace(m[2]), ".git")
-		if owner != "" && repo != "" {
-			return "codeberg", owner + "/" + repo
+	if strings.HasPrefix(strings.ToLower(s), "http://") || strings.HasPrefix(strings.ToLower(s), "https://") {
+		if f, sl := parseForgeURL(s); f != "" && sl != "" {
+			return f, sl
 		}
+		return "", ""
 	}
-	if m := reGitLabURL.FindStringSubmatch(s); len(m) >= 2 {
-		path := strings.Trim(strings.TrimSuffix(strings.TrimSpace(m[1]), ".git"), "/")
-		if strings.Count(path, "/") >= 1 {
-			return "gitlab", path
-		}
-	}
-	ghSlug := normalizeRepoSlug(s)
-	if ghSlug != "" {
+	if ghSlug := normalizeRepoSlug(s); ghSlug != "" {
 		return "github", ghSlug
 	}
 	return "", ""
 }
 
 func makeJobKey(forge, slug string) string {
-	low := strings.ToLower(slug)
+	low := strings.ToLower(strings.TrimSpace(slug))
 	if forge == "" || forge == "github" {
 		return low
 	}
@@ -69,22 +132,8 @@ func extractStoreRepoKey(urls ...string) string {
 		if slug := extractGitHubSlug(s); slug != "" {
 			return slug
 		}
-		if m := reCodebergURL.FindStringSubmatch(s); len(m) >= 3 {
-			owner := strings.ToLower(strings.TrimSpace(m[1]))
-			repo := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(m[2]), ".git"))
-			if owner != "" && repo != "" {
-				return "codeberg:" + owner + "/" + repo
-			}
-		}
-		if m := reGitLabURL.FindStringSubmatch(s); len(m) >= 2 {
-			path := strings.ToLower(strings.Trim(strings.TrimSuffix(strings.TrimSpace(m[1]), ".git"), "/"))
-			// Trim trailing /-/... paths
-			if idx := strings.Index(path, "/-/"); idx > 0 {
-				path = path[:idx]
-			}
-			if strings.Count(path, "/") >= 1 {
-				return "gitlab:" + path
-			}
+		if f, sl := parseForgeURL(s); f != "" && sl != "" {
+			return makeJobKey(f, sl)
 		}
 	}
 	return ""
@@ -131,18 +180,18 @@ type cbRelease struct {
 
 // GitLab REST API v4 structs
 type glProject struct {
-	ID            int64    `json:"id"`
-	Name          string   `json:"name"`
-	PathWithNS    string   `json:"path_with_namespace"`
-	Description   string   `json:"description"`
-	WebURL        string   `json:"web_url"`
-	Archived      bool     `json:"archived"`
-	Stars         int      `json:"star_count"`
-	Forks         int      `json:"forks_count"`
-	OpenIssues    int      `json:"open_issues_count"`
-	Topics        []string `json:"topics"`
-	LastActivity  string   `json:"last_activity_at"`
-	CreatedAt     string   `json:"created_at"`
+	ID           int64    `json:"id"`
+	Name         string   `json:"name"`
+	PathWithNS   string   `json:"path_with_namespace"`
+	Description  string   `json:"description"`
+	WebURL       string   `json:"web_url"`
+	Archived     bool     `json:"archived"`
+	Stars        int      `json:"star_count"`
+	Forks        int      `json:"forks_count"`
+	OpenIssues   int      `json:"open_issues_count"`
+	Topics       []string `json:"topics"`
+	LastActivity string   `json:"last_activity_at"`
+	CreatedAt    string   `json:"created_at"`
 }
 
 type glReleaseLink struct {
@@ -165,29 +214,48 @@ type glRelease struct {
 }
 
 func (c *radarClient) doExternalGET(endpoint, etag string) (int, []byte, string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return 0, nil, "", err
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			cancel()
+			return 0, nil, "", err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("User-Agent", "open-android-radar/"+engineVersion)
+		if etag != "" {
+			req.Header.Set("If-None-Match", etag)
+		}
+		resp, err := c.http.Do(req)
+		if err != nil {
+			cancel()
+			lastErr = err
+			if attempt == 0 {
+				time.Sleep(700 * time.Millisecond)
+				continue
+			}
+			return 0, nil, "", lastErr
+		}
+		newETag := strings.TrimSpace(resp.Header.Get("ETag"))
+		if resp.StatusCode == http.StatusNotModified {
+			resp.Body.Close()
+			cancel()
+			c.etagHits.Add(1)
+			return resp.StatusCode, nil, etag, nil
+		}
+		body, rErr := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
+		resp.Body.Close()
+		cancel()
+
+		if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) && attempt == 0 {
+			lastErr = fmt.Errorf("external HTTP %d", resp.StatusCode)
+			time.Sleep(1500 * time.Millisecond)
+			continue
+		}
+		return resp.StatusCode, body, newETag, rErr
 	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "open-android-radar/"+engineVersion)
-	if etag != "" {
-		req.Header.Set("If-None-Match", etag)
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return 0, nil, "", err
-	}
-	defer resp.Body.Close()
-	newETag := strings.TrimSpace(resp.Header.Get("ETag"))
-	if resp.StatusCode == http.StatusNotModified {
-		c.etagHits.Add(1)
-		return resp.StatusCode, nil, etag, nil
-	}
-	body, rErr := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
-	return resp.StatusCode, body, newETag, rErr
+	return 0, nil, "", lastErr
 }
 
 func (c *radarClient) processExternalJob(job *repoJob, now time.Time) jobResult {
@@ -224,12 +292,24 @@ func (c *radarClient) processCodebergJob(job *repoJob, now time.Time) jobResult 
 	case code == http.StatusOK:
 		var r cbRepo
 		if json.Unmarshal(body, &r) == nil {
+			fn := strings.TrimSpace(r.FullName)
+			if fn == "" {
+				fn = job.fullName
+			}
+			nm := strings.TrimSpace(r.Name)
+			if nm == "" {
+				nm = parts[1]
+			}
+			htmlLink := sanitizeHTTPS(r.HTMLURL)
+			if htmlLink == "" {
+				htmlLink = "https://codeberg.org/" + fn
+			}
 			gh := &ghRepo{
 				ID:          r.ID,
-				Name:        r.Name,
-				FullName:    r.FullName,
+				Name:        nm,
+				FullName:    fn,
 				Description: r.Description,
-				HTMLURL:     r.HTMLURL,
+				HTMLURL:     htmlLink,
 				Homepage:    r.Website,
 				Archived:    r.Archived,
 				Fork:        r.Fork,
@@ -339,12 +419,25 @@ func (c *radarClient) processGitLabJob(job *repoJob, now time.Time) jobResult {
 	case code == http.StatusOK:
 		var p glProject
 		if json.Unmarshal(body, &p) == nil {
+			fn := strings.TrimSpace(p.PathWithNS)
+			if fn == "" {
+				fn = job.fullName
+			}
+			nm := strings.TrimSpace(p.Name)
+			if nm == "" {
+				segs := strings.Split(fn, "/")
+				nm = segs[len(segs)-1]
+			}
+			webLink := sanitizeHTTPS(p.WebURL)
+			if webLink == "" {
+				webLink = "https://gitlab.com/" + fn
+			}
 			gh := &ghRepo{
 				ID:          p.ID,
-				Name:        p.Name,
-				FullName:    p.PathWithNS,
+				Name:        nm,
+				FullName:    fn,
 				Description: p.Description,
-				HTMLURL:     p.WebURL,
+				HTMLURL:     webLink,
 				Archived:    p.Archived,
 				Stars:       p.Stars,
 				Forks:       p.Forks,
@@ -426,7 +519,7 @@ func convertGitLabRelease(gr glRelease, webURL string) *cachedRelease {
 	var apks []OutputAsset
 	addAPK := func(name, dl string) {
 		dl = strings.TrimSpace(dl)
-		if strings.HasPrefix(dl, "/uploads/") {
+		if strings.HasPrefix(dl, "/uploads/") && webURL != "" {
 			dl = strings.TrimRight(webURL, "/") + dl
 		}
 		if !strings.HasPrefix(dl, "https://") || seen[dl] {
@@ -437,6 +530,9 @@ func convertGitLabRelease(gr glRelease, webURL string) *cachedRelease {
 			if idx := strings.LastIndex(dl, "/"); idx >= 0 {
 				cleanName = dl[idx+1:]
 			}
+		}
+		if idx := strings.IndexAny(cleanName, "?#"); idx >= 0 {
+			cleanName = cleanName[:idx]
 		}
 		if !strings.HasSuffix(strings.ToLower(cleanName), ".apk") {
 			return
@@ -477,7 +573,7 @@ func convertGitLabRelease(gr glRelease, webURL string) *cachedRelease {
 	}
 
 	htmlLink := gr.Links.Self
-	if !strings.HasPrefix(htmlLink, "https://") {
+	if !strings.HasPrefix(htmlLink, "https://") && webURL != "" {
 		htmlLink = strings.TrimRight(webURL, "/") + "/-/releases/" + url.PathEscape(gr.TagName)
 	}
 	lowTag := strings.ToLower(gr.TagName)

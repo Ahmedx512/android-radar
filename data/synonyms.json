@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "description": "Bilingual Arabic/English concept, synonym, and intent dictionary for Android Radar 2.0 Search Intelligence Engine.",
+  "version": "3.0.0",
+  "description": "Bilingual Arabic/English/Arabizi concept, synonym, alternative-to, and intent dictionary for Open Android Radar 9.0 Search Engine 3.0.",
   "stopwords_ar": [
     "اريد",
     "عاوز",
@@ -51,7 +51,12 @@
     "متخصصه",
     "جديد",
     "احدث",
-    "سريع"
+    "سريع",
+    "بديل",
+    "بدائل",
+    "مقابل",
+    "شبيه",
+    "بديله"
   ],
   "stopwords_en": [
     "a",
@@ -74,7 +79,13 @@
     "tool",
     "tools",
     "that",
-    "supports"
+    "supports",
+    "alternative",
+    "alternatives",
+    "instead",
+    "like",
+    "replace",
+    "replacement"
   ],
   "intent_phrases": [
     {
@@ -355,7 +366,12 @@
         "static-analysis",
         "dynamic-analysis",
         "patcher",
-        "revanced"
+        "revanced",
+        "shizuku",
+        "appmanager",
+        "libchecker",
+        "antisplit",
+        "apk-analyzer"
       ]
     },
     {
@@ -411,7 +427,14 @@
         "machine-learning",
         "ml",
         "computer-vision",
-        "ocr"
+        "ocr",
+        "arabic-ocr",
+        "stt",
+        "tts",
+        "voice-dictation",
+        "whisperime",
+        "chatterui",
+        "pocketpal"
       ]
     },
     {
@@ -509,7 +532,13 @@
         "gallery",
         "camera",
         "media",
-        "streaming"
+        "streaming",
+        "spotify",
+        "libretube",
+        "outertune",
+        "antennapod",
+        "transistor",
+        "auxio"
       ]
     },
     {
@@ -540,7 +569,12 @@
         "anki",
         "flashcards",
         "knowledge-base",
-        "pkm"
+        "pkm",
+        "pdf-reader",
+        "librera",
+        "notion",
+        "evernote",
+        "joplin"
       ]
     },
     {
@@ -637,6 +671,143 @@
         "izzy",
         "libre"
       ]
+    },
+    {
+      "id": "ocr",
+      "label_ar": "التعرف الضوئي على النص (OCR)",
+      "ar": [
+        "ocr",
+        "قراءه نص من صوره",
+        "استخراج نص",
+        "تحويل الصوره لنص",
+        "ماسح ضوئي",
+        "سكانر"
+      ],
+      "en": [
+        "ocr",
+        "text-recognition",
+        "document-scanner",
+        "scanner",
+        "tesseract",
+        "pdf-ocr",
+        "arabic-ocr"
+      ]
+    },
+    {
+      "id": "photos_gallery",
+      "label_ar": "الصور والمعرض والنسخ الاحتياطي",
+      "ar": [
+        "معرض صور",
+        "صور",
+        "جوجل فوتوز",
+        "النسخ الاحتياطي للصور",
+        "جاليري"
+      ],
+      "en": [
+        "photos",
+        "gallery",
+        "image-viewer",
+        "photo-backup",
+        "ente",
+        "immich",
+        "google-photos"
+      ]
+    },
+    {
+      "id": "messaging",
+      "label_ar": "المراسلة والمحادثات المشفّرة",
+      "ar": [
+        "واتساب",
+        "رسائل",
+        "محادثه",
+        "دردشه",
+        "شات",
+        "مراسله مشفره",
+        "سيجنال"
+      ],
+      "en": [
+        "messaging",
+        "messenger",
+        "chat",
+        "signal",
+        "molly",
+        "whatsapp",
+        "matrix",
+        "encrypted-chat",
+        "sms"
+      ]
     }
-  ]
+  ],
+  "arabizi_terms": {
+    "qoran": "quran",
+    "koran": "quran",
+    "kuran": "quran",
+    "mos7af": "mushaf",
+    "moshaf": "mushaf",
+    "mos7f": "mushaf",
+    "mashaf": "mushaf",
+    "tagwid": "tajweed",
+    "tagweed": "tajweed",
+    "tajwid": "tajweed",
+    "7efz": "hifz",
+    "7fz": "hifz",
+    "hefz": "hifz",
+    "tafsir": "tafsir",
+    "tafser": "tafsir",
+    "azkar": "adhkar",
+    "azkaar": "adhkar",
+    "a4kar": "adhkar",
+    "salah": "prayer",
+    "salat": "prayer",
+    "salam": "islam",
+    "azan": "adhan",
+    "3aksi": "reverse-engineering",
+    "3aksia": "reverse-engineering",
+    "3aksy": "reverse-engineering",
+    "hendesa": "reverse-engineering",
+    "handsa": "reverse-engineering",
+    "tafkik": "decompiler",
+    "malafat": "file-manager",
+    "mlafat": "file-manager",
+    "filez": "file-manager",
+    "mangha": "manga",
+    "manjha": "manga",
+    "manhawa": "manhwa",
+    "rewayat": "novel",
+    "riwayat": "novel",
+    "rewaya": "novel",
+    "zaka": "ai",
+    "zkaa": "ai",
+    "thaka": "ai",
+    "khsosia": "privacy",
+    "khososia": "privacy",
+    "5ososia": "privacy",
+    "5sosya": "privacy",
+    "aman": "security",
+    "7emaya": "security",
+    "hemaia": "security",
+    "7maya": "security",
+    "molahzat": "notes",
+    "mola7zat": "notes",
+    "mola7azat": "notes",
+    "mozkera": "notes",
+    "mozaakra": "anki",
+    "mozakra": "anki",
+    "badil": "alternative",
+    "badeel": "alternative",
+    "badel": "alternative",
+    "badael": "alternative",
+    "bada2el": "alternative",
+    "bedoon": "without",
+    "bdon": "without",
+    "bedon": "without",
+    "mafesh": "no",
+    "mafeesh": "no",
+    "e3lanat": "ads",
+    "i3lanat": "ads",
+    "e3lan": "ads",
+    "net": "internet",
+    "offline": "offline",
+    "oflain": "offline"
+  }
 }

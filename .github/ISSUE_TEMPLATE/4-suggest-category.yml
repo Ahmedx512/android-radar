@@ -1,0 +1,28 @@
+name: 🗂️ اقتراح تصنيف جديد | Suggest New Category
+description: اقترح تصنيفًا رئيسيًا أو فرعيًا جديدًا للهيكل الهرمي
+title: "[Category]: "
+labels: ["taxonomy", "enhancement"]
+body:
+  - type: input
+    id: cat_name
+    attributes:
+      label: اسم التصنيف (عربي وإنجليزي) | Category Name (AR & EN)
+      placeholder: "مثال: أدوات الشبكات / Network Monitoring"
+    validations:
+      required: true
+  - type: input
+    id: parent_cat
+    attributes:
+      label: التصنيف الرئيسي (إن كان فرعيًا) | Parent Category (if subcategory)
+    validations:
+      required: false
+  - type: textarea
+    id: examples
+    attributes:
+      label: أمثلة لمشاريع مفتوحة المصدر تنتمي لهذا التصنيف (3 على الأقل)
+      placeholder: |
+        - https://github.com/owner/repo1
+        - https://github.com/owner/repo2
+        - https://github.com/owner/repo3
+    validations:
+      required: true

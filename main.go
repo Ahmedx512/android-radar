@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/7.0"
-	schemaVersion      = 5
-	cacheVersion       = 7
+	engineVersion      = "go-radar/9.0"
+	schemaVersion      = 6
+	cacheVersion       = 9
 	searchIndexVersion = "2.0.0-hybrid-bm25"
 	categoriesFile     = "categories.json"
 	outputFile         = "apps.json"
@@ -136,6 +136,7 @@ type ScoreBreakdown struct {
 	Documentation      int `json:"documentation"`
 	Community          int `json:"community"`
 	Popularity         int `json:"popularity"`
+	Privacy            int `json:"privacy"`
 }
 
 type OutputItem struct {
@@ -210,6 +211,34 @@ type OutputItem struct {
 	CertSHA256          string         `json:"cert_sha256,omitempty"`
 	CertSubject         string         `json:"cert_subject,omitempty"`
 	SignatureChanged    bool           `json:"signature_changed_alert,omitempty"`
+	Slug                string               `json:"slug,omitempty"`
+	StaticURL           string               `json:"static_url,omitempty"`
+	StaticURLEN         string               `json:"static_url_en,omitempty"`
+	VersionName         string               `json:"version_name,omitempty"`
+	VersionCode         int64                `json:"version_code,omitempty"`
+	ScoringProfile      string               `json:"scoring_profile,omitempty"`
+	ScoreExplanation    *ScoreExplanation    `json:"score_explanation,omitempty"`
+	DataConfidence      int                  `json:"data_confidence"`
+	SourceConfidence    SourceConfidence     `json:"source_confidence"`
+	IntegrityStatus     string               `json:"integrity_status,omitempty"`
+	IntegrityWarnings   []IntegrityWarning   `json:"integrity_warnings,omitempty"`
+	PermissionDetails   []PermissionDetail   `json:"permission_details,omitempty"`
+	AddedPerms          []string             `json:"added_perms,omitempty"`
+	RemovedPerms        []string             `json:"removed_perms,omitempty"`
+	PackageChanged      bool                 `json:"package_changed_alert,omitempty"`
+	ChannelRegression   bool                 `json:"channel_regression_alert,omitempty"`
+	PrevTag             string               `json:"prev_tag,omitempty"`
+	PrevAPKSizeMB       float64              `json:"prev_apk_size_mb,omitempty"`
+	SizeJumpPct         int                  `json:"size_jump_pct,omitempty"`
+	ReleaseHistory      []ReleaseHistoryItem `json:"release_history,omitempty"`
+	ExodusStatus        string               `json:"exodus_status,omitempty"`
+	TrackersCount       int                  `json:"trackers_count"`
+	Trackers            []string             `json:"trackers,omitempty"`
+	ExodusURL           string               `json:"exodus_url,omitempty"`
+	AlternativeTo       []string             `json:"alternative_to,omitempty"`
+	DiscoveryTags       []string             `json:"discovery_tags,omitempty"`
+	Closed90            int                  `json:"closed_90,omitempty"`
+	Opened90            int                  `json:"opened_90,omitempty"`
 }
 
 type FreshnessDist struct {
@@ -238,6 +267,12 @@ type OutputStats struct {
 	NoInternetCount    int           `json:"no_internet_count"`
 	ExternalForgeCount int           `json:"external_forge_count"`
 	CertAlertCount     int           `json:"cert_alert_count"`
+	StaticPages            int           `json:"static_pages"`
+	AlternativePages       int           `json:"alternative_pages"`
+	ObtainiumPacks         int           `json:"obtainium_packs"`
+	ExodusCheckedCount     int           `json:"exodus_checked_count"`
+	TrackerFreeCount       int           `json:"tracker_free_count"`
+	IntegrityWarningsCount int           `json:"integrity_warnings_count"`
 	FailedChecks       int           `json:"failed_checks"`
 	PendingDiscoveries int           `json:"pending_discoveries"`
 	Freshness          FreshnessDist `json:"freshness_dist"`
@@ -413,8 +448,17 @@ type cacheEntry struct {
 	HadAPKPrev          bool              `json:"had_apk_prev,omitempty"`
 	Release             *cachedRelease    `json:"release,omitempty"`
 	APKInspect          *APKInspectResult `json:"apk_inspect,omitempty"`
-	PrevCertSHA256      string            `json:"prev_cert_sha256,omitempty"`
-	Visual              *VisualCache      `json:"visual,omitempty"`
+	PrevCertSHA256      string               `json:"prev_cert_sha256,omitempty"`
+	PrevPackageName     string               `json:"prev_package_name,omitempty"`
+	PrevPerms           []string             `json:"prev_perms,omitempty"`
+	PrevTag             string               `json:"prev_tag,omitempty"`
+	PrevAPKSizeMB       float64              `json:"prev_apk_size_mb,omitempty"`
+	PrevPrerelease      bool                 `json:"prev_prerelease,omitempty"`
+	HasPrevReleaseMeta  bool                 `json:"has_prev_release_meta,omitempty"`
+	ReleaseHistory      []ReleaseHistoryItem `json:"release_history,omitempty"`
+	Exodus              *ExodusCache         `json:"exodus,omitempty"`
+	IssueStats          *IssueStatsCache     `json:"issue_stats,omitempty"`
+	Visual              *VisualCache         `json:"visual,omitempty"`
 }
 
 type HistoryStore struct {
@@ -426,8 +470,9 @@ type CacheStore struct {
 	Version int                   `json:"version"`
 	Entries map[string]cacheEntry `json:"entries"`
 	History HistoryStore          `json:"history"`
-	FDroid  storeRepoCache        `json:"fdroid"`
-	Izzy    storeRepoCache        `json:"izzy"`
+	FDroid     storeRepoCache        `json:"fdroid"`
+	Izzy       storeRepoCache        `json:"izzy"`
+	LastRunIDs []string              `json:"last_run_ids,omitempty"`
 }
 
 // RSS 2.0 Structs
@@ -538,6 +583,8 @@ type radarClient struct {
 	rateRemaining atomic.Int64
 	apkBudget     atomic.Int64
 	visualBudget  atomic.Int64
+	exodusBudget  atomic.Int64
+	issueBudget   atomic.Int64
 }
 
 func (c *radarClient) getCache(key string) (cacheEntry, bool) {
@@ -1818,6 +1865,9 @@ func loadCacheAndHistory(now time.Time) CacheStore {
 			if loaded.Izzy.Items != nil {
 				cs.Izzy = loaded.Izzy
 			}
+			if len(loaded.LastRunIDs) > 0 {
+				cs.LastRunIDs = loaded.LastRunIDs
+			}
 			// Safe migration: accept cacheVersion >= 5 entries cleanly
 			if loaded.Version >= 5 && loaded.Entries != nil {
 				cutoff := now.AddDate(0, 0, -maxCacheAgeDays)
@@ -1959,6 +2009,21 @@ func main() {
 		cache:     loadCacheAndHistory(now),
 	}
 	client.rateRemaining.Store(-1)
+	altsCfg := loadAlternatives()
+	prevIDs := make(map[string]bool, len(client.cache.LastRunIDs))
+	for _, id := range client.cache.LastRunIDs {
+		prevIDs[id] = true
+	}
+	if len(prevIDs) == 0 {
+		if prevBytes, pErr := os.ReadFile(outputFile); pErr == nil {
+			var prevOut RadarOutput
+			if json.Unmarshal(prevBytes, &prevOut) == nil {
+				for _, app := range prevOut.Apps {
+					prevIDs[app.ID] = true
+				}
+			}
+		}
+	}
 
 	// Fetch F-Droid & IzzyOnDroid indexes concurrently in background
 	var storeWG sync.WaitGroup
@@ -2127,6 +2192,7 @@ func main() {
 	released24h, released7d, risingCount, scoreSum := 0, 0, 0, 0
 	storeEnriched, visualEnriched, withScreenshots, failedChecks := 0, 0, 0, 0
 	apkInspectedCount, noInternetCount, externalForgeCount, certAlertCount := 0, 0, 0, 0
+	exodusCheckedCount, trackerFreeCount, integrityWarningsCount := 0, 0, 0
 	var freshDist FreshnessDist
 
 	for r := range resultsCh {
@@ -2380,6 +2446,9 @@ func main() {
 			PrimarySHA256:       primarySHA,
 			SignatureStatus:     "unknown",
 			SourceForge:         forge,
+			TrackersCount:       -1,
+			ExodusStatus:        "unchecked",
+			IntegrityStatus:     "unknown",
 			Assets:              assets,
 		}
 
@@ -2448,6 +2517,12 @@ func main() {
 						if it.PackageName == "" && insp.PackageName != "" {
 							it.PackageName = insp.PackageName
 						}
+						if insp.VersionName != "" {
+							it.VersionName = insp.VersionName
+						}
+						if insp.VersionCode > 0 {
+							it.VersionCode = insp.VersionCode
+						}
 						if it.MinSDK == 0 && insp.MinSDK > 0 {
 							it.MinSDK = insp.MinSDK
 						}
@@ -2458,8 +2533,24 @@ func main() {
 							it.Permissions = insp.Permissions
 							it.SensitivePerms = insp.SensitivePerms
 							it.NoInternetVerified = insp.NoInternetVerif
+							it.PermissionDetails = buildPermissionDetails(insp.Permissions)
 						} else if insp.Inspected {
 							it.NoInternetVerified = true
+						}
+						if len(entry.PrevPerms) > 0 && insp.Inspected && entry.PrevTag != "" && it.Tag != "" && entry.PrevTag != it.Tag {
+							added, removed := computeStringSliceDiff(entry.PrevPerms, insp.Permissions)
+							it.AddedPerms = added
+							it.RemovedPerms = removed
+						}
+						if insp.Inspected && len(insp.Permissions) > 0 && (len(entry.PrevPerms) == 0 || (entry.PrevTag != "" && entry.PrevTag != it.Tag)) {
+							entry.PrevPerms = insp.Permissions
+							dirty = true
+						}
+						if entry.PrevPackageName != "" && it.PackageName != "" && entry.PrevPackageName != it.PackageName {
+							it.PackageChanged = true
+						} else if entry.PrevPackageName == "" && it.PackageName != "" {
+							entry.PrevPackageName = it.PackageName
+							dirty = true
 						}
 						if insp.CertSHA256 != "" {
 							it.CertSHA256 = insp.CertSHA256
@@ -2510,6 +2601,67 @@ func main() {
 					}
 				}
 
+				if entry.HasPrevReleaseMeta && entry.PrevTag != "" && it.Tag != "" && entry.PrevTag != it.Tag {
+					it.PrevTag = entry.PrevTag
+					it.PrevAPKSizeMB = entry.PrevAPKSizeMB
+					if !entry.PrevPrerelease && it.Prerelease {
+						it.ChannelRegression = true
+					}
+				}
+				entry.ReleaseHistory = appendReleaseHistory(entry.ReleaseHistory, *it)
+				it.ReleaseHistory = entry.ReleaseHistory
+				if it.HasRelease && it.Tag != "" && (!entry.HasPrevReleaseMeta || entry.PrevTag != it.Tag) {
+					entry.PrevTag = it.Tag
+					entry.PrevAPKSizeMB = it.APKSizeMB
+					entry.PrevPrerelease = it.Prerelease
+					entry.HasPrevReleaseMeta = true
+					dirty = true
+				}
+				if it.PackageName != "" && it.HasAPK {
+					it.ExodusURL = "https://reports.exodus-privacy.eu.org/en/reports/search/" + url.PathEscape(it.PackageName) + "/"
+					var ec *ExodusCache
+					if entry.Exodus != nil && entry.Exodus.PackageName == it.PackageName {
+						if t, ok := parseISO(entry.Exodus.CheckedAt); ok && now.Sub(t) < exodusCacheTTL {
+							ec = entry.Exodus
+						}
+					}
+					if ec == nil && client.exodusBudget.Add(1) <= maxExodusPerRun {
+						got := client.fetchExodusPrivacy(it.PackageName, now)
+						ec = &got
+						entry.Exodus = ec
+						dirty = true
+					}
+					if ec != nil {
+						it.ExodusStatus = ec.Status
+						it.TrackersCount = ec.Count
+						it.Trackers = ec.Trackers
+						if ec.ReportURL != "" {
+							it.ExodusURL = ec.ReportURL
+						}
+					}
+				}
+				if it.SourceForge == "github" {
+					var ist *IssueStatsCache
+					if entry.IssueStats != nil {
+						if t, ok := parseISO(entry.IssueStats.CheckedAt); ok && now.Sub(t) < issueStatsCacheTTL {
+							ist = entry.IssueStats
+						}
+					}
+					if ist == nil && client.issueBudget.Add(1) <= maxIssueStatsPerRun {
+						if got, ok := client.fetchIssueHealth90d(it.FullName, now); ok {
+							ist = &got
+							entry.IssueStats = ist
+							dirty = true
+						}
+					}
+					if ist != nil {
+						it.Closed90 = ist.Closed90
+						it.Opened90 = ist.Opened90
+					}
+				}
+				it.AlternativeTo = matchAlternativeTargets(*it, altsCfg)
+				computeIntegrityAndWarnings(it, entry, now)
+				it.SourceConfidence = computeSourceConfidence(*it)
 				if dirty {
 					entry.UpdatedAt = nowISO
 					client.setCache(it.ID, entry)
@@ -2523,10 +2675,22 @@ func main() {
 	close(enrichIdxCh)
 	enrichWG.Wait()
 
-	// Compute final RadarScoreV2 & aggregate stats after all enrichments
 	for i := range items {
 		it := &items[i]
-		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel = computeRadarScoreV2(*it, now)
+		entry, _ := client.getCache(it.ID)
+		hasIssues := entry.IssueStats != nil
+		var expl ScoreExplanation
+		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel, expl, it.DataConfidence = computeRadarScoreV3(*it, it.Closed90, it.Opened90, hasIssues, now)
+		it.ScoringProfile = expl.Profile
+		it.ScoreExplanation = &expl
+		it.DiscoveryTags = computeDiscoveryTags(*it, now)
+		if it.ExodusStatus == "checked_clean" || it.ExodusStatus == "checked_trackers" {
+			exodusCheckedCount++
+			if it.ExodusStatus == "checked_clean" {
+				trackerFreeCount++
+			}
+		}
+		integrityWarningsCount += len(it.IntegrityWarnings)
 		scoreSum += it.RadarScore
 		if it.Type == "app" {
 			appsCount++
@@ -2585,6 +2749,13 @@ func main() {
 		avgScore = math.Round((float64(scoreSum)/float64(len(items)))*10) / 10
 	}
 
+	// Assign deterministic static SEO slugs & generate /app/<slug>/, sitemap.xml, robots.txt, and /obtainium/*.json
+	assignStaticSlugs(items)
+	staticPages, alternativePages, obtainiumPacks, genErr := generateStaticSiteAndPacks(items, outCats, altsCfg, now)
+	if genErr != nil {
+		fmt.Fprintf(os.Stderr, "static gen warning: %v\n", genErr)
+	}
+
 	// Build RSS 2.0 feed.xml
 	feedBytes, feedCount, err := buildRSSFeed(items, catLabels, now)
 	if err != nil {
@@ -2610,6 +2781,12 @@ func main() {
 	if hb, err := json.Marshal(client.cache.History); err == nil {
 		_ = writeFileAtomic(historyFile, hb)
 	}
+	currRunIDs := make([]string, 0, len(items))
+	for _, it := range items {
+		currRunIDs = append(currRunIDs, it.ID)
+	}
+	sort.Strings(currRunIDs)
+	client.cache.LastRunIDs = currRunIDs
 	client.cache.Version = cacheVersion
 	if cb, err := json.Marshal(client.cache); err == nil {
 		_ = writeFileAtomic(cacheFile, cb)
@@ -2634,6 +2811,12 @@ func main() {
 		NoInternetCount:    noInternetCount,
 		ExternalForgeCount: externalForgeCount,
 		CertAlertCount:     certAlertCount,
+		StaticPages:            staticPages,
+		AlternativePages:       alternativePages,
+		ObtainiumPacks:         obtainiumPacks,
+		ExodusCheckedCount:     exodusCheckedCount,
+		TrackerFreeCount:       trackerFreeCount,
+		IntegrityWarningsCount: integrityWarningsCount,
 		FailedChecks:       failedChecks,
 		PendingDiscoveries: len(pending),
 		Freshness:          freshDist,
@@ -2661,15 +2844,17 @@ func main() {
 		fmt.Fprintf(os.Stderr, "marshal failed: %v\n", err)
 		os.Exit(1)
 	}
+	diffMD := buildDiffReportMarkdown(prevIDs, items, stats, now)
+	_ = writeFileAtomic(diffReportFile, []byte(diffMD))
 	if err := writeFileAtomic(outputFile, outBytes); err != nil {
 		fmt.Fprintf(os.Stderr, "failed writing %s: %v\n", outputFile, err)
 		os.Exit(1)
 	}
 
 	fmt.Printf(
-		"Saved %d items (%d apps, %d engines, %d store, %d visual, %d shots, %d apk-inspected, %d offline-perm, %d ext-forge, %d pending, avg %.1f) in %dms | API: %d | 304: %d\n",
+		"Saved %d items (%d apps, %d engines, %d store, %d visual, %d apk-insp, %d offline, %d exodus, %d seo, %d alts, %d obt, avg %.1f) in %dms | API: %d | 304: %d\n",
 		stats.Total, stats.AppsCount, stats.EnginesCount, stats.StoreEnriched, stats.VisualEnriched,
-		stats.WithScreenshots, stats.APKInspectedCount, stats.NoInternetCount, stats.ExternalForgeCount,
-		stats.PendingDiscoveries, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits,
+		stats.APKInspectedCount, stats.NoInternetCount, stats.ExodusCheckedCount, stats.StaticPages,
+		stats.AlternativePages, stats.ObtainiumPacks, stats.AvgScore, stats.DurationMs, stats.APICalls, stats.ETagHits,
 	)
 }

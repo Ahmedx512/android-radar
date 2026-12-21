@@ -1,0 +1,17 @@
+name: ♻️ الإبلاغ عن مستودع مكرر | Report Duplicate Repository
+description: أبلغ عن تطبيق مكرر أو Fork غير مضاف له قيمة حقيقية
+title: "[Duplicate]: "
+labels: ["data-quality", "duplicate"]
+body:
+  - type: input
+    id: dup_repo
+    attributes:
+      label: المستودع المكرر | Duplicate Repository
+    validations:
+      required: true
+  - type: input
+    id: orig_repo
+    attributes:
+      label: المستودع الأصلي | Original / Canonical Repository
+    validations:
+      required: true

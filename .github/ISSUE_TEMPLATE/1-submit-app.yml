@@ -1,0 +1,50 @@
+name: 📱 اقتراح تطبيق جديد | Submit New Application
+description: اقترح تطبيق أندرويد مفتوح المصدر أو محركًا تقنيًا لإضافته إلى Android Radar
+title: "[Submit]: "
+labels: ["submission", "pending-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكرًا لمساهمتك! يرجى التأكد من أن المشروع **مفتوح المصدر** برخصة واضحة (MIT, GPL, Apache...) ونشط التطوير.
+  - type: input
+    id: repo_url
+    attributes:
+      label: رابط المستودع الرسمي على GitHub | Official Repository URL
+      placeholder: https://github.com/owner/repository
+    validations:
+      required: true
+  - type: dropdown
+    id: item_type
+    attributes:
+      label: نوع المشروع | Project Type
+      options:
+        - تطبيق أندرويد بملف APK جاهز (Android App with APK)
+        - محرك أو أداة تقنية (Technical Engine / Tool / Library)
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: التصنيف المقترح | Suggested Category & Subcategory
+      placeholder: "مثال: الدين والإسلاميات -> التجويد، أو الهندسة العكسية -> تحليل APK"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: الوظيفة الحقيقية للمشروع | What does it do?
+      placeholder: وصف مختصر ومباشر لوظيفة التطبيق ولماذا يستحق الإضافة
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: تحقق مبدئي | Verification Checklist
+      options:
+        - label: المشروع مفتوح المصدر وله رخصة واضحة (OSI License)
+          required: true
+        - label: بحثت في الموقع وتأكدت أن المشروع غير مكرر
+          required: true
+        - label: الرابط رسمي وليس نسخة معدلة غير موثوقة
+          required: true

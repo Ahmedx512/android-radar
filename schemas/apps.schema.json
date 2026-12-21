@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ahmedx512.github.io/android-radar/schemas/apps.schema.json",
+  "title": "Open Android Radar Catalog Schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "engine",
+    "stats",
+    "categories",
+    "apps"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "minLength": 10
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feed_url": {
+      "type": "string"
+    },
+    "stats": {
+      "type": "object",
+      "required": [
+        "total",
+        "apps_count",
+        "engines_count",
+        "categories_count",
+        "avg_score"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "apps_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "engines_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "categories_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "avg_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1
+    },
+    "apps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "full_name",
+          "html_url",
+          "type",
+          "radar_score",
+          "score_breakdown",
+          "categories",
+          "assets"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "full_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "html_url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "app",
+              "engine"
+            ]
+          },
+          "radar_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "data_confidence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "integrity_status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "published_hash",
+              "mismatch",
+              "unknown"
+            ]
+          },
+          "exodus_status": {
+            "type": "string",
+            "enum": [
+              "checked_clean",
+              "checked_trackers",
+              "not_found",
+              "unchecked"
+            ]
+          },
+          "apk_abis": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "arm64-v8a",
+                "armeabi-v7a",
+                "x86_64",
+                "x86",
+                "universal"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

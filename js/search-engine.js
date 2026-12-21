@@ -52,6 +52,11 @@
     s = s.replace(NON_WORD_RE, " ").replace(/\s+/g, " ").trim();
     return s;
   }
+  function expandArabiziToken(tok, map) {
+    if (!tok || !map) return tok;
+    const low = tok.toLowerCase();
+    return map[low] || low;
+  }
 
   function stripArabicDefiniteArticle(token) {
     if (!token || token.length < 4) return token;
@@ -110,12 +115,14 @@
       this.df = new Map();
       this.avgDescLen = 18;
       this.vocab = new Set();
-      this.version = "2.0.0-hybrid-bm25";
+      this.version = "3.0.0-hybrid-bm25-arabizi";
+      this.arabiziMap = {};
       this.loadSynonyms(synonymConfig || { concepts: [], intent_phrases: [], stopwords_ar: [], stopwords_en: [] });
     }
 
     loadSynonyms(cfg) {
       this.config = cfg || {};
+      this.arabiziMap = (this.config && typeof this.config.arabizi_terms === "object") ? this.config.arabizi_terms : {};
       this.stopwords = new Set([
         ...(this.config.stopwords_ar || []).map(normalizeText),
         ...(this.config.stopwords_en || []).map(normalizeText)
@@ -168,6 +175,9 @@
           item.language || "",
           item.license || "",
           item.store_source || "",
+          item.source_forge || "",
+          item.scoring_profile || "",
+          ...(item.alternative_to || []),
           ...(item.apk_abis || []),
           ...(item.apk_variants || [])
         ].join(" "));
@@ -202,6 +212,7 @@
           descNorm,
           topicsNorm,
           catsNorm,
+          altNorm: normalizeText((item.alternative_to || []).join(" ")),
           metaNorm,
           nameTokens: tokenize(nameNorm),
           topicTokens: tokenize(topicsNorm),
@@ -232,10 +243,14 @@
 
       const meaningfulTokens = [];
       for (const t of (residual ? residual.split(" ") : [])) {
-        const stem = stripArabicDefiniteArticle(t);
-        if (this.stopwords.has(t) || this.stopwords.has(stem)) continue;
-        if (t.length < 2) continue;
-        meaningfulTokens.push({ raw: t, stem });
+        const mapped = expandArabiziToken(t, this.arabiziMap);
+        const normT = mapped !== t ? normalizeText(mapped) : t;
+        for (const p of normT.split(" ").filter(Boolean)) {
+          const stem = stripArabicDefiniteArticle(p);
+          if (this.stopwords.has(p) || this.stopwords.has(stem)) continue;
+          if (p.length < 2) continue;
+          meaningfulTokens.push({ raw: p, stem });
+        }
       }
 
       // Fallback if user typed only stopwords
@@ -372,6 +387,12 @@
             tokenMatched = true;
             break;
           }
+          if (doc.altNorm && doc.altNorm.includes(c) && c.length >= 3) {
+            score += 42;
+            addReason("بديل مباشر مطابق");
+            tokenMatched = true;
+            break;
+          }
           if (doc.metaNorm.includes(c)) {
             score += 12;
             addReason("تطابق في خصائص الـ APK");
@@ -405,6 +426,10 @@
         if (tokenMatched) directTokenHits++;
       }
 
+      if (tokens.length >= 2 && (doc.nameNorm.includes(normalized) || doc.descNorm.includes(normalized))) {
+        score += 22;
+        addReason("تطابق عبارة كاملة");
+      }
       // Bonus if ALL meaningful tokens matched directly
       if (tokens.length >= 2 && directTokenHits === tokens.length) {
         score += 28;
@@ -590,6 +615,7 @@
     normalizeText,
     stripArabicDefiniteArticle,
     isEditDistanceOne,
-    escapeHtml
+    escapeHtml,
+    expandArabiziToken
   };
 })(typeof window !== "undefined" ? window : globalThis);

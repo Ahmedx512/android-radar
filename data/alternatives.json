@@ -1,0 +1,416 @@
+{
+  "version": "1.0.0",
+  "targets": [
+    {
+      "slug": "whatsapp",
+      "name": "WhatsApp",
+      "name_ar": "واتساب",
+      "desc_ar": "أفضل بدائل واتساب مفتوحة المصدر للأندرويد بتشفير كامل وبدون جمع بيانات غير ضروري.",
+      "desc_en": "Best open-source Android alternatives to WhatsApp focused on end-to-end encryption.",
+      "repos": [
+        "codeberg:mollyim/mollyim-android"
+      ],
+      "keywords": [
+        "signal",
+        "molly",
+        "matrix",
+        "encrypted-chat",
+        "messenger",
+        "element"
+      ],
+      "categories": [
+        "privacy-security"
+      ]
+    },
+    {
+      "slug": "google-photos",
+      "name": "Google Photos",
+      "name_ar": "صور جوجل (Google Photos)",
+      "desc_ar": "أفضل بدائل Google Photos مفتوحة المصدر مع نسخ احتياطي مشفّر ومعارض صور سريعة بدون إعلانات.",
+      "desc_en": "Best open-source Android alternatives to Google Photos with encrypted backup and ad-free galleries.",
+      "repos": [
+        "ente-io/ente"
+      ],
+      "keywords": [
+        "photos",
+        "gallery",
+        "photo-backup",
+        "ente",
+        "immich"
+      ],
+      "categories": [
+        "media-players",
+        "privacy-security"
+      ]
+    },
+    {
+      "slug": "youtube",
+      "name": "YouTube",
+      "name_ar": "يوتيوب (YouTube)",
+      "desc_ar": "أفضل بدائل وتطبيقات YouTube مفتوحة المصدر بدون إعلانات وبميزات تشغيل في الخلفية وحماية خصوصية.",
+      "desc_en": "Best open-source YouTube clients and alternatives for Android with ad-free background playback.",
+      "repos": [
+        "teamnewpipe/newpipe",
+        "libre-tube/libretube",
+        "revanced/revanced-manager"
+      ],
+      "keywords": [
+        "youtube",
+        "newpipe",
+        "libretube",
+        "piped",
+        "invidious",
+        "revanced"
+      ],
+      "categories": [
+        "media-players"
+      ]
+    },
+    {
+      "slug": "tachiyomi",
+      "name": "Tachiyomi / Kotatsu",
+      "name_ar": "تاتشيومي / كوتاتسو (Tachiyomi)",
+      "desc_ar": "أفضل البدائل الحية لتطبيق Tachiyomi وKotatsu لقراءة المانجا والمانهوا والروايات على أندرويد.",
+      "desc_en": "Active open-source successors to Tachiyomi and Kotatsu for manga, manhwa, and light novels.",
+      "repos": [
+        "mihonapp/mihon",
+        "komikku-app/komikku",
+        "kodjodevf/mangayomi",
+        "nekomangaorg/neko",
+        "aniyomiorg/aniyomi",
+        "lnreader/lnreader",
+        "lagradost/quicknovel"
+      ],
+      "keywords": [
+        "manga",
+        "manhwa",
+        "tachiyomi",
+        "mihon",
+        "komikku",
+        "mangayomi"
+      ],
+      "categories": [
+        "manga-novels"
+      ]
+    },
+    {
+      "slug": "google-authenticator",
+      "name": "Google Authenticator",
+      "name_ar": "Google Authenticator (المصادقة الثنائية)",
+      "desc_ar": "أفضل بدائل مفتوحة المصدر لحفظ رموز 2FA / TOTP مع تشفير محلي ونسخ احتياطي آمن.",
+      "desc_en": "Best open-source 2FA and TOTP authenticator apps for Android with encrypted backups.",
+      "repos": [
+        "beemdevelopment/aegis"
+      ],
+      "keywords": [
+        "2fa",
+        "totp",
+        "otp",
+        "authenticator",
+        "aegis"
+      ],
+      "categories": [
+        "privacy-security"
+      ]
+    },
+    {
+      "slug": "1password",
+      "name": "1Password / LastPass",
+      "name_ar": "1Password / LastPass (إدارة كلمات المرور)",
+      "desc_ar": "أقوى بدائل مديري كلمات المرور المدفوعة للأندرويد بتشفير KeePass وBitwarden مفتوح المصدر.",
+      "desc_en": "Best open-source password manager alternatives to 1Password and LastPass on Android.",
+      "repos": [
+        "kunzisoft/keepassdx",
+        "bitwarden/android"
+      ],
+      "keywords": [
+        "password",
+        "keepass",
+        "bitwarden",
+        "passkey",
+        "vault"
+      ],
+      "categories": [
+        "privacy-security"
+      ]
+    },
+    {
+      "slug": "google-play-store",
+      "name": "Google Play Store",
+      "name_ar": "متجر جوجل بلاي (Play Store)",
+      "desc_ar": "أفضل متاجر ومديري تحديث التطبيقات المفتوحة للأندرويد بدون الحاجة لحساب جوجل أو خدمات GMS.",
+      "desc_en": "Best open-source app stores and GitHub updaters replacing Google Play Store without GMS.",
+      "repos": [
+        "imranr98/obtainium",
+        "droid-ify/client",
+        "neoapplications/neo-store",
+        "gitlab:auroraoss/aurorastore",
+        "gitlab:fdroid/fdroidclient"
+      ],
+      "keywords": [
+        "fdroid",
+        "f-droid",
+        "obtainium",
+        "store",
+        "updater",
+        "aurora"
+      ],
+      "categories": [
+        "dev-android-tools"
+      ]
+    },
+    {
+      "slug": "notion",
+      "name": "Notion / Evernote",
+      "name_ar": "نوشن وإيفرنوت (Notion / Evernote)",
+      "desc_ar": "أفضل بدائل Notion وEvernote مفتوحة المصدر للملاحظات وتنظيم المعرفة بصيغة Markdown المحلية.",
+      "desc_en": "Best open-source Markdown note-taking and local-first knowledge base alternatives to Notion.",
+      "repos": [
+        "laurent22/joplin",
+        "logseq/logseq",
+        "gsantner/markor",
+        "anytypeassociation/anytype-kotlin"
+      ],
+      "keywords": [
+        "markdown",
+        "notes",
+        "obsidian",
+        "logseq",
+        "joplin",
+        "anytype",
+        "knowledge"
+      ],
+      "categories": [
+        "productivity"
+      ]
+    },
+    {
+      "slug": "es-file-explorer",
+      "name": "ES File Explorer",
+      "name_ar": "ES File Explorer (مدير الملفات)",
+      "desc_ar": "أفضل مديري ملفات أندرويد مفتوحي المصدر بدون إعلانات مع دعم SFTP وSMB وShizuku.",
+      "desc_en": "Best ad-free open-source Android file managers replacing ES File Explorer.",
+      "repos": [
+        "zhanghai/materialfiles",
+        "teamamaze/amazefilemanager",
+        "fossifyorg/file-manager",
+        "d4rken-org/sdmaid-se"
+      ],
+      "keywords": [
+        "file-manager",
+        "file manager",
+        "explorer",
+        "sftp",
+        "smb",
+        "dual-pane"
+      ],
+      "categories": [
+        "file-managers"
+      ]
+    },
+    {
+      "slug": "vlc-mx-player",
+      "name": "MX Player",
+      "name_ar": "MX Player (مشغل الفيديو)",
+      "desc_ar": "أفضل مشغلات الفيديو المفتوحة على أندرويد بدون إعلانات مع محرك mpv وExoPlayer.",
+      "desc_en": "Best ad-free open-source video players for Android built on mpv and ExoPlayer.",
+      "repos": [
+        "anilbeesetti/nextplayer",
+        "mpv-android/mpv-android"
+      ],
+      "keywords": [
+        "video",
+        "mpv",
+        "exoplayer",
+        "nextplayer"
+      ],
+      "categories": [
+        "media-players"
+      ]
+    },
+    {
+      "slug": "spotify",
+      "name": "Spotify",
+      "name_ar": "سبوتيفاي (Spotify)",
+      "desc_ar": "أفضل مشغلات الصوت والموسيقى والبودكاست المفتوحة للأندرويد بدون إعلانات أو تتبّع.",
+      "desc_en": "Best open-source music, podcast, and radio apps replacing Spotify with zero ads.",
+      "repos": [
+        "oxygencobalt/auxio",
+        "antennapod/antennapod",
+        "outertune/outertune",
+        "codeberg:y20k/transistor"
+      ],
+      "keywords": [
+        "music",
+        "podcast",
+        "audio",
+        "radio",
+        "flac",
+        "auxio",
+        "outertune"
+      ],
+      "categories": [
+        "media-players"
+      ]
+    },
+    {
+      "slug": "chatgpt",
+      "name": "ChatGPT (Offline AI)",
+      "name_ar": "ChatGPT (ذكاء اصطناعي أوفلاين)",
+      "desc_ar": "أفضل تطبيقات تشغيل نماذج الذكاء الاصطناعي والـ LLM محليًا على هاتف أندرويد بدون سحابة أو اشتراك.",
+      "desc_en": "Best offline on-device LLM and voice AI Android alternatives to ChatGPT.",
+      "repos": [
+        "a-ghorbani/pocketpal-ai",
+        "vali-98/chatterui",
+        "woheller69/whisperime"
+      ],
+      "keywords": [
+        "llm",
+        "llama",
+        "gguf",
+        "ollama",
+        "local-ai",
+        "on-device",
+        "whisper"
+      ],
+      "categories": [
+        "local-ai"
+      ]
+    },
+    {
+      "slug": "adobe-acrobat",
+      "name": "Adobe Acrobat Reader",
+      "name_ar": "Adobe Acrobat (قارئ PDF والكتب)",
+      "desc_ar": "أفضل قارئات PDF وEPUB والكتب الإلكترونية مفتوحة المصدر للأندرويد بدون إعلانات.",
+      "desc_en": "Best open-source Android PDF and ebook readers replacing Adobe Acrobat Reader.",
+      "repos": [
+        "foobnix/librerareader",
+        "gsantner/markor"
+      ],
+      "keywords": [
+        "pdf",
+        "epub",
+        "djvu",
+        "ebook",
+        "document"
+      ],
+      "categories": [
+        "productivity"
+      ]
+    },
+    {
+      "slug": "google-drive",
+      "name": "Google Drive / SHAREit",
+      "name_ar": "Google Drive / SHAREit (نقل ومزامنة الملفات)",
+      "desc_ar": "أفضل أدوات المزامنة ونقل الملفات المحلية بين الكمبيوتر وأندرويد مفتوحة المصدر بدون سحابة.",
+      "desc_en": "Best open-source peer-to-peer file sharing and local sync tools.",
+      "repos": [
+        "localsend/localsend",
+        "syncthing/syncthing-android"
+      ],
+      "keywords": [
+        "localsend",
+        "syncthing",
+        "file-transfer",
+        "sync",
+        "backup",
+        "share"
+      ],
+      "categories": [
+        "file-managers",
+        "dev-android-tools"
+      ]
+    },
+    {
+      "slug": "quizlet",
+      "name": "Quizlet / Todoist",
+      "name_ar": "Quizlet / Todoist (المذاكرة والمهام)",
+      "desc_ar": "أفضل تطبيقات البطاقات التعليمية والمهام مفتوحة المصدر للأندرويد بدون اشتراكات.",
+      "desc_en": "Best open-source flashcard and task management Android apps.",
+      "repos": [
+        "ankidroid/anki-android",
+        "tasks/tasks"
+      ],
+      "keywords": [
+        "anki",
+        "flashcard",
+        "todo",
+        "tasks",
+        "spaced-repetition"
+      ],
+      "categories": [
+        "productivity"
+      ]
+    },
+    {
+      "slug": "muslim-pro",
+      "name": "Muslim Pro",
+      "name_ar": "مسلم برو (Muslim Pro)",
+      "desc_ar": "أفضل بدائل Muslim Pro مفتوحة المصدر للقرآن والأذكار ومواقيت الصلاة بدون إعلانات أو بيع بيانات.",
+      "desc_en": "Best ad-free open-source Quran, Adhkar, and prayer-times alternatives to Muslim Pro.",
+      "repos": [
+        "quran/quran_android",
+        "rn0x/altaqwaa-android",
+        "metinkale38/prayer-times-android"
+      ],
+      "keywords": [
+        "quran",
+        "mushaf",
+        "prayer",
+        "adhan",
+        "adhkar",
+        "qibla",
+        "hadith"
+      ],
+      "categories": [
+        "quran-apps",
+        "islamic-apps"
+      ]
+    },
+    {
+      "slug": "mt-manager",
+      "name": "MT Manager (APK Tools)",
+      "name_ar": "MT Manager (فحص وتحليل APK)",
+      "desc_ar": "أفضل أدوات الهندسة العكسية وفحص وتحليل حزم APK مفتوحة المصدر لأغراض التعليم والأمان.",
+      "desc_en": "Best open-source APK analysis, split-merging, and reverse-engineering utilities for research.",
+      "repos": [
+        "muntashirakon/appmanager",
+        "libchecker/libchecker",
+        "abdurazaaqmohammed/antisplit-m",
+        "rikkaapps/shizuku",
+        "revanced/revanced-manager"
+      ],
+      "keywords": [
+        "apk",
+        "analyzer",
+        "antisplit",
+        "shizuku",
+        "libchecker",
+        "revanced",
+        "smali"
+      ],
+      "categories": [
+        "reverse-engineering"
+      ]
+    },
+    {
+      "slug": "google-find-my-device",
+      "name": "Google Find My Device",
+      "name_ar": "Google Find My Device (العثور على الهاتف)",
+      "desc_ar": "أفضل بديل مفتوح المصدر للعثور على هاتفك أندرويد عن بُعد وحمايته بدون تتبّع جوجل.",
+      "desc_en": "Best open-source privacy-respecting Android alternative to Google Find My Device.",
+      "repos": [
+        "gitlab:nulide/findmydevice"
+      ],
+      "keywords": [
+        "findmydevice",
+        "find-my-device",
+        "location",
+        "anti-theft"
+      ],
+      "categories": [
+        "privacy-security"
+      ]
+    }
+  ]
+}

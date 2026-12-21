@@ -79,6 +79,7 @@ def is_edit_distance_one(a: str, b: str) -> bool:
 
 class HybridSearchMirror:
     def __init__(self, synonyms_cfg: dict):
+        self.arabizi = synonyms_cfg.get("arabizi_terms", {})
         self.stopwords = set(
             normalize_text(w)
             for w in (synonyms_cfg.get("stopwords_ar", []) + synonyms_cfg.get("stopwords_en", []))
@@ -175,10 +176,12 @@ class HybridSearchMirror:
 
         tokens = []
         for t in residual.split():
-            st = strip_al(t)
-            if t in self.stopwords or st in self.stopwords or len(t) < 2:
-                continue
-            tokens.append((t, st))
+            mapped = self.arabizi.get(t, t)
+            for p in normalize_text(mapped).split():
+                st = strip_al(p)
+                if p in self.stopwords or st in self.stopwords or len(p) < 2:
+                    continue
+                tokens.append((p, st))
         if not tokens and raw_toks and not detected_intents:
             tokens = [(t, strip_al(t)) for t in raw_toks]
 
@@ -433,6 +436,11 @@ def run_unit_tests(synonyms_cfg: dict) -> bool:
         f"top={res_pkg[0][0]['name'] if res_pkg else None}"
     )
 
+    # 4b. Arabizi normalization test
+    an_arabizi = eng.analyze_query("mos7af offline 3aksia")
+    a_toks = {r for r, _ in an_arabizi["tokens"]}
+    check("Arabizi transliteration (mos7af -> mushaf, 3aksia -> reverse-engineering)", "mushaf" in a_toks and any("reverse" in x for x in a_toks), f"got {a_toks}")
+
     # 5. XSS Escaping verification
     malicious = '<img src=x onerror="alert(1)"> Quran'
     escaped = html.escape(malicious, quote=True)
@@ -450,6 +458,7 @@ def run_catalog_benchmark(catalog_path: Path, synonyms_cfg: dict):
     eng.index_items(items, cat_map)
 
     p5_sum = 0.0
+    r10_sum = 0.0
     mrr_sum = 0.0
     total_ms = 0.0
     zero_hits = 0
@@ -476,12 +485,16 @@ def run_catalog_benchmark(catalog_path: Path, synonyms_cfg: dict):
                     first_rank = rank
         p5 = rel_hits / min(5, len(top5)) if top5 else 0.0
         rr = (1.0 / first_rank) if first_rank else 0.0
+        top10_hits = sum(1 for it, _, _ in res[:10] if any(kw in normalize_text(f"{it.get('name','')} {it.get('description','')} {' '.join(it.get('topics',[]))}") for kw in expected_kws))
+        total_rel = max(1, sum(1 for it in items if any(kw in normalize_text(f"{it.get('name','')} {it.get('description','')} {' '.join(it.get('topics',[]))}") for kw in expected_kws)))
+        r10 = min(1.0, top10_hits / min(10, total_rel))
         p5_sum += p5
+        r10_sum += r10
         mrr_sum += rr
-        print(f"  [{lang}] {query:<38} | hits={len(res):3d} | P@5={p5:.2f} | MRR={rr:.2f} | {dt:.2f}ms")
+        print(f"  [{lang}] {query:<38} | hits={len(res):3d} | P@5={p5:.2f} | R@10={r10:.2f} | MRR={rr:.2f} | {dt:.2f}ms")
 
     n = len(BENCHMARK_30)
-    print(f"\nAvg Precision@5: {p5_sum/n:.3f} | MRR: {mrr_sum/n:.3f} | Zero-result queries: {zero_hits}/{n} | Avg Latency: {total_ms/n:.2f}ms")
+    print(f"\nAvg Precision@5: {p5_sum/n:.3f} | Recall@10: {r10_sum/n:.3f} | MRR: {mrr_sum/n:.3f} | Zero-result: {zero_hits}/{n} | Avg Latency: {total_ms/n:.2f}ms")
 
 
 def main():

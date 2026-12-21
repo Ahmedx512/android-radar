@@ -1,0 +1,908 @@
+package main
+
+import (
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"html"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+const (
+	staticAppDir           = "app"
+	staticAltDir           = "alternatives"
+	staticENDir            = "en"
+	obtainiumDir           = "obtainium"
+	sitemapFile            = "sitemap.xml"
+	robotsFile             = "robots.txt"
+	obtainiumSafeLimit     = 15
+	obtainiumCategoryColor = int64(4279994329)
+)
+
+var reSlugUnsafe = regexp.MustCompile(`[^a-z0-9]+`)
+
+var staticSDKToAndroid = map[int]string{
+	21: "Android 5.0", 22: "Android 5.1", 23: "Android 6.0", 24: "Android 7.0",
+	25: "Android 7.1", 26: "Android 8.0", 27: "Android 8.1", 28: "Android 9",
+	29: "Android 10", 30: "Android 11", 31: "Android 12", 32: "Android 12L",
+	33: "Android 13", 34: "Android 14", 35: "Android 15", 36: "Android 16",
+}
+
+type obtainiumCategoryObj struct {
+	Name  string `json:"name"`
+	Color int64  `json:"color"`
+}
+
+type obtainiumAppEntry struct {
+	ID                 string   `json:"id"`
+	URL                string   `json:"url"`
+	Author             string   `json:"author"`
+	Name               string   `json:"name"`
+	PreferredAPKIndex  int      `json:"preferredApkIndex"`
+	AdditionalSettings string   `json:"additionalSettings"`
+	OverrideSource     *string  `json:"overrideSource"`
+	Categories         []string `json:"categories"`
+}
+
+type obtainiumExportPayload struct {
+	Apps       []obtainiumAppEntry    `json:"apps"`
+	Categories []obtainiumCategoryObj `json:"categories"`
+}
+
+type obtainiumPackManifestItem struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	SafeCount  int    `json:"safe_count"`
+	TotalCount int    `json:"total_count"`
+	SafeURL    string `json:"safe_url"`
+	FullURL    string `json:"full_url,omitempty"`
+	UpdatedAt  string `json:"updated_at"`
+}
+
+type obtainiumPackManifest struct {
+	GeneratedAt string                      `json:"generated_at"`
+	Engine      string                      `json:"engine"`
+	SafeLimit   int                         `json:"safe_limit"`
+	Packs       []obtainiumPackManifestItem `json:"packs"`
+}
+
+type sitemapXHTML struct {
+	Rel      string `xml:"rel,attr"`
+	Hreflang string `xml:"hreflang,attr"`
+	Href     string `xml:"href,attr"`
+}
+
+type sitemapURLEntry struct {
+	Loc        string         `xml:"loc"`
+	LastMod    string         `xml:"lastmod,omitempty"`
+	ChangeFreq string         `xml:"changefreq,omitempty"`
+	Priority   string         `xml:"priority,omitempty"`
+	Links      []sitemapXHTML `xml:"xhtml:link,omitempty"`
+}
+
+type sitemapURLSet struct {
+	XMLName xml.Name          `xml:"urlset"`
+	Xmlns   string            `xml:"xmlns,attr"`
+	XHTML   string            `xml:"xmlns:xhtml,attr"`
+	URLs    []sitemapURLEntry `xml:"url"`
+}
+
+func makeAppSlugBase(it OutputItem) string {
+	raw := strings.ToLower(strings.TrimSpace(it.ID))
+	if raw == "" {
+		raw = strings.ToLower(strings.TrimSpace(it.FullName))
+	}
+	if raw == "" {
+		raw = strings.ToLower(strings.TrimSpace(it.Name))
+	}
+	slug := strings.Trim(reSlugUnsafe.ReplaceAllString(raw, "-"), "-")
+	if len(slug) > 80 {
+		slug = strings.Trim(slug[:80], "-")
+	}
+	if slug == "" {
+		return "app"
+	}
+	return slug
+}
+
+func assignStaticSlugs(items []OutputItem) {
+	used := make(map[string]int, len(items))
+	for i := range items {
+		base := makeAppSlugBase(items[i])
+		slug := base
+		if cnt, exists := used[base]; exists {
+			cnt++
+			used[base] = cnt
+			slug = fmt.Sprintf("%s-%d", base, cnt)
+			for used[slug] > 0 {
+				cnt++
+				used[base] = cnt
+				slug = fmt.Sprintf("%s-%d", base, cnt)
+			}
+		} else {
+			used[base] = 1
+		}
+		used[slug] = 1
+		items[i].Slug = slug
+		items[i].StaticURL = siteURL + staticAppDir + "/" + slug + "/"
+		items[i].StaticURLEN = siteURL + staticENDir + "/" + staticAppDir + "/" + slug + "/"
+	}
+}
+
+func staticSDKLabel(sdk int, lang string) string {
+	if sdk <= 0 {
+		if lang == "en" {
+			return "Unavailable"
+		}
+		return "غير متاح"
+	}
+	if ver, ok := staticSDKToAndroid[sdk]; ok {
+		return fmt.Sprintf("%s (API %d)", ver, sdk)
+	}
+	return fmt.Sprintf("API %d", sdk)
+}
+
+func staticTruncateRunes(s string, max int) string {
+	r := []rune(strings.TrimSpace(s))
+	if len(r) <= max {
+		return string(r)
+	}
+	if max <= 3 {
+		return string(r[:max])
+	}
+	return strings.TrimSpace(string(r[:max-3])) + "..."
+}
+
+func staticSafeHTTPS(raw, fallback string) string {
+	if strings.HasPrefix(raw, "https://") {
+		return raw
+	}
+	return fallback
+}
+
+func staticShortDate(iso string, fallback time.Time) string {
+	if t, ok := parseISO(iso); ok {
+		return t.UTC().Format("2006-01-02")
+	}
+	return fallback.UTC().Format("2006-01-02")
+}
+
+func staticForgeLabel(forge string) string {
+	switch forge {
+	case "codeberg":
+		return "Codeberg"
+	case "gitlab":
+		return "GitLab"
+	default:
+		return "GitHub"
+	}
+}
+
+func staticScoreTierClass(s int) string {
+	switch {
+	case s >= 80:
+		return "s-top"
+	case s >= 65:
+		return "s-good"
+	case s >= 45:
+		return "s-mid"
+	default:
+		return "s-low"
+	}
+}
+
+func staticJSONLD(v interface{}) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
+}
+
+func buildObtainiumPayload(apps []OutputItem, catLabel string) obtainiumExportPayload {
+	entries := make([]obtainiumAppEntry, 0, len(apps))
+	for _, it := range apps {
+		if !strings.HasPrefix(it.HTMLURL, "https://") {
+			continue
+		}
+		appID := strings.TrimSpace(it.PackageName)
+		if appID == "" {
+			slug := it.Slug
+			if slug == "" {
+				slug = makeAppSlugBase(it)
+			}
+			appID = "radar." + slug
+		}
+		extraMap := map[string]interface{}{
+			"includePrereleases": it.Prerelease, "fallbackToOlderReleases": true,
+			"filterReleaseTitlesByRegEx": "", "filterReleaseNotesByRegEx": "",
+			"verifyLatestTag": false, "dontSortReleasesList": false,
+			"useLatestAssetDateAsReleaseDate": false, "releaseTitleAsVersion": false,
+			"trackOnly": false, "versionExtractionRegEx": "", "matchGroupToUse": "",
+			"versionDetection": true, "releaseDateAsVersion": false,
+			"useVersionCodeAsOSVersion": false, "apkFilterRegEx": "",
+			"invertAPKFilter": false, "autoApkFilterByArch": true,
+			"appName": it.Name, "shizukuPretendToBeGooglePlay": false,
+			"allowInsecure": false, "exemptFromBackgroundUpdates": false,
+			"skipUpdateNotifications": false, "about": staticTruncateRunes(it.Description, 180),
+		}
+		extraBytes, _ := json.Marshal(extraMap)
+		author := it.Owner
+		if author == "" {
+			author = "developer"
+		}
+		cats := []string{}
+		if catLabel != "" {
+			cats = []string{catLabel}
+		} else if len(it.Categories) > 0 {
+			cats = append(cats, it.Categories[0])
+		}
+		entries = append(entries, obtainiumAppEntry{
+			ID: appID, URL: it.HTMLURL, Author: author, Name: it.Name,
+			PreferredAPKIndex: 0, AdditionalSettings: string(extraBytes), OverrideSource: nil, Categories: cats,
+		})
+	}
+	cats := []obtainiumCategoryObj{}
+	if catLabel != "" {
+		cats = []obtainiumCategoryObj{{Name: catLabel, Color: obtainiumCategoryColor}}
+	}
+	return obtainiumExportPayload{Apps: entries, Categories: cats}
+}
+
+func findSimilarStatic(target OutputItem, all []OutputItem, limit int) []OutputItem {
+	type scoredSim struct {
+		item  OutputItem
+		score int
+	}
+	tCats, tSubs, tTopics := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	skip := map[string]bool{"android": true, "android-app": true, "kotlin": true, "java": true, "open-source": true, "foss": true}
+	for _, c := range target.Categories {
+		tCats[c] = true
+	}
+	for _, s := range target.Subcategories {
+		tSubs[s] = true
+	}
+	for _, tp := range target.Topics {
+		low := strings.ToLower(tp)
+		if !skip[low] {
+			tTopics[low] = true
+		}
+	}
+	var cands []scoredSim
+	for _, cand := range all {
+		if cand.ID == target.ID || cand.Slug == "" {
+			continue
+		}
+		sc := 0
+		for _, s := range cand.Subcategories {
+			if tSubs[s] {
+				sc += 35
+			}
+		}
+		for _, c := range cand.Categories {
+			if tCats[c] {
+				sc += 18
+			}
+		}
+		for _, tp := range cand.Topics {
+			if tTopics[strings.ToLower(tp)] {
+				sc += 12
+			}
+		}
+		if sc == 0 {
+			continue
+		}
+		if cand.Type == target.Type {
+			sc += 8
+		}
+		if cand.Language != "" && cand.Language == target.Language {
+			sc += 3
+		}
+		sc += minInt(8, cand.RadarScore/15)
+		cands = append(cands, scoredSim{item: cand, score: sc})
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].score != cands[j].score {
+			return cands[i].score > cands[j].score
+		}
+		return cands[i].item.Stars > cands[j].item.Stars
+	})
+	if len(cands) > limit {
+		cands = cands[:limit]
+	}
+	out := make([]OutputItem, 0, len(cands))
+	for _, c := range cands {
+		out = append(out, c.item)
+	}
+	return out
+}
+
+const staticPageCSS = `:root{--bg:#040710;--s1:#0a1120;--s2:#101a30;--line:rgba(148,163,184,0.16);--accent:#38bdf8;--text:#f1f5f9;--soft:#cbd5e1;--muted:#94a3b8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#0c1e38 0%,var(--bg) 52%);color:var(--text);font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.65;min-block-size:100vh}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-inline-size:900px;margin-inline:auto;padding:20px 16px 48px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-block-end:16px}
+.crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.82rem;color:var(--muted)}.crumb a{color:var(--soft)}
+.lang-sw{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--text);font-size:.8rem;font-weight:600}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px;margin-block-end:14px}
+.hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ico{inline-size:68px;block-size:68px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:5px;object-fit:contain;flex-shrink:0}
+.hero-meta{min-inline-size:0;flex:1}
+h1{margin:0;font-size:clamp(1.35rem,3vw,1.85rem);line-height:1.2;word-break:break-word}
+.repo{color:var(--muted);font-family:ui-monospace,monospace;font-size:.82rem;margin-block-start:2px;word-break:break-all}
+.pkg{display:inline-block;margin-block-start:6px;padding:2px 8px;border-radius:8px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);color:var(--accent);font-family:ui-monospace,monospace;font-size:.73rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:12px}
+.badge{font-size:.73rem;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--s2);color:var(--soft)}
+.badge.ok,.badge.s-top{color:#6ee7b7;border-color:rgba(52,211,153,.4);background:rgba(16,185,129,.12)}
+.badge.s-good{color:#bae6fd;border-color:rgba(56,189,248,.38);background:rgba(14,165,233,.12)}
+.badge.s-mid,.badge.warn{color:#fde68a;border-color:rgba(245,158,11,.42);background:rgba(245,158,11,.12)}
+.badge.bad{color:#fca5a5;border-color:rgba(248,113,113,.45);background:rgba(239,68,68,.14)}
+.desc{margin:12px 0 0;color:var(--soft);font-size:.96rem}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-block-size:42px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--s2);color:var(--text);font-weight:600;font-size:.86rem}
+.btn:hover{text-decoration:none;border-color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#0284c7,#0ea5e9);border-color:transparent;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-block-start:16px}
+.stat{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}.stat span{font-size:.74rem;color:var(--muted)}
+h2{margin:0 0 12px;font-size:1.05rem;color:var(--accent)}
+.shots{display:flex;gap:10px;overflow-x:auto;padding-block-end:6px}.shots img{block-size:230px;inline-size:auto;max-inline-size:290px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.bd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.bd{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.bd-h{display:flex;justify-content:space-between;font-size:.78rem;margin-block-end:6px;color:var(--soft)}
+.bar{block-size:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.fill{block-size:100%;background:var(--accent);border-radius:999px}
+.kv{inline-size:100%;border-collapse:collapse;font-size:.86rem}.kv th,.kv td{padding:9px 10px;border-block-end:1px solid rgba(148,163,184,.12);text-align:start;vertical-align:top}.kv th{color:var(--muted);inline-size:36%;font-weight:600}.kv td{color:var(--text);word-break:break-word}
+.mono{font-family:ui-monospace,monospace;font-size:.76rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{font-size:.76rem;padding:4px 10px;border-radius:8px;background:var(--s2);border:1px solid var(--line);color:var(--soft)}.pill.sens{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:#fde68a}
+.callout{padding:11px 13px;border-radius:12px;font-size:.85rem;margin-block-end:10px}.callout.ok{background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.38);color:#6ee7b7}.callout.warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#fde68a}.callout.bad{background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.48);color:#fca5a5}
+.notes{white-space:pre-line;font-size:.88rem;color:var(--soft);background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sim-grid,.dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px}
+.sim-card{display:block;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--s2);color:var(--text)}.sim-card:hover{text-decoration:none;border-color:var(--accent)}.sim-card strong{display:block;font-size:.9rem}.sim-card span{font-size:.76rem;color:var(--muted)}
+.foot{text-align:center;color:var(--muted);font-size:.78rem;margin-block-start:26px}`
+
+func writeHreflangTags(b *strings.Builder, arURL, enURL string) {
+	fmt.Fprintf(b, "<link rel=\"alternate\" hreflang=\"ar\" href=\"%s\" />\n", html.EscapeString(arURL))
+	fmt.Fprintf(b, "<link rel=\"alternate\" hreflang=\"en\" href=\"%s\" />\n", html.EscapeString(enURL))
+	fmt.Fprintf(b, "<link rel=\"alternate\" hreflang=\"x-default\" href=\"%s\" />\n", html.EscapeString(arURL))
+}
+
+func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, similar []OutputItem, altBySlug map[string]AlternativeTarget, lang string, now time.Time) string {
+	isEN := lang == "en"
+	dir, locale, rootRel := "rtl", "ar_EG", "../../"
+	arURL := it.StaticURL
+	if arURL == "" {
+		arURL = siteURL + staticAppDir + "/" + it.Slug + "/"
+	}
+	enURL := it.StaticURLEN
+	if enURL == "" {
+		enURL = siteURL + staticENDir + "/" + staticAppDir + "/" + it.Slug + "/"
+	}
+	canonical, altLangRel := arURL, "../../en/app/"+it.Slug+"/"
+	if isEN {
+		dir, locale, rootRel = "ltr", "en_US", "../../../"
+		canonical, altLangRel = enURL, "../../../app/"+it.Slug+"/"
+	}
+	radarLink := rootRel + "?repo=" + html.EscapeString(it.FullName)
+	if isEN {
+		radarLink = rootRel + "?lang=en&repo=" + html.EscapeString(it.FullName)
+	}
+	obtainiumURI := "#"
+	if strings.HasPrefix(it.HTMLURL, "https://") {
+		obtainiumURI = "obtainium://add/" + it.HTMLURL
+	}
+	forgeName := staticForgeLabel(it.SourceForge)
+	primaryCatID, primaryCatLabel := "", "تطبيقات أندرويد"
+	if isEN {
+		primaryCatLabel = "Android Apps"
+	}
+	if len(it.Categories) > 0 {
+		primaryCatID = it.Categories[0]
+		if c, ok := catByID[primaryCatID]; ok {
+			primaryCatLabel = c.Label
+		}
+	}
+
+	pageTitle := fmt.Sprintf("تحميل %s APK مفتوح المصدر — الصلاحيات والتقييم | رادار المصادر المفتوحة", it.Name)
+	metaDesc := staticTruncateRunes(fmt.Sprintf("%s (%s) • %d/100 • %s", it.Name, it.Tag, it.RadarScore, it.Description), 160)
+	if isEN {
+		pageTitle = fmt.Sprintf("Download %s APK (Open Source) — Permissions, Score & Trackers | Open Android Radar", it.Name)
+	}
+
+	iconSrc := staticSafeHTTPS(it.IconURL, rootRel+"icon.svg")
+	ogImage := staticSafeHTTPS(it.IconURL, siteURL+"icon.svg")
+	twitterCard := "summary"
+	if len(it.Screenshots) > 0 && strings.HasPrefix(it.Screenshots[0], "https://") {
+		ogImage = it.Screenshots[0]
+		twitterCard = "summary_large_image"
+	}
+
+	swLD := map[string]interface{}{
+		"@context": "https://schema.org", "@type": "SoftwareApplication", "name": it.Name,
+		"url": canonical, "sameAs": it.HTMLURL, "operatingSystem": "Android",
+		"applicationCategory": primaryCatLabel, "isAccessibleForFree": true, "inLanguage": lang,
+		"description": staticTruncateRunes(strings.TrimSpace(it.Description), 300),
+		"offers":      map[string]interface{}{"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+	}
+	if it.Tag != "" {
+		swLD["softwareVersion"] = it.Tag
+	}
+	if it.HasAPK && strings.HasPrefix(it.PrimaryURL, "https://") {
+		swLD["downloadUrl"] = it.PrimaryURL
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n", lang, dir)
+	fmt.Fprintf(&b, "<title>%s</title>\n<meta name=\"description\" content=\"%s\" />\n<link rel=\"canonical\" href=\"%s\" />\n", html.EscapeString(pageTitle), html.EscapeString(metaDesc), html.EscapeString(canonical))
+	writeHreflangTags(&b, arURL, enURL)
+	fmt.Fprintf(&b, "<link rel=\"icon\" href=\"%sicon.svg\" type=\"image/svg+xml\" />\n", rootRel)
+	fmt.Fprintf(&b, "<meta property=\"og:type\" content=\"website\" /><meta property=\"og:locale\" content=\"%s\" /><meta property=\"og:title\" content=\"%s\" /><meta property=\"og:description\" content=\"%s\" /><meta property=\"og:url\" content=\"%s\" /><meta property=\"og:image\" content=\"%s\" />\n", locale, html.EscapeString(pageTitle), html.EscapeString(metaDesc), html.EscapeString(canonical), html.EscapeString(ogImage))
+	fmt.Fprintf(&b, "<meta name=\"twitter:card\" content=\"%s\" /><meta name=\"twitter:title\" content=\"%s\" /><meta name=\"twitter:image\" content=\"%s\" />\n", twitterCard, html.EscapeString(pageTitle), html.EscapeString(ogImage))
+	fmt.Fprintf(&b, "<script type=\"application/ld+json\">%s</script>\n<style>%s</style>\n</head>\n<body>\n<div class=\"wrap\">\n", staticJSONLD(swLD), staticPageCSS)
+
+	homeLabel, dirLabel, dirHref := "رادار المصادر المفتوحة", "دليل التطبيقات", rootRel+staticAppDir+"/"
+	if isEN {
+		homeLabel, dirLabel, dirHref = "Open Android Radar", "App Directory", rootRel+staticENDir+"/"+staticAppDir+"/"
+	}
+	fmt.Fprintf(&b, "<div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">%s</a> › <a href=\"%s\">%s</a> › <span>%s</span></nav>", rootRel, homeLabel, dirHref, dirLabel, html.EscapeString(it.Name))
+	if isEN {
+		fmt.Fprintf(&b, "<a class=\"lang-sw\" href=\"%s\" hreflang=\"ar\">العربية</a></div>\n", html.EscapeString(altLangRel))
+	} else {
+		fmt.Fprintf(&b, "<a class=\"lang-sw ltr\" href=\"%s\" hreflang=\"en\">English</a></div>\n", html.EscapeString(altLangRel))
+	}
+
+	b.WriteString("<main><section class=\"card\"><div class=\"hero\">")
+	fmt.Fprintf(&b, "<img class=\"ico\" src=\"%s\" alt=\"%s\" referrerpolicy=\"no-referrer\" onerror=\"this.onerror=null;this.src='%sicon.svg'\" />", html.EscapeString(iconSrc), html.EscapeString(it.Name), rootRel)
+	fmt.Fprintf(&b, "<div class=\"hero-meta\"><h1 class=\"ltr\">%s</h1><div class=\"repo ltr\">%s</div>", html.EscapeString(it.Name), html.EscapeString(it.FullName))
+	if it.PackageName != "" {
+		fmt.Fprintf(&b, "<span class=\"pkg ltr\">%s</span>", html.EscapeString(it.PackageName))
+	}
+	b.WriteString("</div></div><div class=\"badges\">")
+	if it.RadarScore > 0 {
+		fmt.Fprintf(&b, "<span class=\"badge %s\">Score %d/100</span>", staticScoreTierClass(it.RadarScore), it.RadarScore)
+	}
+	if it.DataConfidence > 0 {
+		fmt.Fprintf(&b, "<span class=\"badge\">Confidence %d/100</span>", it.DataConfidence)
+	}
+	fmt.Fprintf(&b, "<span class=\"badge ltr\">%s</span>", html.EscapeString(forgeName))
+	if it.StoreSource != "" {
+		fmt.Fprintf(&b, "<span class=\"badge ok ltr\">%s</span>", html.EscapeString(it.StoreSource))
+	}
+	if it.NoInternetVerified {
+		lbl := "بلا إنترنت"
+		if isEN {
+			lbl = "No INTERNET"
+		}
+		fmt.Fprintf(&b, "<span class=\"badge ok\">%s</span>", lbl)
+	}
+	if it.ExodusStatus == "checked_clean" {
+		lbl := "بدون متتبّعات"
+		if isEN {
+			lbl = "0 Trackers"
+		}
+		fmt.Fprintf(&b, "<span class=\"badge ok\">%s</span>", lbl)
+	}
+	if it.License != "" {
+		fmt.Fprintf(&b, "<span class=\"badge ltr\">%s</span>", html.EscapeString(it.License))
+	}
+	b.WriteString("</div>")
+	if it.Description != "" {
+		fmt.Fprintf(&b, "<p class=\"desc\" dir=\"auto\">%s</p>", html.EscapeString(it.Description))
+	}
+	b.WriteString("<div class=\"btns\">")
+	if strings.HasPrefix(it.PrimaryURL, "https://") {
+		txt := "تحميل أفضل APK"
+		if isEN {
+			txt = "Download Best APK"
+		} else if !it.HasAPK {
+			txt = "فتح أحدث إصدار"
+		}
+		fmt.Fprintf(&b, "<a class=\"btn primary\" href=\"%s\" target=\"_blank\" rel=\"noopener\">%s</a>", html.EscapeString(it.PrimaryURL), txt)
+	}
+	if obtainiumURI != "#" {
+		fmt.Fprintf(&b, "<a class=\"btn\" href=\"%s\" rel=\"noopener\">Obtainium</a>", html.EscapeString(obtainiumURI))
+	}
+	radarTxt := "فتح في الرادار"
+	if isEN {
+		radarTxt = "Open in Live Radar"
+	}
+	fmt.Fprintf(&b, "<a class=\"btn\" href=\"%s\">%s</a>", radarLink, radarTxt)
+	if strings.HasPrefix(it.HTMLURL, "https://") {
+		fmt.Fprintf(&b, "<a class=\"btn\" href=\"%s\" target=\"_blank\" rel=\"noopener\">%s</a>", html.EscapeString(it.HTMLURL), html.EscapeString(forgeName))
+	}
+	b.WriteString("</div></section>")
+
+	if len(it.AlternativeTo) > 0 && len(altBySlug) > 0 {
+		altBase := rootRel + staticAltDir + "/"
+		h := "بديل مفتوح المصدر لـ"
+		if isEN {
+			altBase = rootRel + staticENDir + "/" + staticAltDir + "/"
+			h = "Open-Source Alternative To"
+		}
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s</h2><div class=\"pills\">", h)
+		for _, slug := range it.AlternativeTo {
+			if tgt, ok := altBySlug[slug]; ok {
+				nm := tgt.NameAR
+				if isEN {
+					nm = tgt.Name
+				}
+				fmt.Fprintf(&b, "<a class=\"btn\" href=\"%s%s/\">%s</a>", altBase, html.EscapeString(tgt.Slug), html.EscapeString(nm))
+			}
+		}
+		b.WriteString("</div></section>")
+	}
+
+	for _, w := range it.IntegrityWarnings {
+		cls, msg := "warn", w.MessageAR
+		if w.Severity == "critical" {
+			cls = "bad"
+		}
+		if isEN {
+			msg = w.MessageEN
+		}
+		fmt.Fprintf(&b, "<div class=\"callout %s\">%s</div>", cls, html.EscapeString(msg))
+	}
+
+	if it.RadarScore > 0 {
+		bd := it.ScoreBreakdown
+		h := fmt.Sprintf("Radar Score 3.0 (%d/100)", it.RadarScore)
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s</h2><div class=\"bd-grid\">", h)
+		for _, p := range []struct {
+			AR, EN string
+			V      int
+		}{
+			{"صحة الصيانة", "Maintenance", bd.Maintenance},
+			{"موثوقية الإصدار", "Reliability", bd.ReleaseReliability},
+			{"جاهزية APK", "Readiness", bd.InstallReadiness},
+			{"التوثيق", "Docs", bd.Documentation},
+			{"المجتمع", "Community", bd.Community},
+			{"الخصوصية", "Privacy", bd.Privacy},
+			{"الشعبية", "Popularity", bd.Popularity},
+		} {
+			lbl := p.AR
+			if isEN {
+				lbl = p.EN
+			}
+			v := clamp0to100(p.V)
+			fmt.Fprintf(&b, "<div class=\"bd\"><div class=\"bd-h\"><span>%s</span><strong class=\"ltr\">%d/100</strong></div><div class=\"bar\"><div class=\"fill\" style=\"width:%d%%\"></div></div></div>", lbl, v, v)
+		}
+		b.WriteString("</div></section>")
+	}
+
+	if it.APKInspected && len(it.PermissionDetails) > 0 {
+		h := "صلاحيات التطبيق الحقيقية"
+		if isEN {
+			h = "Inspected APK Permissions"
+		}
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s</h2><div class=\"pills\">", h)
+		for _, pd := range it.PermissionDetails {
+			lbl, cls := pd.Name, "pill"
+			if !isEN && pd.LabelAR != "" && pd.LabelAR != pd.Name {
+				lbl = fmt.Sprintf("%s (%s)", pd.LabelAR, pd.Name)
+			}
+			if pd.Sensitive {
+				cls = "pill sens"
+			}
+			fmt.Fprintf(&b, "<span class=\"%s\">%s</span>", cls, html.EscapeString(lbl))
+		}
+		b.WriteString("</div></section>")
+	}
+
+	if primaryCatID != "" {
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>Obtainium Pack</h2><div class=\"btns\"><a class=\"btn primary\" href=\"%sobtainium/%s.json\" download=\"obtainium-%s.json\">Obtainium (%d)</a></div></section>", rootRel, html.EscapeString(primaryCatID), html.EscapeString(primaryCatID), obtainiumSafeLimit)
+	}
+
+	if len(similar) > 0 {
+		h, simBase := "بدائل مشابهة", rootRel+staticAppDir+"/"
+		if isEN {
+			h, simBase = "Similar Alternatives", rootRel+staticENDir+"/"+staticAppDir+"/"
+		}
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s</h2><div class=\"sim-grid\">", h)
+		for _, s := range similar {
+			fmt.Fprintf(&b, "<a class=\"sim-card\" href=\"%s%s/\"><strong class=\"ltr\">%s</strong><span>★ %d • %d/100</span></a>", simBase, html.EscapeString(s.Slug), html.EscapeString(s.Name), s.Stars, s.RadarScore)
+		}
+		b.WriteString("</div></section>")
+	}
+
+	fmt.Fprintf(&b, "</main><footer class=\"foot\">%s • %s • <a href=\"%s\">Home</a> • <a href=\"%ssitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"), rootRel, rootRel)
+	return b.String()
+}
+
+func renderAlternativePageHTML(tgt AlternativeTarget, matched []OutputItem, lang string, now time.Time) string {
+	isEN := lang == "en"
+	dir, rootRel := "rtl", "../../"
+	arURL := siteURL + staticAltDir + "/" + tgt.Slug + "/"
+	enURL := siteURL + staticENDir + "/" + staticAltDir + "/" + tgt.Slug + "/"
+	canonical, altLangHref := arURL, "../../en/alternatives/"+tgt.Slug+"/"
+	title := fmt.Sprintf("أفضل بدائل %s مفتوحة المصدر للأندرويد | رادار المصادر المفتوحة", tgt.NameAR)
+	heading := fmt.Sprintf("أفضل بدائل %s مفتوحة المصدر للأندرويد", tgt.NameAR)
+	desc := tgt.DescAR
+	if isEN {
+		dir, rootRel = "ltr", "../../../"
+		canonical, altLangHref = enURL, "../../../alternatives/"+tgt.Slug+"/"
+		title = fmt.Sprintf("Best Open-Source %s Alternatives for Android | Open Android Radar", tgt.Name)
+		heading = fmt.Sprintf("Best Open-Source %s Alternatives for Android", tgt.Name)
+		desc = tgt.DescEN
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><meta name=\"description\" content=\"%s\" /><link rel=\"canonical\" href=\"%s\" />\n", lang, dir, html.EscapeString(title), html.EscapeString(staticTruncateRunes(desc, 160)), html.EscapeString(canonical))
+	writeHreflangTags(&b, arURL, enURL)
+	fmt.Fprintf(&b, "<style>%s</style></head><body><div class=\"wrap\">", staticPageCSS)
+	if isEN {
+		fmt.Fprintf(&b, "<div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s?lang=en\">Radar</a> › <a href=\"%sen/alternatives/\">Alternatives</a> › <span>%s</span></nav><a class=\"lang-sw\" href=\"%s\">العربية</a></div>", rootRel, rootRel, html.EscapeString(tgt.Name), html.EscapeString(altLangHref))
+	} else {
+		fmt.Fprintf(&b, "<div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">الرادار</a> › <a href=\"%salternatives/\">البدائل</a> › <span>%s</span></nav><a class=\"lang-sw ltr\" href=\"%s\">English</a></div>", rootRel, rootRel, html.EscapeString(tgt.NameAR), html.EscapeString(altLangHref))
+	}
+	fmt.Fprintf(&b, "<section class=\"card\"><h1>%s</h1><p class=\"desc\">%s</p></section>", html.EscapeString(heading), html.EscapeString(desc))
+	appBase := rootRel + staticAppDir + "/"
+	if isEN {
+		appBase = rootRel + staticENDir + "/" + staticAppDir + "/"
+	}
+	for i, it := range matched {
+		fmt.Fprintf(&b, "<section class=\"card\"><h2 style=\"margin:0;color:var(--text)\">%d. <a class=\"ltr\" href=\"%s%s/\">%s</a></h2><div class=\"repo ltr\">%s</div><div class=\"badges\"><span class=\"badge %s\">%d/100</span><span class=\"badge ltr\">★ %d</span></div><p class=\"desc\" dir=\"auto\">%s</p></section>",
+			i+1, appBase, html.EscapeString(it.Slug), html.EscapeString(it.Name), html.EscapeString(it.FullName), staticScoreTierClass(it.RadarScore), it.RadarScore, it.Stars, html.EscapeString(it.Description))
+	}
+	fmt.Fprintf(&b, "<footer class=\"foot\">%s • %s</footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"))
+	return b.String()
+}
+
+func renderAlternativesIndexHTML(targets []AlternativeTarget, matchCounts map[string]int, lang string, now time.Time) string {
+	isEN := lang == "en"
+	dir, rootRel := "rtl", "../"
+	arURL, enURL := siteURL+staticAltDir+"/", siteURL+staticENDir+"/"+staticAltDir+"/"
+	canonical, altHref := arURL, "../en/alternatives/"
+	heading := "دليل بدائل التطبيقات مفتوحة المصدر"
+	if isEN {
+		dir, rootRel = "ltr", "../../"
+		canonical, altHref = enURL, "../../alternatives/"
+		heading = "Open-Source Android Alternatives"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><link rel=\"canonical\" href=\"%s\" />\n", lang, dir, html.EscapeString(heading), html.EscapeString(canonical))
+	writeHreflangTags(&b, arURL, enURL)
+	fmt.Fprintf(&b, "<style>%s</style></head><body><div class=\"wrap\"><div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">Radar</a> › <span>%s</span></nav><a class=\"lang-sw\" href=\"%s\">%s</a></div><section class=\"card\"><h1>%s</h1><div class=\"dir-grid\" style=\"margin-block-start:14px\">", staticPageCSS, rootRel, html.EscapeString(heading), altHref, map[bool]string{true: "العربية", false: "English"}[isEN], html.EscapeString(heading))
+	for _, t := range targets {
+		nm, sub := t.NameAR, fmt.Sprintf("%d بديل", matchCounts[t.Slug])
+		if isEN {
+			nm, sub = t.Name, fmt.Sprintf("%d alternatives", matchCounts[t.Slug])
+		}
+		fmt.Fprintf(&b, "<a class=\"sim-card\" href=\"./%s/\"><strong>%s</strong><span>%s</span></a>", html.EscapeString(t.Slug), html.EscapeString(nm), sub)
+	}
+	fmt.Fprintf(&b, "</div></section><footer class=\"foot\">%s • %s</footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"))
+	return b.String()
+}
+
+func renderStaticDirectoryHTML(items []OutputItem, cats []OutputCategory, catApkCounts map[string]int, lang string, now time.Time) string {
+	isEN := lang == "en"
+	dir, rootRel := "rtl", "../"
+	arURL, enURL := siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/"
+	canonical, altHref := arURL, "../en/app/"
+	heading := fmt.Sprintf("دليل جميع المشاريع (%d)", len(items))
+	if isEN {
+		dir, rootRel = "ltr", "../../"
+		canonical, altHref = enURL, "../../app/"
+		heading = fmt.Sprintf("Complete Directory (%d Projects)", len(items))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><link rel=\"canonical\" href=\"%s\" />\n", lang, dir, html.EscapeString(heading), html.EscapeString(canonical))
+	writeHreflangTags(&b, arURL, enURL)
+	fmt.Fprintf(&b, "<style>%s</style></head><body><div class=\"wrap\"><div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">Radar</a> › <span>%s</span></nav><a class=\"lang-sw\" href=\"%s\">%s</a></div><section class=\"card\"><h1>%s</h1></section>", staticPageCSS, rootRel, html.EscapeString(heading), altHref, map[bool]string{true: "العربية", false: "English"}[isEN], html.EscapeString(heading))
+	for _, c := range cats {
+		var group []OutputItem
+		for _, it := range items {
+			for _, cid := range it.Categories {
+				if cid == c.ID {
+					group = append(group, it)
+					break
+				}
+			}
+		}
+		if len(group) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s (%d)</h2><div class=\"dir-grid\">", html.EscapeString(c.Label), len(group))
+		for _, it := range group {
+			fmt.Fprintf(&b, "<a class=\"sim-card\" href=\"./%s/\"><strong class=\"ltr\">%s</strong><span>★ %d • %d/100</span></a>", html.EscapeString(it.Slug), html.EscapeString(it.Name), it.Stars, it.RadarScore)
+		}
+		b.WriteString("</div></section>")
+	}
+	fmt.Fprintf(&b, "<footer class=\"foot\">%s • %s • <a href=\"%ssitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"), rootRel)
+	return b.String()
+}
+
+func renderENRedirectIndexHTML() string {
+	return `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><title>Open Android Radar (English)</title><link rel="canonical" href="` + siteURL + `en/" /><link rel="alternate" hreflang="ar" href="` + siteURL + `" /><link rel="alternate" hreflang="en" href="` + siteURL + `en/" /><link rel="alternate" hreflang="x-default" href="` + siteURL + `" /><meta http-equiv="refresh" content="0;url=../?lang=en" /></head><body><p><a href="../?lang=en">Open Android Radar (English)</a></p></body></html>`
+}
+
+func buildSitemapXML(items []OutputItem, alts []AlternativeTarget, now time.Time) ([]byte, error) {
+	todayStr := now.UTC().Format("2006-01-02")
+	pair := func(ar, en string) []sitemapXHTML {
+		return []sitemapXHTML{
+			{Rel: "alternate", Hreflang: "ar", Href: ar},
+			{Rel: "alternate", Hreflang: "en", Href: en},
+			{Rel: "alternate", Hreflang: "x-default", Href: ar},
+		}
+	}
+	urls := make([]sitemapURLEntry, 0, len(items)*2+len(alts)*2+4)
+	urls = append(urls, sitemapURLEntry{Loc: siteURL, LastMod: todayStr, ChangeFreq: "hourly", Priority: "1.0", Links: pair(siteURL, siteURL+"en/")})
+	urls = append(urls, sitemapURLEntry{Loc: siteURL + "en/", LastMod: todayStr, ChangeFreq: "hourly", Priority: "0.9", Links: pair(siteURL, siteURL+"en/")})
+	urls = append(urls, sitemapURLEntry{Loc: siteURL + staticAppDir + "/", LastMod: todayStr, ChangeFreq: "daily", Priority: "0.9", Links: pair(siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/")})
+	urls = append(urls, sitemapURLEntry{Loc: siteURL + staticAltDir + "/", LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.85", Links: pair(siteURL+staticAltDir+"/", siteURL+staticENDir+"/"+staticAltDir+"/")})
+	for _, t := range alts {
+		ar, en := siteURL+staticAltDir+"/"+t.Slug+"/", siteURL+staticENDir+"/"+staticAltDir+"/"+t.Slug+"/"
+		urls = append(urls, sitemapURLEntry{Loc: ar, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)})
+		urls = append(urls, sitemapURLEntry{Loc: en, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)})
+	}
+	for _, it := range items {
+		if it.StaticURL == "" {
+			continue
+		}
+		ar, en := it.StaticURL, it.StaticURLEN
+		if en == "" {
+			en = siteURL + staticENDir + "/" + staticAppDir + "/" + it.Slug + "/"
+		}
+		ref := it.ReleaseDate
+		if ref == "" {
+			ref = it.PushedAt
+		}
+		prio := "0.6"
+		if it.HasAPK {
+			prio = "0.7"
+		}
+		lm := staticShortDate(ref, now)
+		urls = append(urls, sitemapURLEntry{Loc: ar, LastMod: lm, ChangeFreq: "weekly", Priority: prio, Links: pair(ar, en)})
+		urls = append(urls, sitemapURLEntry{Loc: en, LastMod: lm, ChangeFreq: "weekly", Priority: prio, Links: pair(ar, en)})
+	}
+	body, err := xml.MarshalIndent(sitemapURLSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9", XHTML: "http://www.w3.org/1999/xhtml", URLs: urls}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte(xml.Header), body...), nil
+}
+
+func buildRobotsTxt() []byte {
+	return []byte("User-agent: *\nAllow: /\n\nSitemap: " + siteURL + sitemapFile + "\n")
+}
+
+func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsCfg AlternativesFile, now time.Time) (int, int, int, error) {
+	if len(items) == 0 {
+		return 0, 0, 0, nil
+	}
+	if items[0].Slug == "" {
+		assignStaticSlugs(items)
+	}
+	for _, d := range []string{staticAppDir, staticAltDir, staticENDir, obtainiumDir} {
+		_ = os.RemoveAll(d)
+		if err := os.MkdirAll(d, 0755); err != nil {
+			return 0, 0, 0, err
+		}
+	}
+	_ = os.MkdirAll(filepath.Join(staticENDir, staticAppDir), 0755)
+	_ = os.MkdirAll(filepath.Join(staticENDir, staticAltDir), 0755)
+	_ = writeFileAtomic(filepath.Join(staticENDir, "index.html"), []byte(renderENRedirectIndexHTML()))
+
+	catByID := make(map[string]OutputCategory, len(cats))
+	for _, c := range cats {
+		catByID[c.ID] = c
+	}
+	altBySlug := make(map[string]AlternativeTarget, len(altsCfg.Targets))
+	for _, t := range altsCfg.Targets {
+		altBySlug[t.Slug] = t
+	}
+
+	nowISO := now.UTC().Format(time.RFC3339)
+	catApkCounts := make(map[string]int, len(cats))
+	manifest := obtainiumPackManifest{GeneratedAt: nowISO, Engine: engineVersion, SafeLimit: obtainiumSafeLimit}
+	packCount := 0
+	for _, c := range cats {
+		var apkList []OutputItem
+		for _, it := range items {
+			if !it.HasAPK || !strings.HasPrefix(it.HTMLURL, "https://") {
+				continue
+			}
+			for _, cid := range it.Categories {
+				if cid == c.ID {
+					apkList = append(apkList, it)
+					break
+				}
+			}
+		}
+		if len(apkList) == 0 {
+			continue
+		}
+		sort.Slice(apkList, func(i, j int) bool {
+			if apkList[i].Pinned != apkList[j].Pinned {
+				return apkList[i].Pinned
+			}
+			if apkList[i].RadarScore != apkList[j].RadarScore {
+				return apkList[i].RadarScore > apkList[j].RadarScore
+			}
+			return apkList[i].Stars > apkList[j].Stars
+		})
+		catApkCounts[c.ID] = len(apkList)
+		safeList := apkList
+		if len(safeList) > obtainiumSafeLimit {
+			safeList = apkList[:obtainiumSafeLimit]
+		}
+		safePayload := buildObtainiumPayload(safeList, c.Label)
+		if b, err := json.MarshalIndent(safePayload, "", "  "); err == nil && writeFileAtomic(filepath.Join(obtainiumDir, c.ID+".json"), b) == nil {
+			packCount++
+		}
+		pItem := obtainiumPackManifestItem{ID: c.ID, Label: c.Label, SafeCount: len(safePayload.Apps), TotalCount: len(apkList), SafeURL: siteURL + obtainiumDir + "/" + c.ID + ".json", UpdatedAt: nowISO}
+		if len(apkList) > obtainiumSafeLimit {
+			fullPayload := buildObtainiumPayload(apkList, c.Label+" (All)")
+			if b, err := json.MarshalIndent(fullPayload, "", "  "); err == nil && writeFileAtomic(filepath.Join(obtainiumDir, c.ID+"-full.json"), b) == nil {
+				packCount++
+				pItem.FullURL = siteURL + obtainiumDir + "/" + c.ID + "-full.json"
+			}
+		}
+		manifest.Packs = append(manifest.Packs, pItem)
+	}
+	if mb, err := json.MarshalIndent(manifest, "", "  "); err == nil {
+		_ = writeFileAtomic(filepath.Join(obtainiumDir, "index.json"), mb)
+	}
+
+	staticPages := 0
+	for _, it := range items {
+		if it.Slug == "" {
+			continue
+		}
+		sim := findSimilarStatic(it, items, 4)
+		arDir, enDir := filepath.Join(staticAppDir, it.Slug), filepath.Join(staticENDir, staticAppDir, it.Slug)
+		if os.MkdirAll(arDir, 0755) == nil && writeFileAtomic(filepath.Join(arDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "ar", now))) == nil {
+			staticPages++
+		}
+		if os.MkdirAll(enDir, 0755) == nil && writeFileAtomic(filepath.Join(enDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "en", now))) == nil {
+			staticPages++
+		}
+	}
+	if writeFileAtomic(filepath.Join(staticAppDir, "index.html"), []byte(renderStaticDirectoryHTML(items, cats, catApkCounts, "ar", now))) == nil {
+		staticPages++
+	}
+	if writeFileAtomic(filepath.Join(staticENDir, staticAppDir, "index.html"), []byte(renderStaticDirectoryHTML(items, cats, catApkCounts, "en", now))) == nil {
+		staticPages++
+	}
+
+	altPages := 0
+	matchCounts := make(map[string]int, len(altsCfg.Targets))
+	for _, tgt := range altsCfg.Targets {
+		var matched []OutputItem
+		for _, it := range items {
+			for _, slug := range it.AlternativeTo {
+				if slug == tgt.Slug {
+					matched = append(matched, it)
+					break
+				}
+			}
+		}
+		sort.Slice(matched, func(i, j int) bool {
+			if matched[i].RadarScore != matched[j].RadarScore {
+				return matched[i].RadarScore > matched[j].RadarScore
+			}
+			return matched[i].Stars > matched[j].Stars
+		})
+		matchCounts[tgt.Slug] = len(matched)
+		arDir, enDir := filepath.Join(staticAltDir, tgt.Slug), filepath.Join(staticENDir, staticAltDir, tgt.Slug)
+		if os.MkdirAll(arDir, 0755) == nil && writeFileAtomic(filepath.Join(arDir, "index.html"), []byte(renderAlternativePageHTML(tgt, matched, "ar", now))) == nil {
+			altPages++
+		}
+		if os.MkdirAll(enDir, 0755) == nil && writeFileAtomic(filepath.Join(enDir, "index.html"), []byte(renderAlternativePageHTML(tgt, matched, "en", now))) == nil {
+			altPages++
+		}
+	}
+	_ = writeFileAtomic(filepath.Join(staticAltDir, "index.html"), []byte(renderAlternativesIndexHTML(altsCfg.Targets, matchCounts, "ar", now)))
+	_ = writeFileAtomic(filepath.Join(staticENDir, staticAltDir, "index.html"), []byte(renderAlternativesIndexHTML(altsCfg.Targets, matchCounts, "en", now)))
+	altPages += 2
+
+	if sb, err := buildSitemapXML(items, altsCfg.Targets, now); err == nil {
+		_ = writeFileAtomic(sitemapFile, sb)
+	}
+	_ = writeFileAtomic(robotsFile, buildRobotsTxt())
+	return staticPages, altPages, packCount, nil
+}

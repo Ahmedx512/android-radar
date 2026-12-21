@@ -215,5 +215,18 @@
     }
   }
 
+  RadarWatchlist.prototype.requestAndNotifyUpdates = async function (updates) {
+    if (!("Notification" in window)) return { supported: false, granted: false };
+    let perm = Notification.permission;
+    if (perm === "default") {
+      try { perm = await Notification.requestPermission(); } catch { return { supported: true, granted: false }; }
+    }
+    if (perm !== "granted") return { supported: true, granted: false };
+    if (Array.isArray(updates) && updates.length > 0) {
+      const top = updates[0];
+      try { new Notification("Open Android Radar", { body: `${top.item.name}: ${top.fromTag} -> ${top.toTag}`, icon: "./icon.svg" }); } catch {}
+    }
+    return { supported: true, granted: true };
+  };
   global.RadarWatchlist = RadarWatchlist;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -8,6 +8,7 @@ on:
       - main
     paths-ignore:
       - "README.md"
+      - "CHANGELOG.md"
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
@@ -41,12 +42,18 @@ jobs:
           go-version: "1.23"
           cache: false
 
+      - name: Setup Node.js (Frontend Validation)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Restore & Save Radar Cache
         uses: actions/cache@v4
         with:
           path: .radar-cache.json
-          key: radar-cache-v7-${{ github.run_id }}-${{ github.run_attempt }}
+          key: radar-cache-v9-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            radar-cache-v9-
             radar-cache-v7-
             radar-cache-v6-
 
@@ -56,35 +63,62 @@ jobs:
             curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/history.json" -o history.json || true
           fi
 
-      - name: Vet, Test, and Build Go Engine
+      - name: Vet, Test (-race), and Build Go Engine
         run: |
           go vet ./...
-          go test -v ./...
+          go test -race -v ./...
           go build -trimpath -ldflags="-s -w" -o radar-engine .
+
+      - name: Frontend Syntax & Unit Tests
+        run: |
+          for f in app.js sw.js js/*.js js/fx/*.js; do
+            node --check "$f"
+          done
+          node --test tests/frontend.test.mjs
 
       - name: Run Go Radar Engine
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXODUS_API_KEY: ${{ secrets.EXODUS_API_KEY }}
         run: |
           ./radar-engine
           rm -f radar-engine
 
-      - name: Run Search Intelligence Unit Tests & Catalog Benchmark
+      - name: Publish Run Diff Report to Job Summary
+        if: always()
         run: |
-          if [ -f tests/search_benchmark.py ] && [ -f apps.json ]; then
-            python3 tests/search_benchmark.py --unit --catalog apps.json
+          if [ -f diff_report.md ]; then
+            cat diff_report.md >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Validate JSON Schema, RSS, Sitemap & Search Benchmark
+        run: |
+          python3 tests/validate_artifacts.py
+          python3 tests/search_benchmark.py --unit --catalog apps.json
+
+      - name: Check Sampled Download Links
+        continue-on-error: true
+        run: |
+          python3 tests/check_links.py --catalog apps.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Telegram Daily Digest (optional secrets)
+        if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 scripts/telegram_notify.py --catalog apps.json
 
       - name: Prepare Site Files
         run: |
           rm -rf _site
           mkdir -p _site
-          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json; do
+          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json sitemap.xml robots.txt; do
             if [ -f "$f" ]; then
               cp "$f" _site/
             fi
           done
-          for d in js data; do
+          for d in js data schemas fonts app alternatives en obtainium; do
             if [ -d "$d" ]; then
               cp -r "$d" _site/
             fi

@@ -1,0 +1,26 @@
+name: 🔗 الإبلاغ عن رابط APK معطّل | Report Broken APK Link
+description: أبلغ عن رابط تحميل لا يعمل أو ملف APK مفقود في أحد الإصدارات
+title: "[Broken APK]: "
+labels: ["bug", "apk-issue"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: اسم المستودع | Repository (owner/repo)
+      placeholder: owner/app-name
+    validations:
+      required: true
+  - type: input
+    id: broken_url
+    attributes:
+      label: الرابط المعطّل | Broken URL
+      placeholder: https://github.com/...
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: تفاصيل المشكلة | Details
+      placeholder: هل يظهر 404؟ هل تغيّرت طريقة توزيع الـ APK؟
+    validations:
+      required: true

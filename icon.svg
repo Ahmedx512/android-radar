@@ -1,28 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0b152a"/>
-      <stop offset="100%" stop-color="#040710"/>
-    </linearGradient>
-    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#6366f1"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-    </radialGradient>
+    <radialGradient id="bg" cx="50%" cy="28%" r="76%"><stop offset="0%" stop-color="#0f1f3d"/><stop offset="100%" stop-color="#040710"/></radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity=".22"/></linearGradient>
+    <linearGradient id="sweep" x1="50%" y1="50%" x2="100%" y2="15%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/><stop offset="100%" stop-color="#38bdf8" stop-opacity=".55"/></linearGradient>
   </defs>
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="url(#acc)" stroke-width="4"/>
-  <circle cx="64" cy="64" r="46" fill="url(#glow)"/>
-  <circle cx="64" cy="64" r="40" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2.5"/>
-  <circle cx="64" cy="64" r="26" fill="none" stroke="#38bdf8" stroke-opacity="0.58" stroke-width="2.5"/>
-  <circle cx="64" cy="64" r="12" fill="none" stroke="#38bdf8" stroke-opacity="0.82" stroke-width="2.5"/>
-  <line x1="64" y1="24" x2="64" y2="104" stroke="#38bdf8" stroke-opacity="0.2" stroke-width="1.5"/>
-  <line x1="24" y1="64" x2="104" y2="64" stroke="#38bdf8" stroke-opacity="0.2" stroke-width="1.5"/>
-  <path d="M64 64 L92.3 35.7 A40 40 0 0 0 64 24 Z" fill="#38bdf8" fill-opacity="0.26"/>
-  <line x1="64" y1="64" x2="92.3" y2="35.7" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="80" cy="44" r="4" fill="#22c55e"/>
-  <circle cx="48" cy="78" r="3" fill="#38bdf8"/>
-  <circle cx="64" cy="64" r="5" fill="#f8fafc"/>
+  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="28" stroke="#38bdf8" stroke-opacity=".22" stroke-width="2"/>
+  <circle cx="64" cy="64" r="44" stroke="url(#ring)" stroke-width="2"/>
+  <circle cx="64" cy="64" r="29" stroke="#38bdf8" stroke-opacity=".42" stroke-width="1.75"/>
+  <circle cx="64" cy="64" r="14" stroke="#38bdf8" stroke-opacity=".62" stroke-width="1.75"/>
+  <path d="M64 64 L96 32 A44 44 0 0 0 64 20 Z" fill="url(#sweep)"/>
+  <line x1="64" y1="64" x2="96" y2="32" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="5" fill="#38bdf8"/>
+  <circle cx="88" cy="46" r="3.5" fill="#34d399"/>
+  <circle cx="44" cy="78" r="3" fill="#38bdf8"/>
 </svg>

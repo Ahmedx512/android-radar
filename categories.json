@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "groups": [
     {
       "id": "islamic",
@@ -459,7 +459,8 @@
         "ankidroid/Anki-Android",
         "logseq/logseq",
         "tasks/tasks",
-        "foobnix/LibreraReader"
+        "foobnix/LibreraReader",
+        "AnytypeAssociation/anytype-kotlin"
       ]
     },
     {
@@ -512,7 +513,8 @@
         "AntennaPod/AntennaPod",
         "OxygenCobalt/Auxio",
         "libre-tube/LibreTube",
-        "https://codeberg.org/y20k/transistor"
+        "https://codeberg.org/y20k/transistor",
+        "OuterTune/OuterTune"
       ]
     },
     {
@@ -568,7 +570,8 @@
         "beemdevelopment/Aegis",
         "AdAway/AdAway",
         "https://codeberg.org/mollyim/mollyim-android",
-        "https://gitlab.com/Nulide/FindMyDevice"
+        "https://gitlab.com/Nulide/FindMyDevice",
+        "ente-io/ente"
       ]
     },
     {
@@ -622,7 +625,9 @@
         "tiann/KernelSU",
         "https://gitlab.com/AuroraOSS/AuroraStore",
         "https://gitlab.com/fdroid/fdroidclient",
-        "https://codeberg.org/Freeyourgadget/Gadgetbridge"
+        "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+        "localsend/localsend",
+        "syncthing/syncthing-android"
       ]
     },
     {
