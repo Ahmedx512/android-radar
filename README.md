@@ -4,11 +4,11 @@
   <img src="./icon.svg" width="96" height="96" alt="Open Android Radar Logo" />
 </a>
 
-# رادار المصادر المفتوحة — Open Android Radar
+# رادار — Open Android & Windows Radar
 
 **منصة ذكية مفتوحة المصدر لاكتشاف وتحليل ومقارنة تطبيقات أندرويد (`APK`) ومحركات التقنية من GitHub وCodeberg وGitLab وF-Droid وIzzyOnDroid — بتحديث تلقائي كل 3 ساعات، وبدون سيرفر أو قواعد بيانات خارجية.**
 
-`Engine: go-radar/9.0` • `Schema: v6` • `12 Categories` • `Arabic RTL + English LTR` • `Zero-Commit GitHub Pages` • `PWA Offline`
+`Engine: go-radar/10.0` • `Schema: v6` • `12 Categories` • `Arabic RTL + English LTR` • `Zero-Commit GitHub Pages` • `PWA Offline`
 
 [افتح الرادار](https://ahmedx512.github.io/android-radar/) • [English](https://ahmedx512.github.io/android-radar/en/) • [دليل التطبيقات SEO](https://ahmedx512.github.io/android-radar/app/) • [دليل البدائل](https://ahmedx512.github.io/android-radar/alternatives/) • [apps.json](https://ahmedx512.github.io/android-radar/apps.json) • [JSON Schema](./schemas/apps.schema.json) • [RSS Feed](https://ahmedx512.github.io/android-radar/feed.xml)
 
@@ -16,7 +16,7 @@
 
 ---
 
-## المعمارية والقدرات (`go-radar/9.0`)
+## المعمارية والقدرات (`go-radar/10.0`)
 
 - **محرك Go قياسي (`Go 1.23` بدون اعتماديات خارجية):** 8 عمال متوازيين، دعم `ETag / 304`، فهرسة متعددة المصادر (`GitHub`, `Codeberg`, `GitLab`, `F-Droid`, `IzzyOnDroid`)، كاش تراكمي (`radar-cache-v9`)، ونشر نظيف عبر GitHub Pages Artifact دون إضافة أي `commit` آلي على `main`.
 - **فحص APK عن بُعد (`HTTP Range`):** قراءة `AndroidManifest.xml` الثنائي (`packageName`, `versionName`, `versionCode`, `minSdk`, `targetSdk`, والصلاحيات) وبصمة شهادة `X.509 SHA-256` من `META-INF` دون تنزيل الحزمة الكاملة.

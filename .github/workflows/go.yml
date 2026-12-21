@@ -118,7 +118,7 @@ jobs:
               cp "$f" _site/
             fi
           done
-          for d in js data schemas fonts app alternatives en obtainium; do
+          for d in js data schemas fonts icons app alternatives en obtainium; do
             if [ -d "$d" ]; then
               cp -r "$d" _site/
             fi

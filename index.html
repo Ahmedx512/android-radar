@@ -4,48 +4,47 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" id="meta-theme-color" content="#03060d" />
-  <meta name="description" content="رادار المصادر المفتوحة — منصة ذكية لاكتشاف وتحليل تطبيقات أندرويد APK المفتوحة المصدر ومحركات القرآن والهندسة العكسية والذكاء الاصطناعي بتقييم Radar Score 3.0 وفحص الصلاحيات والمتتبّعات." />
+  <meta name="theme-color" id="meta-theme-color" content="#070b14" />
+  <meta name="description" content="رادار | اكتشف وقارن وحمّل أفضل التطبيقات مفتوحة المصدر لأندرويد (APK) وويندوز مع فحص الصلاحيات والمتتبّعات وشهادات التوقيع وتقييم Radar Score 3.0." />
   <meta name="robots" content="index, follow" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Android Radar" />
+  <meta name="apple-mobile-web-app-title" content="رادار" />
 
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ar_EG" />
-  <meta property="og:title" content="رادار المصادر المفتوحة | Open Android Radar" />
-  <meta property="og:description" content="منصة مفتوحة المصدر تتحدّث كل 3 ساعات: فحص APK عن بُعد، الصلاحيات وشهادات التوقيع، متتبّعات Exodus، توافق جهازك، وباقات Obtainium بضغطة واحدة." />
+  <meta property="og:title" content="رادار | اكتشف تطبيقات مفتوحة المصدر لأندرويد وويندوز" />
+  <meta property="og:description" content="استكشف، قارن، وحمّل أفضل تطبيقات أندرويد وويندوز المفتوحة مع فحص APK عن بُعد، الصلاحيات، Exodus Privacy، وباقات Obtainium." />
   <meta property="og:url" content="https://ahmedx512.github.io/android-radar/" />
   <meta property="og:image" content="https://ahmedx512.github.io/android-radar/icon.svg" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Open Android Radar — رادار المصادر المفتوحة" />
-  <meta name="twitter:description" content="Open-source Android APK intelligence, permissions, signing checks, Exodus trackers, and bulk Obtainium packs." />
+  <meta name="twitter:title" content="Radar — Open-Source Android & Windows Apps" />
+  <meta name="twitter:description" content="Discover, compare, and inspect open-source Android APK and Windows desktop apps." />
 
   <link rel="canonical" href="https://ahmedx512.github.io/android-radar/" />
   <link rel="alternate" hreflang="ar" href="https://ahmedx512.github.io/android-radar/" />
   <link rel="alternate" hreflang="en" href="https://ahmedx512.github.io/android-radar/en/" />
   <link rel="alternate" hreflang="x-default" href="https://ahmedx512.github.io/android-radar/" />
-  <link rel="alternate" type="application/rss+xml" title="Open Android Radar RSS" href="./feed.xml" />
+  <link rel="alternate" type="application/rss+xml" title="Radar RSS Feed" href="./feed.xml" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./style.css?v=9" />
+  <link rel="stylesheet" href="./style.css?v=10" />
 
-  <title>رادار المصادر المفتوحة | Open Android Radar</title>
+  <title>رادار | اكتشف تطبيقات مفتوحة المصدر لأندرويد وويندوز</title>
 
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "رادار المصادر المفتوحة",
-      "alternateName": "Open Android Radar",
+      "name": "رادار — Open Android Radar",
       "url": "https://ahmedx512.github.io/android-radar/",
       "inLanguage": ["ar", "en"],
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Android, Web",
+      "operatingSystem": "Android, Windows, Web",
       "isAccessibleForFree": true,
-      "description": "Open-source Android APK and technical engines intelligence platform with Radar Score 3.0, remote manifest inspection, and Obtainium packs.",
+      "description": "Discover, inspect, compare and download open-source Android APK and Windows applications with Radar Score 3.0.",
       "potentialAction": {
         "@type": "SearchAction",
         "target": "https://ahmedx512.github.io/android-radar/?q={search_term_string}",
@@ -57,7 +56,7 @@
     (function () {
       try {
         var t = localStorage.getItem("open_radar_theme_v1");
-        var c = { obsidian: "#03060d", emerald: "#020a07", violet: "#070411", amber: "#0a0703", light: "#f5f7fb" };
+        var c = { obsidian: "#070b14", emerald: "#030b08", violet: "#080512", amber: "#0b0804", light: "#f6f9ff" };
         if (t && c[t]) {
           document.documentElement.setAttribute("data-theme", t);
           var m = document.getElementById("meta-theme-color");
@@ -71,307 +70,300 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#list">انتقل إلى النتائج</a>
-  <div class="noise-layer" aria-hidden="true"></div>
-  <div class="grid-layer" aria-hidden="true"></div>
-  <div class="aurora" aria-hidden="true"></div>
+  <a class="skip-link" href="#list">انتقل إلى التطبيقات</a>
 
   <header class="site-header">
-    <div class="shell">
-      <div class="nav-row">
-        <div class="brand">
-          <div class="logo-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
-              <circle cx="12" cy="12" r="9" opacity="0.35" />
-              <circle cx="12" cy="12" r="5" opacity="0.65" />
-              <path d="M12 12 L18.5 5.5" />
-              <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
-            </svg>
-          </div>
-          <div class="brand-txt">
-            <div class="brand-title" data-i18n="brand">رادار المصادر المفتوحة</div>
-            <div class="status-line">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              <span id="status-text">جاري تحميل الفهرس...</span>
-            </div>
-          </div>
+    <div class="wrap top-nav">
+      <button type="button" class="brand-btn" id="brand-home-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/>
+          <path d="M4 6h.01"/>
+          <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/>
+          <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/>
+          <path d="M12 18h.01"/>
+          <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/>
+          <circle cx="12" cy="12" r="2"/>
+          <path d="m13.41 10.59 5.66-5.66"/>
+        </svg>
+        <div class="brand-meta">
+          <span data-i18n="brand">رادار</span>
+          <span class="status-line"><span class="pulse-dot" aria-hidden="true"></span><span id="status-text">جاري التحميل...</span></span>
         </div>
+      </button>
 
-        <div class="nav-actions">
-          <button type="button" class="kbd-trigger" id="cmd-trigger" aria-label="فتح لوحة الأوامر">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>
-            <span data-i18n="cmdHint">بحث سريع</span>
-            <kbd class="kbd-hint">/</kbd>
-          </button>
-          <button type="button" class="lang-pill" id="lang-toggle" aria-label="Switch language">EN</button>
-          <button type="button" class="icon-btn" id="device-open-btn" aria-label="ملف جهازي" title="ملف جهازي (التوافق مع ABI وSDK)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
-          </button>
-          <button type="button" class="icon-btn" id="theme-btn" aria-label="تغيير الثيم" title="تبديل الثيم (5 ثيمات)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"/></svg>
-          </button>
-          <button type="button" class="icon-btn" id="export-open-btn" aria-label="تصدير وباقات Obtainium" title="تصدير وباقات Obtainium">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </button>
-          <button type="button" class="icon-btn" id="info-open-btn" aria-label="عن المشروع وصحة المحرك" title="صحة المحرك والـ API">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          </button>
-          <a class="icon-btn" href="https://github.com/Ahmedx512/android-radar" target="_blank" rel="noopener" aria-label="GitHub Repository" title="GitHub">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
-          </a>
-        </div>
+      <nav class="center-nav" id="center-nav" aria-label="التنقل الرئيسي">
+        <button type="button" class="active" data-nav="explore">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14 14 7.8 16.2 10 10 16.2 7.8"/></svg>
+          <span data-i18n="navExplore">استكشاف</span>
+        </button>
+        <button type="button" data-nav="cats">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span data-i18n="navCats">التصنيفات</span>
+        </button>
+        <button type="button" data-nav="saved">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span data-i18n="navSaved">المفضلة</span>
+          <span class="nav-pill-cnt" id="nav-fav-cnt" hidden>0</span>
+        </button>
+        <button type="button" data-nav="compare">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+          <span data-i18n="navCompare">المقارنة</span>
+          <span class="nav-pill-cnt" id="nav-cmp-cnt" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="tools">
+        <button type="button" class="tool-btn lang-btn" id="lang-toggle" aria-label="Switch language">EN</button>
+        <button type="button" class="icon-btn" id="device-open-btn" aria-label="ملف جهازي" title="ملف جهازي والتوافق">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="export-open-btn" aria-label="تصدير وباقات Obtainium" title="تصدير وباقات Obtainium">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="info-open-btn" aria-label="عن المشروع وصحة المحرك" title="صحة المحرك والـ API">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="theme-btn" aria-label="تبديل الثيم" title="تبديل الثيم (5 ثيمات)">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="icon-btn" href="https://github.com/Ahmedx512/android-radar" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 00-3.67 22.61c.58.11.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.78 2.71 1.27 3.37.97.1-.75.4-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.19-3.12-.12-.3-.51-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 015.82 0c2.22-1.5 3.2-1.19 3.2-1.19.62 1.6.23 2.78.11 3.08.74.81 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.15v3.2c0 .31.21.68.8.56A11.6 11.6 0 0012 .7"/></svg>
+        </a>
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="القائمة">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <div class="shell">
-    <div class="update-banner" id="sw-update-banner" hidden>
-      <span data-i18n="updateReady">تتوفر نسخة أحدث من الرادار</span>
-      <button type="button" class="chip-action" id="sw-reload-btn" data-i18n="reloadBtn">تحديث الآن</button>
+  <main>
+    <!-- Signature Hero Sky + Precision Radar Scope with 5 Floating Clickable App Icons -->
+    <div class="sky">
+      <div class="wrap hero">
+        <div class="intro">
+          <div class="status-pill"><b aria-hidden="true"></b><span data-i18n="heroEyebrow">تحديث تلقائي كل 3 ساعات</span></div>
+          <h1 class="hero-headline">
+            <span data-i18n="heroTitlePre" style="color:var(--text);background:none;-webkit-text-fill-color:initial">اكتشف تطبيقات</span><br />
+            <span data-i18n="heroTitleAccent">مفتوحة المصدر</span>
+          </h1>
+          <p class="intro-sub" data-i18n="heroSub">استكشف، قارن، وحمّل أفضل تطبيقات أندرويد وويندوز — مع فحص الصلاحيات والمتتبّعات والتوقيع والتوافق مع جهازك.</p>
+
+          <form class="search-bar-form" id="search-form" role="search" novalidate>
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="var(--muted)" stroke-width="1.9" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث عن تطبيق، مطوّر، أرابيزي (mos7af)، أو بديل واتساب..." autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="بحث في التطبيقات" />
+              <button type="button" class="clear-btn" id="clear-search" aria-label="مسح البحث">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+              <div class="ac-menu" id="ac-menu" role="listbox" hidden></div>
+            </div>
+            <button type="button" class="kbd-hint ltr" id="cmd-trigger" title="Command Palette">Ctrl K</button>
+            <button type="button" class="live-btn" id="live-btn" title="بحث حي في GitHub">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span data-i18n="liveSearch">بحث حي</span>
+            </button>
+          </form>
+
+          <div class="stats-bar" aria-label="إحصائيات الفهرس">
+            <div class="stat-cell" data-stat-action="all" role="button" tabindex="0"><span class="stat-num" id="st-total">—</span><span class="stat-lbl" data-i18n="statTotal">إجمالي</span></div>
+            <div class="stat-cell" data-stat-action="app" role="button" tabindex="0"><span class="stat-num" id="st-apps">—</span><span class="stat-lbl" data-i18n="statApps">Android APK</span></div>
+            <div class="stat-cell" data-stat-action="engine" role="button" tabindex="0"><span class="stat-num" id="st-engines">—</span><span class="stat-lbl" data-i18n="statEngines">محرك وتقنية</span></div>
+            <div class="stat-cell" data-stat-action="cats" role="button" tabindex="0"><span class="stat-num" id="st-cats">—</span><span class="stat-lbl" data-i18n="statCats">تصنيف</span></div>
+          </div>
+        </div>
+
+        <!-- Precision Radar Scope populated cleanly by js/fx/radar-canvas.js -->
+        <div class="scope" id="hero-radar-wrap" dir="ltr" aria-label="رادار تفاعلي بأيقونات تطبيقات حقيقية"></div>
+      </div>
     </div>
 
-    <!-- Cinematic Hero -->
-    <section class="hero-section" aria-label="نظرة عامة والبحث">
-      <div class="hero-copy">
-        <div class="eyebrow-pill">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span data-i18n="heroEyebrow">مؤشر مفتوح المصدر يتحدّث كل 3 ساعات</span>
-        </div>
-        <h1 class="hero-headline">
-          <span data-i18n="heroTitlePre">اكتشف تطبيقات أندرويد</span>
-          <span class="accent-word" data-i18n="heroTitleAccent">المفتوحة والمفحوصة</span>
-        </h1>
-        <p class="hero-subline" data-i18n="heroSub">محرك ذكي يفهرس تطبيقات APK من GitHub وCodeberg وGitLab، ويفحص الصلاحيات وشهادات التوقيع والمتتبّعات والتوافق مع جهازك — بدون سيرفر أو تتبّع.</p>
+    <div class="wrap" id="results-section">
+      <div class="update-banner" id="sw-update-banner" hidden>
+        <span data-i18n="updateReady">تتوفر نسخة أحدث من الرادار</span>
+        <button type="button" class="chip-action" id="sw-reload-btn" data-i18n="reloadBtn">تحديث الآن</button>
+      </div>
 
-        <form class="search-row" id="search-form" role="search" novalidate>
-          <div class="search-wrap">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
-            <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث بالعربي أو الأرابيزي أو الإنجليزي: قرآن، mos7af، بديل واتساب..." autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="بحث في التطبيقات والمحركات" />
-            <button type="button" class="clear-btn" id="clear-search" aria-label="مسح البحث">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-            </button>
-            <div class="ac-menu" id="ac-menu" role="listbox" hidden></div>
-          </div>
-          <button type="button" class="live-btn" id="live-btn" title="بحث مباشر في GitHub">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span data-i18n="liveSearch">بحث حي</span>
+      <!-- Toolbar matching prototype (Platform tabs + Filter + Sort + Grid/List) -->
+      <div class="toolbar">
+        <div class="tabs" id="type-tabs" role="tablist" aria-label="تصفية المنصة والنوع">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-type="all">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            <span data-i18n="tabAll">الكل</span>
           </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="app">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#3ddc84" aria-hidden="true"><path d="M17.6 9.5l1.84-3.18a.63.63 0 00-1.09-.63l-1.86 3.22a11.6 11.6 0 00-8.98 0L5.65 5.69a.63.63 0 00-1.09.63L6.4 9.5A10.85 10.85 0 001 18h22a10.85 10.85 0 00-5.4-8.5M7 15a1 1 0 110-2 1 1 0 010 2m10 0a1 1 0 110-2 1 1 0 010 2"/></svg>
+            <span data-i18n="tabAndroid">Android</span>
+          </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="windows">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="#32a5ff" aria-hidden="true"><path d="M1 1h8.4v8.4H1zm9.6 0H19v8.4h-8.4zM1 10.6h8.4V19H1zm9.6 0H19V19h-8.4z"/></svg>
+            <span data-i18n="tabWindows">Windows</span>
+          </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="trending">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            <span data-i18n="tabTrend">تريند</span>
+          </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="engine">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4"/></svg>
+            <span data-i18n="tabEngines">محركات</span>
+          </button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="favorites">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span><span data-i18n="tabFav">المفضلة</span> (<span id="fav-count">0</span>)</span>
+          </button>
+        </div>
+
+        <div class="controls">
           <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-drawer">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-            <span data-i18n="filter">فلتر</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            <span data-i18n="filter">تصفية</span>
             <span id="filter-count" hidden></span>
           </button>
-        </form>
-
-        <div class="filter-drawer" id="filter-drawer">
-          <select id="sort" aria-label="الترتيب">
-            <option value="score" selected>الترتيب: الأعلى تقييمًا (Score 3.0)</option>
-            <option value="relevance">الترتيب: الأكثر صلة بالبحث</option>
-            <option value="health">الترتيب: الأفضل صيانة وصحة</option>
-            <option value="trend">الترتيب: الأسرع صعودًا (تريند)</option>
-            <option value="release">الترتيب: أحدث إصدار</option>
-            <option value="stars">الترتيب: الأكثر نجومًا</option>
-            <option value="forks">الترتيب: الأكثر Forks</option>
-            <option value="pushed">الترتيب: أحدث نشاط كود</option>
-            <option value="size">الترتيب: أصغر حجم APK</option>
-          </select>
-          <select id="subcat-filter" aria-label="التصنيف الفرعي" hidden>
-            <option value="all">التصنيف الفرعي: الكل</option>
-          </select>
-          <select id="lang-filter" aria-label="لغة البرمجة">
-            <option value="all">اللغة: الكل</option>
-          </select>
-          <select id="abi-filter" aria-label="معمارية أو نسخة الـ APK">
-            <option value="all">معمارية APK: الكل</option>
-            <option value="arm64-v8a">arm64-v8a</option>
-            <option value="universal">universal</option>
-            <option value="armeabi-v7a">armeabi-v7a</option>
-            <option value="x86_64">x86_64</option>
-            <option value="foss">FOSS / F-Droid / NoGMS</option>
-          </select>
-          <button type="button" class="pill-toggle" id="new24-only" aria-pressed="false">نزل خلال 24 ساعة</button>
-          <button type="button" class="pill-toggle" id="hot-only" aria-pressed="false">نشط جدًا (30 يوم)</button>
-          <button type="button" class="pill-toggle" id="apk-only" aria-pressed="false">APK جاهز فقط</button>
-          <button type="button" class="pill-toggle" id="score-only" aria-pressed="false">تقييم 70+</button>
-          <button type="button" class="pill-toggle" id="compat-only" aria-pressed="false">متوافق مع جهازي</button>
-          <button type="button" class="pill-toggle" id="tracker-free-only" aria-pressed="false">0 متتبّعات / بلا إنترنت</button>
-          <button type="button" class="pill-toggle" id="reset-filters" hidden>إعادة ضبط</button>
+          <div class="sort-select-wrap">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--muted)" stroke-width="1.9" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg>
+            <select id="sort" aria-label="الترتيب">
+              <option value="featured" selected>الأبرز</option>
+              <option value="score">Score 3.0</option>
+              <option value="relevance">الأكثر صلة</option>
+              <option value="health">صحة الصيانة</option>
+              <option value="trend">تريند الأسبوع</option>
+              <option value="release">أحدث إصدار</option>
+              <option value="stars">الأكثر نجومًا</option>
+              <option value="forks">الأكثر Forks</option>
+              <option value="pushed">آخر نشاط كود</option>
+              <option value="size">أصغر APK</option>
+            </select>
+          </div>
+          <div class="views">
+            <button type="button" id="view-toggle" class="on" title="تبديل العرض شبكة / قائمة" aria-label="تبديل العرض">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+            <span id="view-label" class="sr-only">شبكة</span>
+          </div>
+          <a class="chip-action" id="suggest-top" href="#" target="_blank" rel="noopener" data-i18n="suggest">اقترح إضافة</a>
         </div>
+      </div>
 
-        <section class="stats-bar" aria-label="إحصائيات الفهرس التفاعلية">
-          <div class="stat-cell" data-stat-action="all" role="button" tabindex="0">
-            <div class="stat-num tabular" id="st-total">—</div>
-            <div class="stat-lbl" data-i18n="statTotal">إجمالي المشاريع</div>
+      <div class="filter-drawer" id="filter-drawer">
+        <select id="subcat-filter" aria-label="التصنيف الفرعي" hidden><option value="all">التصنيف الفرعي: الكل</option></select>
+        <select id="lang-filter" aria-label="لغة البرمجة"><option value="all">اللغة: الكل</option></select>
+        <select id="abi-filter" aria-label="معمارية APK">
+          <option value="all">معمارية APK: الكل</option>
+          <option value="arm64-v8a">arm64-v8a</option>
+          <option value="universal">universal</option>
+          <option value="armeabi-v7a">armeabi-v7a</option>
+          <option value="x86_64">x86_64</option>
+          <option value="foss">FOSS / F-Droid / NoGMS</option>
+        </select>
+        <button type="button" class="pill-toggle" id="new24-only" aria-pressed="false">نزل خلال 24 ساعة</button>
+        <button type="button" class="pill-toggle" id="hot-only" aria-pressed="false">نشط جدًا (30 يوم)</button>
+        <button type="button" class="pill-toggle" id="apk-only" aria-pressed="false">APK جاهز فقط</button>
+        <button type="button" class="pill-toggle" id="score-only" aria-pressed="false">تقييم 70+</button>
+        <button type="button" class="pill-toggle" id="compat-only" aria-pressed="false">متوافق مع جهازي</button>
+        <button type="button" class="pill-toggle" id="tracker-free-only" aria-pressed="false">0 متتبّعات / بلا إنترنت</button>
+        <button type="button" class="pill-toggle" id="reset-filters" hidden>إعادة ضبط</button>
+      </div>
+
+      <button type="button" class="cat-trigger" id="cat-trigger" aria-haspopup="dialog" aria-controls="cats-overlay">
+        <div class="cat-trigger-info">
+          <div class="cat-trigger-ico" id="cat-trigger-ico" aria-hidden="true"></div>
+          <div style="min-inline-size:0">
+            <div class="cat-trigger-title" id="cat-trigger-title" data-i18n="allCats">كل التصنيفات</div>
+            <div class="cat-trigger-sub" id="cat-trigger-sub">اضغط لعرض كل أقسام أندرويد وويندوز</div>
           </div>
-          <div class="stat-cell" data-stat-action="app" role="button" tabindex="0">
-            <div class="stat-num tabular" id="st-apps">—</div>
-            <div class="stat-lbl" data-i18n="statApps">تطبيق APK</div>
-          </div>
-          <div class="stat-cell" data-stat-action="engine" role="button" tabindex="0">
-            <div class="stat-num tabular" id="st-engines">—</div>
-            <div class="stat-lbl" data-i18n="statEngines">محرك وتقنية</div>
-          </div>
-          <div class="stat-cell" data-stat-action="cats" role="button" tabindex="0">
-            <div class="stat-num tabular" id="st-cats">—</div>
-            <div class="stat-lbl" data-i18n="statCats">تصنيف متخصص</div>
-          </div>
-        </section>
+        </div>
+        <span class="cat-trigger-btn" data-i18n="allCatsBtn">كل الأقسام</span>
+      </button>
+
+      <div class="banner" id="banner" role="status" aria-live="polite" hidden></div>
+
+      <noscript>
+        <div class="empty">تصفح <a href="./app/">الدليل الثابت (SEO)</a> أو <a href="./alternatives/">دليل البدائل</a> أو <a href="./apps.json">apps.json</a>.</div>
+      </noscript>
+
+      <div class="cards" id="list" aria-live="polite" aria-busy="true">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
       </div>
 
-      <div class="hero-radar-wrap" id="hero-radar-wrap" aria-label="رادار حي للمشاريع النشطة">
-        <canvas id="radar-canvas" width="340" height="340"></canvas>
-        <svg class="radar-svg-fallback" id="radar-svg-fallback" viewBox="0 0 240 240" fill="none" hidden aria-hidden="true">
-          <circle cx="120" cy="120" r="102" stroke="currentColor" stroke-opacity=".22"/>
-          <circle cx="120" cy="120" r="68" stroke="currentColor" stroke-opacity=".32"/>
-          <circle cx="120" cy="120" r="34" stroke="currentColor" stroke-opacity=".44"/>
-          <line x1="18" y1="120" x2="222" y2="120" stroke="currentColor" stroke-opacity=".14"/>
-          <line x1="120" y1="18" x2="120" y2="222" stroke="currentColor" stroke-opacity=".14"/>
-          <line x1="120" y1="120" x2="188" y2="56" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="120" cy="120" r="5" fill="var(--accent)"/>
-          <circle cx="164" cy="78" r="4" fill="var(--ok)"/>
-          <circle cx="76" cy="154" r="3.5" fill="var(--accent)"/>
-        </svg>
-        <div class="radar-tooltip" id="radar-tooltip" role="status"></div>
+      <div class="more-wrap" id="more-wrap" hidden>
+        <button type="button" class="more-btn" id="more-btn" data-i18n="loadMore">عرض المزيد</button>
       </div>
-    </section>
 
-    <!-- Released Today Marquee -->
-    <section class="fresh-strip reveal" id="fresh-strip" aria-label="إصدارات آخر 24 ساعة" hidden>
-      <div class="fresh-head">
-        <h2 class="fresh-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--ok)" stroke-width="1.9" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span data-i18n="freshTitle">نزل النهاردة</span>
-          <span class="fresh-badge" id="fresh-count">0</span>
-        </h2>
-        <button type="button" class="fresh-link" id="fresh-filter-btn" data-i18n="freshFilter">تصفية الكل</button>
-      </div>
-      <div class="fresh-marquee-viewport">
-        <div class="fresh-rail" id="fresh-rail"></div>
-      </div>
-    </section>
+      <!-- Released Today Marquee -->
+      <section class="fresh-strip reveal" id="fresh-strip" aria-label="إصدارات آخر 24 ساعة" hidden>
+        <div class="fresh-head">
+          <h2 class="fresh-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--ok)" stroke-width="1.9" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span data-i18n="freshTitle">نزل النهاردة</span>
+            <span class="fresh-badge" id="fresh-count">0</span>
+          </h2>
+          <button type="button" class="fresh-link" id="fresh-filter-btn" data-i18n="freshFilter">تصفية الكل</button>
+        </div>
+        <div class="fresh-marquee-viewport"><div class="fresh-rail" id="fresh-rail"></div></div>
+      </section>
 
-    <!-- Trending Bento Grid -->
-    <section class="bento-section reveal" id="bento-section" aria-label="تريند الأسبوع" hidden>
-      <div class="section-head">
-        <h2 class="section-title">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="1.8" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-          <span data-i18n="bentoTitle">تريند الأسبوع</span>
-        </h2>
-      </div>
-      <div class="bento-grid" id="bento-grid"></div>
-    </section>
+      <!-- Trending Bento Grid -->
+      <section class="bento-section reveal" id="bento-section" aria-label="تريند الأسبوع" hidden>
+        <div class="section-head">
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="1.8" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            <span data-i18n="bentoTitle">تريند الأسبوع</span>
+          </h2>
+        </div>
+        <div class="bento-grid" id="bento-grid"></div>
+      </section>
 
-    <!-- Sticky Filter Bar -->
-    <div class="controls-strip">
-      <div class="segmented" id="type-tabs" role="tablist" aria-label="نوع المشاريع">
-        <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-type="all" data-i18n="tabAll">الكل</button>
-        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="trending" data-i18n="tabTrend">تريند الأسبوع</button>
-        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="app" data-i18n="tabApps">تطبيقات APK</button>
-        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="engine" data-i18n="tabEngines">محركات</button>
-        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-type="favorites"><span data-i18n="tabFav">المفضلة</span> (<span id="fav-count">0</span>)</button>
-      </div>
-      <div class="view-tools">
-        <button type="button" class="chip-action" id="view-toggle" title="تبديل العرض">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span id="view-label" data-i18n="viewGrid">شبكة</span>
-        </button>
-        <a class="chip-action" id="suggest-top" href="#" target="_blank" rel="noopener" data-i18n="suggest">اقترح إضافة</a>
-      </div>
+      <!-- Best Alternatives Showcase -->
+      <section class="alt-strip reveal" id="alt-showcase" aria-label="أفضل بدائل التطبيقات" hidden>
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="altTitle">أفضل بدائل التطبيقات الشهيرة</h2>
+          <a class="chip-action" href="./alternatives/">كل البدائل</a>
+        </div>
+        <div class="alt-grid" id="alt-grid"></div>
+      </section>
+
+      <!-- How It Works -->
+      <section class="how-strip reveal" aria-label="كيف يعمل الرادار">
+        <div class="section-head"><h2 class="section-title" data-i18n="howTitle">كيف يعمل الرادار؟</h2></div>
+        <div class="how-steps">
+          <div class="how-step"><div class="how-num">01</div><h3 data-i18n="how1T">1. جمع ذكي متعدد المصادر</h3><p data-i18n="how1D">يفحص المحرك GitHub وCodeberg وGitLab وF-Droid وIzzyOnDroid كل 3 ساعات بجانب أبرز برامج ويندوز الحرة.</p></div>
+          <div class="how-step"><div class="how-num">02</div><h3 data-i18n="how2T">2. تحليل أمني وتقني للـ APK</h3><p data-i18n="how2D">يقرأ AndroidManifest.xml وشهادة التوقيع عن بُعد عبر HTTP Range بدون تنزيل الحزمة كاملة.</p></div>
+          <div class="how-step"><div class="how-num">03</div><h3 data-i18n="how3T">3. تقييم 3.0 وتوافق جهازك</h3><p data-i18n="how3D">يقارن معمارية معالجك وإصدار أندرويد محليًا في متصفحك بدون إرسال أي بيانات لأي خادم.</p></div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        رادار (MIT) •
+        <a href="./apps.json" target="_blank" rel="noopener">apps.json</a> •
+        <a href="./schemas/apps.schema.json" target="_blank" rel="noopener">JSON Schema</a> •
+        <a href="./app/">دليل التطبيقات (SEO)</a> •
+        <a href="./alternatives/">البدائل</a> •
+        <a href="./en/">English</a> •
+        <a href="./sitemap.xml" target="_blank" rel="noopener">Sitemap</a> •
+        <a href="./feed.xml" target="_blank" rel="noopener">RSS</a> •
+        <a href="https://github.com/Ahmedx512/android-radar" target="_blank" rel="noopener">GitHub</a>
+      </footer>
     </div>
-
-    <button type="button" class="cat-trigger" id="cat-trigger" aria-haspopup="dialog" aria-controls="cats-overlay">
-      <div class="cat-trigger-info">
-        <div class="cat-trigger-ico" id="cat-trigger-ico" aria-hidden="true"></div>
-        <div style="min-inline-size:0">
-          <div class="cat-trigger-title" id="cat-trigger-title" data-i18n="allCats">كل التصنيفات</div>
-          <div class="cat-trigger-sub" id="cat-trigger-sub">اضغط لعرض كل الأقسام الهرمية في شبكة واضحة</div>
-        </div>
-      </div>
-      <span class="cat-trigger-btn" data-i18n="allCatsBtn">كل الأقسام</span>
-    </button>
-
-    <div class="banner" id="banner" role="status" aria-live="polite" hidden></div>
-
-    <noscript>
-      <div class="empty">
-        الرادار يحتاج JavaScript للواجهة التفاعلية. يمكنك تصفح <a href="./app/">الدليل الثابت (SEO)</a> أو <a href="./alternatives/">دليل البدائل</a> أو <a href="./apps.json">apps.json</a>.
-      </div>
-    </noscript>
-
-    <main class="grid" id="list" aria-live="polite" aria-busy="true">
-      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
-      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
-    </main>
-
-    <div class="more-wrap" id="more-wrap" hidden>
-      <button type="button" class="more-btn" id="more-btn" data-i18n="loadMore">عرض المزيد</button>
-    </div>
-
-    <!-- Best Alternatives Showcase -->
-    <section class="alt-strip reveal" id="alt-showcase" aria-label="بدائل التطبيقات الشهيرة" hidden>
-      <div class="section-head">
-        <h2 class="section-title" data-i18n="altTitle">أفضل بدائل التطبيقات الشهيرة</h2>
-        <a class="chip-action" href="./alternatives/">كل البدائل</a>
-      </div>
-      <div class="alt-grid" id="alt-grid"></div>
-    </section>
-
-    <!-- How It Works 3-Step Strip -->
-    <section class="how-strip reveal" aria-label="كيف يعمل الرادار">
-      <div class="section-head">
-        <h2 class="section-title" data-i18n="howTitle">كيف يعمل الرادار؟</h2>
-      </div>
-      <div class="how-steps">
-        <div class="how-step">
-          <div class="how-num">01</div>
-          <h3 data-i18n="how1T">1. جمع ذكي متعدد المصادر</h3>
-          <p data-i18n="how1D">يفحص المحرك GitHub وCodeberg وGitLab وF-Droid وIzzyOnDroid كل 3 ساعات.</p>
-        </div>
-        <div class="how-step">
-          <div class="how-num">02</div>
-          <h3 data-i18n="how2T">2. تحليل أمني وتقني للـ APK</h3>
-          <p data-i18n="how2D">يقرأ AndroidManifest.xml وشهادة التوقيع عن بُعد عبر HTTP Range بدون تحميل كامل.</p>
-        </div>
-        <div class="how-step">
-          <div class="how-num">03</div>
-          <h3 data-i18n="how3T">3. تقييم 3.0 وتوافق جهازك</h3>
-          <p data-i18n="how3D">يقارن معمارية معالجك وإصدار أندرويد محليًا في متصفحك بدون إرسال أي بيانات.</p>
-        </div>
-      </div>
-    </section>
-
-    <footer class="site-footer">
-      رادار المصادر المفتوحة (MIT) •
-      <a href="./apps.json" target="_blank" rel="noopener">apps.json</a> •
-      <a href="./schemas/apps.schema.json" target="_blank" rel="noopener">JSON Schema</a> •
-      <a href="./app/">دليل التطبيقات (SEO)</a> •
-      <a href="./alternatives/">البدائل</a> •
-      <a href="./en/">English</a> •
-      <a href="./sitemap.xml" target="_blank" rel="noopener">Sitemap</a> •
-      <a href="./feed.xml" target="_blank" rel="noopener">RSS</a> •
-      <a href="https://github.com/Ahmedx512/android-radar" target="_blank" rel="noopener">GitHub</a>
-    </footer>
-  </div>
+  </main>
 
   <!-- Command Palette Dialog -->
   <dialog class="cmd-palette" id="cmd-palette" aria-label="لوحة البحث السريع">
     <div class="cmd-input-row">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="search" id="cmd-input" placeholder="ابحث عن تطبيق، حزمة، أو بديل لـ..." autocomplete="off" />
-      <button type="button" class="icon-btn" id="cmd-close" aria-label="إغلاق" style="inline-size:34px;block-size:34px;min-inline-size:34px">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
+      <input type="search" id="cmd-input" placeholder="ابحث عن تطبيق أندرويد أو ويندوز، حزمة، أو بديل..." autocomplete="off" />
+      <button type="button" class="icon-btn" id="cmd-close" aria-label="إغلاق">×</button>
     </div>
     <div class="cmd-results" id="cmd-results" role="listbox"></div>
   </dialog>
 
   <!-- Floating Compare Pill -->
-  <div class="compare-dock" id="compare-dock" role="region" aria-label="شريط المقارنة السريعة">
+  <div class="compare-dock" id="compare-dock" role="region" aria-label="شريط المقارنة">
     <div style="min-inline-size:0">
-      <div style="font-size:0.78rem;font-weight:700">المقارنة (<span id="cmp-count">0</span>/3)</div>
+      <div style="font-size:12.5px;font-weight:700">المقارنة (<span id="cmp-count">0</span>/3)</div>
       <div class="compare-dock-names ltr" id="cmp-names">اختار تطبيقين أو 3 للمقارنة</div>
     </div>
-    <div class="compare-dock-actions">
+    <div class="compare-dock-actions" style="display:flex;gap:6px">
       <button type="button" class="btn btn-primary" id="cmp-open-btn" data-i18n="compareNow">قارن الآن</button>
       <button type="button" class="btn" id="cmp-clear-btn" data-i18n="clear">مسح</button>
     </div>
@@ -382,16 +374,13 @@
     <div class="sheet">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="cats-title">تصفّح التصنيفات</h2>
-          <div style="font-size:0.78rem;color:var(--muted)" id="cats-subtitle">اختار أي قسم لعرض مشاريعه</div>
-        </div>
+        <div><h2 class="sheet-title" id="cats-title">تصفّح التصنيفات</h2><div style="font-size:12.5px;color:var(--muted)" id="cats-subtitle">اختار أي قسم لعرض تطبيقاته</div></div>
         <button type="button" class="icon-btn" data-close="cats-overlay" aria-label="إغلاق">×</button>
       </div>
-      <div class="segmented" id="cats-type-tabs" style="margin-block-end:10px" role="tablist">
+      <div class="tabs" id="cats-type-tabs" style="margin-block-end:12px" role="tablist">
         <button type="button" class="seg-btn active" data-ctype="all">كل الأقسام</button>
-        <button type="button" class="seg-btn" data-ctype="app">أقسام APK</button>
-        <button type="button" class="seg-btn" data-ctype="engine">أقسام المحركات</button>
+        <button type="button" class="seg-btn" data-ctype="app">تطبيقات APK وويندوز</button>
+        <button type="button" class="seg-btn" data-ctype="engine">محركات</button>
       </div>
       <div class="cats-grid" id="cats-grid"></div>
     </div>
@@ -402,26 +391,17 @@
     <div class="sheet sheet-wide">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="compare-title">مقارنة المشاريع 2.0</h2>
-          <div style="font-size:0.78rem;color:var(--muted)" id="compare-subtitle">الأفضل في كل معيار مظلّل بالأخضر — لا يُحكم بالنجوم وحدها</div>
-        </div>
+        <div><h2 class="sheet-title" id="compare-title">مقارنة المشاريع 2.0</h2><div style="font-size:12.5px;color:var(--muted)" id="compare-subtitle">الأفضل مظلّل بالأخضر — يدعم Android وWindows</div></div>
         <button type="button" class="icon-btn" data-close="compare-overlay" aria-label="إغلاق">×</button>
       </div>
       <div id="compare-content"></div>
-      <div class="btn-grid" style="margin-block-start:12px">
-        <button type="button" class="btn" id="cmp-modal-clear">مسح المقارنة</button>
-        <button type="button" class="btn btn-primary" data-close="compare-overlay">إغلاق</button>
-      </div>
+      <div class="btn-grid"><button type="button" class="btn" id="cmp-modal-clear">مسح المقارنة</button><button type="button" class="btn btn-primary" data-close="compare-overlay">إغلاق</button></div>
     </div>
   </div>
 
   <!-- Detail Sheet Overlay -->
   <div class="overlay" id="detail-overlay" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <div class="sheet">
-      <div class="handle" aria-hidden="true"></div>
-      <div id="detail-content"></div>
-    </div>
+    <div class="sheet"><div class="handle" aria-hidden="true"></div><div id="detail-content"></div></div>
   </div>
 
   <!-- Export & Obtainium Packs Overlay -->
@@ -429,10 +409,7 @@
     <div class="sheet">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="export-title">تصدير القائمة الحالية</h2>
-          <div style="font-size:0.78rem;color:var(--muted)" id="export-subtitle">0 عنصر</div>
-        </div>
+        <div><h2 class="sheet-title" id="export-title">تصدير القائمة الحالية</h2><div style="font-size:12.5px;color:var(--muted)" id="export-subtitle">0 عنصر</div></div>
         <button type="button" class="icon-btn" data-close="export-overlay" aria-label="إغلاق">×</button>
       </div>
       <div class="btn-grid">
@@ -450,22 +427,19 @@
     </div>
   </div>
 
-  <!-- Info & Engine Health Overlay -->
+  <!-- Info Overlay -->
   <div class="overlay" id="info-overlay" role="dialog" aria-modal="true" aria-labelledby="info-title">
     <div class="sheet">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="info-title">عن رادار المصادر المفتوحة</h2>
-          <div style="font-size:0.78rem;color:var(--muted)">Go 9.0 + GitHub Actions + Zero-Commit Pages + PWA</div>
-        </div>
+        <div><h2 class="sheet-title" id="info-title">عن رادار المصادر المفتوحة</h2><div style="font-size:12.5px;color:var(--muted)">Go 10.0 + Android/Windows + Zero-Commit Pages</div></div>
         <button type="button" class="icon-btn" data-close="info-overlay" aria-label="إغلاق">×</button>
       </div>
       <div class="sheet-section" style="margin-block-start:4px;border-block-start:none;padding-block-start:0">
         <h3>رابط البيانات المباشر (JSON API)</h3>
         <div class="code-box" id="api-url-box"></div>
         <div class="btn-grid">
-          <button type="button" class="btn btn-primary" id="copy-api-btn">نسخ رابط apps.json</button>
+          <button type="button" class="btn btn-primary" id="copy-api-btn">نسخ apps.json</button>
           <a class="btn" id="info-repo-link" href="#" target="_blank" rel="noopener">مستودع المشروع</a>
         </div>
       </div>
@@ -473,14 +447,11 @@
         <h3>قناة التحديثات (RSS 2.0)</h3>
         <div class="code-box" id="rss-url-box"></div>
         <div class="btn-grid">
-          <button type="button" class="btn btn-primary" id="copy-rss-btn">نسخ رابط feed.xml</button>
+          <button type="button" class="btn btn-primary" id="copy-rss-btn">نسخ feed.xml</button>
           <a class="btn" href="./feed.xml" target="_blank" rel="noopener">فتح feed.xml</a>
         </div>
       </div>
-      <div class="sheet-section">
-        <h3>المساهمة</h3>
-        <a class="btn btn-primary" id="info-suggest-link" href="#" target="_blank" rel="noopener" style="inline-size:100%">اقترح إضافة عبر GitHub Issue</a>
-      </div>
+      <div class="sheet-section"><a class="btn btn-primary" id="info-suggest-link" href="#" target="_blank" rel="noopener" style="inline-size:100%">اقترح إضافة عبر GitHub Issue</a></div>
     </div>
   </div>
 
@@ -489,58 +460,32 @@
     <div class="sheet">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="device-title">ملف جهازي (Device Compatibility)</h2>
-          <div style="font-size:0.78rem;color:var(--muted)">يُحفظ محليًا في متصفحك فقط ولا يُرسل لأي خادم</div>
-        </div>
+        <div><h2 class="sheet-title" id="device-title">ملف جهازي (Device Compatibility)</h2><div style="font-size:12.5px;color:var(--muted)">يُحفظ محليًا في متصفحك فقط ولا يُرسل لأي خادم</div></div>
         <button type="button" class="icon-btn" data-close="device-overlay" aria-label="إغلاق">×</button>
       </div>
       <div class="dev-form">
         <div class="dev-field">
           <label for="dev-abi">معمارية المعالج (ABI)</label>
-          <select id="dev-abi">
-            <option value="auto">تلقائي</option>
-            <option value="arm64-v8a">arm64-v8a (أغلب الهواتف الحديثة)</option>
-            <option value="universal">universal (شامل)</option>
-            <option value="armeabi-v7a">armeabi-v7a (32-bit)</option>
-            <option value="x86_64">x86_64</option>
-          </select>
+          <select id="dev-abi"><option value="auto">تلقائي</option><option value="arm64-v8a">arm64-v8a</option><option value="universal">universal</option><option value="armeabi-v7a">armeabi-v7a</option><option value="x86_64">x86_64</option></select>
         </div>
         <div class="dev-field">
           <label for="dev-sdk">إصدار أندرويد (SDK Level)</label>
-          <select id="dev-sdk">
-            <option value="0">غير محدد</option>
-            <option value="36">Android 16 (API 36)</option>
-            <option value="35">Android 15 (API 35)</option>
-            <option value="34">Android 14 (API 34)</option>
-            <option value="33">Android 13 (API 33)</option>
-            <option value="31">Android 12 (API 31)</option>
-            <option value="30">Android 11 (API 30)</option>
-            <option value="29">Android 10 (API 29)</option>
-            <option value="28">Android 9 (API 28)</option>
-            <option value="26">Android 8.0 (API 26)</option>
-          </select>
+          <select id="dev-sdk"><option value="0">غير محدد</option><option value="36">Android 16 (API 36)</option><option value="35">Android 15 (API 35)</option><option value="34">Android 14 (API 34)</option><option value="33">Android 13 (API 33)</option><option value="31">Android 12 (API 31)</option><option value="30">Android 11 (API 30)</option><option value="29">Android 10 (API 29)</option><option value="28">Android 9 (API 28)</option><option value="26">Android 8.0 (API 26)</option></select>
         </div>
         <label class="dev-check"><input type="checkbox" id="dev-foss" checked /><span>تفضيل نسخ FOSS / F-Droid تلقائيًا</span></label>
-        <label class="dev-check"><input type="checkbox" id="dev-nogms" /><span>تفضيل النسخ الخالية من خدمات Google (NoGMS)</span></label>
-        <label class="dev-check"><input type="checkbox" id="dev-universal" /><span>تفضيل حزم Universal APK عند توفرها</span></label>
-        <div class="btn-grid">
-          <button type="button" class="btn btn-primary" id="dev-save-btn">حفظ ملف جهازي</button>
-          <button type="button" class="btn" id="dev-reset-btn">إعادة ضبط</button>
-        </div>
+        <label class="dev-check"><input type="checkbox" id="dev-nogms" /><span>تفضيل نسخ NoGMS الخالية من خدمات Google</span></label>
+        <label class="dev-check"><input type="checkbox" id="dev-universal" /><span>تفضيل حزم Universal APK</span></label>
+        <div class="btn-grid"><button type="button" class="btn btn-primary" id="dev-save-btn">حفظ</button><button type="button" class="btn" id="dev-reset-btn">إعادة ضبط</button></div>
       </div>
     </div>
   </div>
 
-  <!-- Curated & Category Obtainium Packs Overlay -->
+  <!-- Obtainium Packs Overlay -->
   <div class="overlay" id="packs-overlay" role="dialog" aria-modal="true" aria-labelledby="packs-title">
     <div class="sheet">
       <div class="handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div>
-          <h2 class="sheet-title" id="packs-title">باقات Obtainium الجاهزة</h2>
-          <div style="font-size:0.78rem;color:var(--muted)">استورد ملف JSON داخل Obtainium ← استيراد/تصدير</div>
-        </div>
+        <div><h2 class="sheet-title" id="packs-title">باقات Obtainium الجاهزة</h2><div style="font-size:12.5px;color:var(--muted)">استورد ملف JSON داخل Obtainium ← استيراد/تصدير</div></div>
         <button type="button" class="icon-btn" data-close="packs-overlay" aria-label="إغلاق">×</button>
       </div>
       <div class="pack-list" id="packs-list"></div>
@@ -548,30 +493,30 @@
   </div>
 
   <div class="fab-stack" id="fab-stack" hidden>
-    <button type="button" class="fab-btn" id="fab-search" aria-label="العودة للبحث">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>
+    <button type="button" class="fab-btn" id="fab-search" aria-label="بحث سريع">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
-    <button type="button" class="fab-btn" id="fab-top" aria-label="العودة للأعلى">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    <button type="button" class="fab-btn" id="fab-top" aria-label="أعلى الصفحة">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
     </button>
   </div>
   <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 
-  <script src="./js/icons.js?v=9" defer></script>
-  <script src="./js/i18n.js?v=9" defer></script>
-  <script src="./js/search-engine.js?v=9" defer></script>
-  <script src="./js/watchlist.js?v=9" defer></script>
-  <script src="./js/obtainium-packs.js?v=9" defer></script>
-  <script src="./js/fx/lite-mode.js?v=9" defer></script>
-  <script src="./js/fx/radar-canvas.js?v=9" defer></script>
-  <script src="./js/fx/spotlight.js?v=9" defer></script>
-  <script src="./js/fx/cards.js?v=9" defer></script>
-  <script src="./js/fx/scroll.js?v=9" defer></script>
-  <script src="./js/fx/counters.js?v=9" defer></script>
-  <script src="./js/fx/magnetic.js?v=9" defer></script>
-  <script src="./js/fx/transitions.js?v=9" defer></script>
-  <script src="./js/fx/sheet.js?v=9" defer></script>
-  <script src="./js/fx/palette.js?v=9" defer></script>
-  <script src="./app.js?v=9" defer></script>
+  <script src="./js/icons.js?v=10" defer></script>
+  <script src="./js/i18n.js?v=10" defer></script>
+  <script src="./js/search-engine.js?v=10" defer></script>
+  <script src="./js/watchlist.js?v=10" defer></script>
+  <script src="./js/obtainium-packs.js?v=10" defer></script>
+  <script src="./js/fx/lite-mode.js?v=10" defer></script>
+  <script src="./js/fx/radar-canvas.js?v=10" defer></script>
+  <script src="./js/fx/spotlight.js?v=10" defer></script>
+  <script src="./js/fx/cards.js?v=10" defer></script>
+  <script src="./js/fx/scroll.js?v=10" defer></script>
+  <script src="./js/fx/counters.js?v=10" defer></script>
+  <script src="./js/fx/magnetic.js?v=10" defer></script>
+  <script src="./js/fx/transitions.js?v=10" defer></script>
+  <script src="./js/fx/sheet.js?v=10" defer></script>
+  <script src="./js/fx/palette.js?v=10" defer></script>
+  <script src="./app.js?v=10" defer></script>
 </body>
 </html>

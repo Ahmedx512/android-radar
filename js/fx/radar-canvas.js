@@ -1,81 +1,148 @@
 (function (global) {
   "use strict";
-  let stopFn = null, blips = [], hoveredIdx = -1, angle = 0, onPickApp = null, canvasEl = null, ctx = null, dpr = 1, size = 320, visible = true;
-  function hashNum(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
-  function buildBlips(items) {
-    blips = (Array.isArray(items) ? items : []).filter((x) => x && x.name && x.full_name).slice(0, 26).map((it, idx) => {
-      const h = hashNum(it.full_name);
-      const a = ((h % 360) * Math.PI) / 180;
-      const r = Math.min(0.86, Math.max(0.22, 0.24 + (((it.radar_score ? (100 - it.radar_score) : (h % 65)) / 100) * 0.62)));
-      return { item: it, angle: a, radius: r, phase: (idx * 0.7) % (Math.PI * 2), isHot: it.activity_status === "hot" || it.is_new_24h };
+  const NS = "http://www.w3.org/2000/svg";
+  const BLIP_COORDS = [
+    [0, 0, 8], [51, -73, 4], [-87, -8, 3], [110, 72, 4], [-55, 118, 3],
+    [0, -132, 3], [-140, 108, 3], [174, -30, 3], [-164, -66, 3], [37, 24, 2]
+  ];
+  const FLOAT_ICONS = [
+    ["firefox", -104, -106, 68, -11, "Firefox"],
+    ["telegram", 135, -75, 59, 12, "Telegram"],
+    ["visual-studio-code", -168, 49, 61, -12, "VS Code"],
+    ["vlc", 52, 129, 63, 10, "VLC"],
+    ["obs-studio", -43, 68, 46, -7, "OBS Studio"]
+  ];
+
+  let blipApps = [];
+  let onPick = null;
+  let scopeEl = null;
+  let tipEl = null;
+
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function renderScope() {
+    scopeEl = document.getElementById("hero-radar-wrap");
+    if (!scopeEl) return;
+    scopeEl.innerHTML = "";
+
+    // Layer 1: Precision SVG background (halo, mesh, 6 rings, 120 ticks, crosshairs, 85 ambient stars)
+    const bgSvg = el("svg", { viewBox: "-315 -225 630 450", fill: "none", class: "scope-svg", "aria-hidden": "true" }, scopeEl);
+    const defs = el("defs", {}, bgSvg);
+    const grad = el("radialGradient", { id: "radar-halo" }, defs);
+    el("stop", { stopColor: "#116bff", "stop-color": "#116bff", "stop-opacity": ".4" }, grad);
+    el("stop", { offset: "1", "stop-color": "#006bff", "stop-opacity": "0" }, grad);
+    const pat = el("pattern", { id: "radar-mesh", width: "30", height: "30", patternUnits: "userSpaceOnUse" }, defs);
+    el("path", { d: "M30 0H0V30", stroke: "#3587ff", "stroke-opacity": ".18" }, pat);
+
+    el("circle", { r: "270", fill: "url(#radar-halo)" }, bgSvg);
+    el("circle", { r: "190", fill: "url(#radar-mesh)" }, bgSvg);
+    [45, 88, 132, 177, 193, 238].forEach((r, i) => {
+      const attrs = { r, stroke: "#368fff", "stroke-opacity": [0.6, 0.55, 0.5, 0.65, 0.7, 0.22][i] };
+      if (i === 4) attrs["stroke-dasharray"] = "1 5";
+      if (i === 5) attrs["stroke-dasharray"] = "3 8";
+      el("circle", attrs, bgSvg);
     });
-  }
-  function resize() {
-    if (!canvasEl) return;
-    const rect = canvasEl.getBoundingClientRect();
-    size = Math.max(200, Math.min(rect.width || 320, 368));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvasEl.width = Math.round(size * dpr);
-    canvasEl.height = Math.round(size * dpr);
-  }
-  const getVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
-  function draw(ts) {
-    if (!ctx || !visible) return;
-    const w = size, c = w / 2, maxR = c - 14;
-    const accent = getVar("--accent", "#38bdf8"), ok = getVar("--ok", "#34d399"), line = getVar("--line-strong", "rgba(148,163,184,0.25)");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, w);
-    ctx.strokeStyle = line; ctx.lineWidth = 1;
-    [0.33, 0.66, 1].forEach((f) => { ctx.beginPath(); ctx.arc(c, c, maxR * f, 0, Math.PI * 2); ctx.stroke(); });
-    ctx.beginPath(); ctx.moveTo(c - maxR, c); ctx.lineTo(c + maxR, c); ctx.moveTo(c, c - maxR); ctx.lineTo(c, c + maxR); ctx.stroke();
-    angle = (angle + 0.011) % (Math.PI * 2);
-    ctx.save(); ctx.translate(c, c); ctx.rotate(angle);
-    ctx.fillStyle = accent; ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, maxR, -0.56, 0); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 0.85; ctx.strokeStyle = accent; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(maxR, 0); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(c, c, 4.5, 0, Math.PI * 2); ctx.fill();
-    const t = ts * 0.003;
-    blips.forEach((b, idx) => {
-      b.x = c + Math.cos(b.angle) * maxR * b.radius;
-      b.y = c + Math.sin(b.angle) * maxR * b.radius;
-      const pulse = 0.5 + 0.5 * Math.sin(t + b.phase);
-      const col = b.isHot ? ok : accent;
-      if (idx === hoveredIdx) { ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI * 2); ctx.stroke(); }
-      else { ctx.fillStyle = col; ctx.globalAlpha = 0.14 * (1 - pulse * 0.5); ctx.beginPath(); ctx.arc(b.x, b.y, 5 + pulse * 4, 0, Math.PI * 2); ctx.fill(); }
-      ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, idx === hoveredIdx ? 4.8 : 3.2, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 120; i++) {
+      el("path", { d: `M0 -177v${i % 5 ? 4 : 10}`, transform: `rotate(${i * 3})`, stroke: "#5fbaff", opacity: i % 5 ? "0.32" : "0.8" }, bgSvg);
+    }
+    [0, 45, 90, 135].forEach((ang) => {
+      const attrs = { d: "M-215 0H215", transform: `rotate(${ang})`, stroke: "#4c9eff", "stroke-opacity": ".32" };
+      if (ang % 90) attrs["stroke-dasharray"] = "4 5";
+      el("path", attrs, bgSvg);
     });
+    for (let i = 0; i < 85; i++) {
+      el("circle", { cx: (Math.sin(i * 11) * 301).toFixed(1), cy: (Math.cos(i * 19) * 213).toFixed(1), r: i % 4 ? "0.8" : "1.6", fill: "#409bff", opacity: (0.24 + (i % 5) * 0.14).toFixed(2) }, bgSvg);
+    }
+
+    // Layer 2: Rotating conic sweep
+    const sweep = document.createElement("div");
+    sweep.className = "sweep";
+    sweep.setAttribute("aria-hidden", "true");
+    scopeEl.appendChild(sweep);
+
+    // Layer 3: Glowing blips
+    const blipSvg = el("svg", { viewBox: "-315 -225 630 450", fill: "none", class: "scope-blips", "aria-hidden": "true" }, scopeEl);
+    BLIP_COORDS.forEach(([x, y, r]) => {
+      const g = el("g", { transform: `translate(${x} ${y})` }, blipSvg);
+      el("circle", { r: r * 2.5, stroke: "#3599ff", fill: "#0974ff", opacity: ".3" }, g);
+      el("circle", { class: "blip", r, fill: "#cfedff", stroke: "#39abff", "stroke-width": "2" }, g);
+    });
+
+    // Layer 4: 5 tilted frosted-glass clickable floating app icons
+    FLOAT_ICONS.forEach(([iconName, x, y, sz, rot, label]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "floatIcon";
+      btn.setAttribute("aria-label", label);
+      btn.dataset.radarIcon = iconName;
+      // Scope is dir="ltr", so left/top align with exact SVG coordinates
+      btn.style.left = `${50 + x / 6.3}%`;
+      btn.style.top = `${50 + y / 4.5}%`;
+      btn.style.width = `${sz / 6.3}%`;
+      btn.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+      const img = document.createElement("img");
+      img.src = `./icons/${iconName}.png`;
+      img.alt = "";
+      btn.appendChild(img);
+      btn.addEventListener("pointerenter", () => {
+        if (tipEl) {
+          const hit = findAppForFloat(iconName, label);
+          tipEl.textContent = hit ? `${hit.name} • ${hit.radar_score || 0}/100` : label;
+          tipEl.classList.add("show");
+        }
+        btn.style.transform = `translate(-50%, -52%) scale(1.08) rotate(${rot * 0.4}deg)`;
+      });
+      btn.addEventListener("pointerleave", () => {
+        tipEl?.classList.remove("show");
+        btn.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+      });
+      btn.addEventListener("click", () => {
+        const hit = findAppForFloat(iconName, label);
+        if (hit && typeof onPick === "function") onPick(hit);
+      });
+      scopeEl.appendChild(btn);
+    });
+
+    tipEl = document.createElement("div");
+    tipEl.id = "radar-tooltip";
+    tipEl.className = "radar-tooltip";
+    tipEl.setAttribute("role", "status");
+    scopeEl.appendChild(tipEl);
+
+    // Pause sweep when offscreen
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        const vis = Boolean(entries[0]?.isIntersecting);
+        if (!global.RadarFX?.isLite && !global.RadarFX?.reducedMotion()) {
+          sweep.style.animationPlayState = vis ? "running" : "paused";
+        }
+      }, { threshold: 0.05 }).observe(scopeEl);
+    }
   }
-  function findHit(evt) {
-    if (!canvasEl) return -1;
-    const r = canvasEl.getBoundingClientRect(), x = evt.clientX - r.left, y = evt.clientY - r.top;
-    let best = -1, bestD = 16;
-    blips.forEach((b, i) => { const d = Math.hypot((b.x || 0) - x, (b.y || 0) - y); if (d < bestD) { bestD = d; best = i; } });
-    return best;
+
+  function findAppForFloat(iconName, label) {
+    const lowI = iconName.toLowerCase(), lowL = label.toLowerCase();
+    return blipApps.find((a) =>
+      String(a.local_icon || "").toLowerCase() === lowI ||
+      String(a.name || "").toLowerCase() === lowL ||
+      String(a.id || "").toLowerCase().includes(lowI)
+    ) || null;
   }
+
   function init(items, pickCb) {
-    onPickApp = pickCb;
-    const wrap = document.getElementById("hero-radar-wrap"), fb = document.getElementById("radar-svg-fallback"), tip = document.getElementById("radar-tooltip");
-    canvasEl = document.getElementById("radar-canvas");
-    if (!wrap || !canvasEl) return;
-    const fx = global.RadarFX;
-    if (!fx || fx.isLite || fx.reducedMotion() || !canvasEl.getContext) { canvasEl.hidden = true; if (fb) fb.hidden = false; return; }
-    canvasEl.hidden = false; if (fb) fb.hidden = true;
-    ctx = canvasEl.getContext("2d");
-    buildBlips(items); resize();
-    if ("IntersectionObserver" in window) new IntersectionObserver((e) => { visible = Boolean(e[0]?.isIntersecting); }, { threshold: 0.05 }).observe(wrap);
-    window.addEventListener("resize", resize, { passive: true });
-    canvasEl.addEventListener("pointermove", (e) => {
-      hoveredIdx = findHit(e);
-      canvasEl.style.cursor = hoveredIdx >= 0 ? "pointer" : "default";
-      if (tip) {
-        if (hoveredIdx >= 0) { const it = blips[hoveredIdx].item; tip.textContent = `${it.name} • ${it.radar_score || 0}/100`; tip.classList.add("show"); }
-        else tip.classList.remove("show");
-      }
-    }, { passive: true });
-    canvasEl.addEventListener("pointerleave", () => { hoveredIdx = -1; tip?.classList.remove("show"); }, { passive: true });
-    canvasEl.addEventListener("click", (e) => { const h = findHit(e); if (h >= 0 && typeof onPickApp === "function") onPickApp(blips[h].item); });
-    if (stopFn) stopFn();
-    stopFn = fx.onFrame(draw);
+    onPick = pickCb;
+    blipApps = Array.isArray(items) ? items : [];
+    renderScope();
   }
-  global.RadarCanvas = { init, updateItems: buildBlips };
+
+  function updateItems(items) {
+    blipApps = Array.isArray(items) ? items : [];
+  }
+
+  global.RadarCanvas = { init, updateItems };
 })(typeof window !== "undefined" ? window : globalThis);

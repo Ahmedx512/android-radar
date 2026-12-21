@@ -158,6 +158,24 @@ func staticTruncateRunes(s string, max int) string {
 	return strings.TrimSpace(string(r[:max-3])) + "..."
 }
 
+
+func findLocalIconRel(it OutputItem, rootRel string) string {
+	candidates := []string{it.Name, it.ID}
+	if it.ID == "bitwarden/android" {
+		candidates = append([]string{"bitwarden"}, candidates...)
+	}
+	for _, c := range candidates {
+		clean := strings.TrimSpace(c)
+		if clean == "" || strings.ContainsAny(clean, `/\`) {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join("icons", clean+".png")); err == nil {
+			return rootRel + "icons/" + clean + ".png"
+		}
+	}
+	return ""
+}
+
 func staticSafeHTTPS(raw, fallback string) string {
 	if strings.HasPrefix(raw, "https://") {
 		return raw
@@ -415,8 +433,15 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 		pageTitle = fmt.Sprintf("Download %s APK (Open Source) — Permissions, Score & Trackers | Open Android Radar", it.Name)
 	}
 
-	iconSrc := staticSafeHTTPS(it.IconURL, rootRel+"icon.svg")
+	localIco := findLocalIconRel(it, rootRel)
+	iconSrc := localIco
+	if iconSrc == "" {
+		iconSrc = staticSafeHTTPS(it.IconURL, rootRel+"icon.svg")
+	}
 	ogImage := staticSafeHTTPS(it.IconURL, siteURL+"icon.svg")
+	if localIco != "" {
+		ogImage = siteURL + strings.TrimPrefix(localIco, rootRel)
+	}
 	twitterCard := "summary"
 	if len(it.Screenshots) > 0 && strings.HasPrefix(it.Screenshots[0], "https://") {
 		ogImage = it.Screenshots[0]

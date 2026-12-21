@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/9.0"
+	engineVersion      = "go-radar/10.0"
 	schemaVersion      = 6
 	cacheVersion       = 9
 	searchIndexVersion = "2.0.0-hybrid-bm25"

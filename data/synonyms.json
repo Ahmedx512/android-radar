@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Bilingual Arabic/English/Arabizi concept, synonym, alternative-to, and intent dictionary for Open Android Radar 9.0 Search Engine 3.0.",
   "stopwords_ar": [
     "اريد",
@@ -735,6 +735,76 @@
         "matrix",
         "encrypted-chat",
         "sms"
+      ]
+    },
+    {
+      "id": "windows_pc",
+      "label_ar": "برامج ويندوز وسطح المكتب",
+      "ar": [
+        "ويندوز",
+        "كمبيوتر",
+        "لابتوب",
+        "ديسكتوب",
+        "برامج ويندوز",
+        "سطح المكتب"
+      ],
+      "en": [
+        "windows",
+        "desktop",
+        "powertoys",
+        "sharex",
+        "vscode",
+        "obs-studio",
+        "blender",
+        "audacity",
+        "gimp",
+        "vlc",
+        "brave"
+      ]
+    },
+    {
+      "id": "design_creative",
+      "label_ar": "التصميم والمونتاج والصوتيات",
+      "ar": [
+        "تصميم",
+        "جرافيك",
+        "رسم",
+        "مونتاج",
+        "تعديل صور",
+        "فوتوشوب",
+        "تحرير صوت",
+        "ثلاثي الابعاد",
+        "ثري دي"
+      ],
+      "en": [
+        "design",
+        "gimp",
+        "blender",
+        "3d",
+        "image-editor",
+        "audacity",
+        "obs",
+        "obs-studio",
+        "recording",
+        "streaming"
+      ]
+    },
+    {
+      "id": "browsers",
+      "label_ar": "المتصفحات وحماية الخصوصية",
+      "ar": [
+        "متصفح",
+        "متصفحات",
+        "بريف",
+        "فايرفوكس",
+        "كروم"
+      ],
+      "en": [
+        "browser",
+        "brave",
+        "firefox",
+        "adblock",
+        "privacy"
       ]
     }
   ],

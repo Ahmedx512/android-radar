@@ -13,8 +13,8 @@
       const r = card.getBoundingClientRect();
       const px = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
       const py = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-      card.style.setProperty("--ry", `${(px * 6).toFixed(2)}deg`);
-      card.style.setProperty("--rx", `${(-py * 6).toFixed(2)}deg`);
+      card.style.setProperty("--ry", `${(px * 4).toFixed(2)}deg`);
+      card.style.setProperty("--rx", `${(-py * 4).toFixed(2)}deg`);
     }, { passive: true });
     document.addEventListener("pointerleave", () => { if (activeCard) { activeCard.style.setProperty("--rx", "0deg"); activeCard.style.setProperty("--ry", "0deg"); activeCard = null; } }, { passive: true });
   }

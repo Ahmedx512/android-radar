@@ -1,21 +1,9 @@
-# Changelog — Open Android Radar
+# Changelog — Open Android & Windows Radar
 
-## [9.0.0] — Obsidian Radar + Master Engineering Upgrade
-### Added
-- **Obsidian Radar UI (`style.css`, `index.html`, `js/fx/*`, `js/icons.js`, `js/i18n.js`)**:
-  - 5 themes (`obsidian`, `emerald`, `violet`, `amber`, and new `light`) driven by CSS custom properties and View Transitions circular reveal.
-  - 10 modular micro-effect engines in `js/fx/`: Hero 2D Radar Canvas with real `apps.json` blips, pointer spotlight, 3D card tilt + animated `@property --angle` conic borders + SVG score rings, scroll choreography + morphing sticky header, animated counters, magnetic CTAs, `<dialog>` Command Palette (`/` or `Ctrl/Cmd+K`), bottom-sheet drag-to-dismiss with 3 detail tabs, and automatic `lite-mode` on low-end/Save-Data devices.
-  - Full Arabic RTL + English LTR live UI toggle and inline SVG icons (`1.75px` stroke, zero emoji UI chrome).
-- **Radar Score 3.0 (`scoring.go`)**:
-  - Added `healthScore(daysSinceCommit, closed90, opened90)` with future-date anomaly rejection and missing-date handling.
-  - 6 project-type profiles (`android_app`, `quran_islamic`, `dev_tool`, `ai_engine`, `library_framework`, `other_tech`) so libraries/engines are never penalized for lacking APKs.
-  - Separated `data_confidence` from quality score, removed Fork double-counting and blind `open_issues` credit, added transparent `score_explanation`.
-- **APK Trust Center & Intelligence (`intelligence.go`, `apk_inspector.go`)**:
-  - Extracts `versionName` and `versionCode` from binary `AndroidManifest.xml`.
-  - Exodus Privacy tracker integration (`checked_clean` / `checked_trackers` / `not_found` / `unchecked`), permission intelligence dictionary, per-release permission diffs (`added_perms` / `removed_perms`), package/cert/size/channel regression alerts, release history timeline, and strict `integrity_status` (`verified` / `published_hash` / `mismatch` / `unknown`).
-- **SEO & Growth (`static_gen.go`, `data/alternatives.json`)**:
-  - Bilingual AR + EN static pages (`/app/<slug>/` + `/en/app/<slug>/`) with `hreflang`, JSON-LD `SoftwareApplication`, and bilingual "Best Alternatives to X" pages (`/alternatives/<slug>/` + `/en/alternatives/<slug>/`).
-  - Per-category Obtainium bulk import packs (`/obtainium/<cat>.json` safe 15-app default + `-full.json`).
-  - Automated `diff_report.md` written to `$GITHUB_STEP_SUMMARY` and optional `scripts/telegram_notify.py`.
-- **QA & CI/CD**:
-  - `schemas/apps.schema.json`, `fixtures_test.go` (`httptest.NewServer`), `tests/frontend.test.mjs`, `tests/validate_artifacts.py`, `tests/check_links.py`, `.lighthouserc.json`, and PR-only `.github/workflows/ci.yml`.
+## [10.0.0] — Unified Prototype Design + Master Engineering Upgrade
+### Added & Merged
+- Adopted the crisp `#070b14` / `#499bff` dark glass + `#f6f9ff` Light Radar aesthetic from the design prototype.
+- Ported the **Precision Hero Radar Scope** (halo glow, 30x30 mesh, 6 concentric rings, 120 radial tick marks, 85 ambient stars, glowing conic-gradient sweep, pulsing blips, and **5 clickable frosted-glass floating app icons**: Firefox, Telegram, VS Code, VLC, OBS Studio).
+- Bundled all **44 crisp local PNG app icons** (`icons/*.png`, incl. `#adf6ec` backdrop for `localsend.png`) with offline caching via `sw.js v11` and static SEO page support in `static_gen.go`.
+- Added **Windows Open-Source Apps** (`data/windows.json` — 11 curated apps: PowerToys, ShareX, OBS Studio, VS Code, Telegram, Signal, Brave, Blender, Audacity, GIMP, VLC) + Arabic curated descriptions (`data/curated_meta.json`) + `Android` / `Windows` platform tabs.
+- Kept **100% of Go 9.0/10.0 backend intelligence**: multi-forge discovery (`GitHub`, `Codeberg`, `GitLab`, `F-Droid`, `IzzyOnDroid`), HTTP Range APK inspector, Exodus Privacy trackers, Radar Score 3.0 (`healthScore` + 6 profiles + explainability + `data_confidence`), Permission/Cert/Package/Size diffs, Search 3.0 (Arabic + Arabizi + `alternative_to`), Device Compatibility 2.0, Compare 2.0, Command Palette (`Ctrl+K` / `/`), Bento Trending, Released Today Marquee, bilingual AR/EN SEO static pages (`hreflang`), Obtainium bulk `.json` packs, `diff_report.md`, Telegram bot, `httptest` fixtures, and PR CI workflow.

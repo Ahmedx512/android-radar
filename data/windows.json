@@ -1,0 +1,401 @@
+{
+  "version": "1.0.0",
+  "categories": {
+    "communication": {
+      "ar": "تواصل ومراسلة",
+      "en": "Communication"
+    },
+    "design": {
+      "ar": "تصميم وإبداع",
+      "en": "Design & Creative"
+    },
+    "browser": {
+      "ar": "متصفحات خصوصية",
+      "en": "Browsers"
+    }
+  },
+  "apps": [
+    {
+      "id": "microsoft/PowerToys",
+      "full_name": "microsoft/PowerToys",
+      "name": "PowerToys",
+      "owner": "microsoft",
+      "description": "Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows",
+      "ar": "مجموعة أدوات من مايكروسوفت لتخصيص ويندوز وزيادة الإنتاجية.",
+      "html_url": "https://github.com/microsoft/PowerToys",
+      "primary_url": "https://learn.microsoft.com/windows/powertoys/",
+      "icon_url": "./icons/powertoys.png",
+      "local_icon": "powertoys",
+      "stars": 142649,
+      "language": "C",
+      "license": "MIT",
+      "categories": [
+        "productivity"
+      ],
+      "topics": [
+        "microsoft-powertoys",
+        "windows",
+        "productivity"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "ShareX/ShareX",
+      "full_name": "ShareX/ShareX",
+      "name": "ShareX",
+      "owner": "ShareX",
+      "description": "ShareX is a free and open-source application that enables users to capture or record any area of their screen with a single keystroke. It also supports uploading images, text, and various file types to a wide range of destinations.",
+      "ar": "التقط صور الشاشة وسجّل الفيديو وشارك الملفات بسهولة.",
+      "html_url": "https://github.com/ShareX/ShareX",
+      "primary_url": "https://getsharex.com",
+      "icon_url": "./icons/sharex.png",
+      "local_icon": "sharex",
+      "stars": 42511,
+      "language": "C#",
+      "license": "GPL-3.0",
+      "categories": [
+        "productivity"
+      ],
+      "topics": [
+        "screenshot",
+        "screen-recorder",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "obsproject/obs-studio",
+      "full_name": "obsproject/obs-studio",
+      "name": "OBS Studio",
+      "owner": "obsproject",
+      "description": "OBS Studio - Free and open source software for live streaming and screen recording",
+      "ar": "برنامج احترافي لتسجيل الشاشة والبث المباشر بجودة عالية.",
+      "html_url": "https://github.com/obsproject/obs-studio",
+      "primary_url": "https://obsproject.com/download",
+      "icon_url": "./icons/obs-studio.png",
+      "local_icon": "obs-studio",
+      "stars": 81376,
+      "language": "C",
+      "license": "GPL-2.0",
+      "categories": [
+        "media-players"
+      ],
+      "topics": [
+        "streaming",
+        "recording",
+        "video",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "microsoft/vscode",
+      "full_name": "microsoft/vscode",
+      "name": "VS Code",
+      "owner": "microsoft",
+      "description": "Visual Studio Code",
+      "ar": "محرر أكواد مرن يدعم مئات اللغات البرمجية والإضافات.",
+      "html_url": "https://github.com/microsoft/vscode",
+      "primary_url": "https://code.visualstudio.com/download",
+      "icon_url": "./icons/visual-studio-code.png",
+      "local_icon": "visual-studio-code",
+      "stars": 194619,
+      "language": "TypeScript",
+      "license": "MIT",
+      "categories": [
+        "dev-android-tools"
+      ],
+      "topics": [
+        "editor",
+        "ide",
+        "programming",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "telegramdesktop/tdesktop",
+      "full_name": "telegramdesktop/tdesktop",
+      "name": "Telegram",
+      "owner": "telegramdesktop",
+      "description": "Telegram Desktop messaging app",
+      "ar": "تطبيق المراسلة السحابية ومشاركة الملفات على سطح المكتب.",
+      "html_url": "https://github.com/telegramdesktop/tdesktop",
+      "primary_url": "https://desktop.telegram.org",
+      "icon_url": "./icons/telegram.png",
+      "local_icon": "telegram",
+      "stars": 33964,
+      "language": "C++",
+      "license": "GPL-3.0",
+      "categories": [
+        "communication"
+      ],
+      "topics": [
+        "messaging",
+        "chat",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "signalapp/Signal-Desktop",
+      "full_name": "signalapp/Signal-Desktop",
+      "name": "Signal",
+      "owner": "signalapp",
+      "description": "A private messenger for Windows, macOS, and Linux.",
+      "ar": "محادثات ومكالمات خاصة مع تشفير تام بين الطرفين.",
+      "html_url": "https://github.com/signalapp/Signal-Desktop",
+      "primary_url": "https://signal.org/download/",
+      "icon_url": "./icons/signal.png",
+      "local_icon": "signal",
+      "stars": 16820,
+      "language": "TypeScript",
+      "license": "AGPL-3.0",
+      "categories": [
+        "communication"
+      ],
+      "topics": [
+        "messaging",
+        "privacy",
+        "encryption",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 80,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "brave/brave-browser",
+      "full_name": "brave/brave-browser",
+      "name": "Brave",
+      "owner": "brave",
+      "description": "Brave browser for Android, iOS, Linux, macOS, Windows.",
+      "ar": "متصفح سريع يحجب الإعلانات وأدوات التتبع بشكل افتراضي.",
+      "html_url": "https://github.com/brave/brave-browser",
+      "primary_url": "https://brave.com/download/",
+      "icon_url": "./icons/brave.png",
+      "local_icon": "brave",
+      "stars": 24547,
+      "language": "",
+      "license": "MPL-2.0",
+      "categories": [
+        "browser"
+      ],
+      "topics": [
+        "browser",
+        "privacy",
+        "adblock",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "blender/blender",
+      "full_name": "blender/blender",
+      "name": "Blender",
+      "owner": "blender",
+      "description": "Official mirror of Blender",
+      "ar": "منصة لإنشاء الرسوم المتحركة وتصميم النماذج ثلاثية الأبعاد.",
+      "html_url": "https://github.com/blender/blender",
+      "primary_url": "https://www.blender.org/download/",
+      "icon_url": "./icons/blender.png",
+      "local_icon": "blender",
+      "stars": 24091,
+      "language": "C++",
+      "license": "",
+      "categories": [
+        "design"
+      ],
+      "topics": [
+        "3d",
+        "design",
+        "animation",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "audacity/audacity",
+      "full_name": "audacity/audacity",
+      "name": "Audacity",
+      "owner": "audacity",
+      "description": "Audio Editor",
+      "ar": "تسجيل الصوت وتحرير المسارات وإضافة المؤثرات الصوتية.",
+      "html_url": "https://github.com/audacity/audacity",
+      "primary_url": "https://www.audacityteam.org/download/windows/",
+      "icon_url": "./icons/audacity.png",
+      "local_icon": "audacity",
+      "stars": 19408,
+      "language": "C++",
+      "license": "",
+      "categories": [
+        "media-players"
+      ],
+      "topics": [
+        "audio",
+        "editor",
+        "recording",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 80,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "GIMP/gimp",
+      "full_name": "GIMP/gimp",
+      "name": "GIMP",
+      "owner": "GNOME",
+      "description": "GNU Image Manipulation Program",
+      "ar": "محرر صور متقدم للرسم والتصميم ومعالجة الصور.",
+      "html_url": "https://gitlab.gnome.org/GNOME/gimp",
+      "primary_url": "https://www.gimp.org/downloads/",
+      "icon_url": "./icons/gimp.png",
+      "local_icon": "gimp",
+      "stars": 0,
+      "language": "",
+      "license": "",
+      "categories": [
+        "design"
+      ],
+      "topics": [
+        "image-editor",
+        "design",
+        "graphics",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "gitlab",
+      "radar_score": 80,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    },
+    {
+      "id": "videolan/vlc",
+      "full_name": "videolan/vlc",
+      "name": "VLC",
+      "owner": "videolan",
+      "description": "VLC media player - plays everything, runs anywhere. Code here: https://code.videolan.org/videolan/vlc",
+      "ar": "مشغل وسائط يدعم معظم صيغ الصوت والفيديو دون إضافات.",
+      "html_url": "https://github.com/videolan/vlc",
+      "primary_url": "https://www.videolan.org/vlc/",
+      "icon_url": "./icons/vlc.png",
+      "local_icon": "vlc",
+      "stars": 20891,
+      "language": "C",
+      "license": "GPL-2.0",
+      "categories": [
+        "media-players"
+      ],
+      "topics": [
+        "video",
+        "player",
+        "media",
+        "windows"
+      ],
+      "platform": "windows",
+      "win": true,
+      "type": "app",
+      "has_apk": false,
+      "has_release": true,
+      "activity_status": "active",
+      "source_forge": "github",
+      "radar_score": 88,
+      "data_confidence": 85,
+      "score_label": "ممتاز",
+      "health_label": "مستقر"
+    }
+  ]
+}
