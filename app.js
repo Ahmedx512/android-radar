@@ -74,7 +74,8 @@ const state = {
   freshItems: [], watchUpdates: [], compare: [], visibleLimit: 24,
   offline: !navigator.onLine, swReady: false, installPrompt: null,
   pendingRepo: "", pendingCompare: [],
-  lightboxUrls: [], lightboxIdx: 0
+  lightboxUrls: [], lightboxIdx: 0,
+  lastFetchAt: 0, isFetching: false
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1681,9 +1682,20 @@ async function loadSynonyms() {
   } catch {}
 }
 
-async function loadData(silent = false) {
+function updateStatusTimestamp() {
+  if (!state.generatedAt) return;
+  const el = $("status-text");
+  if (!el) return;
+  el.textContent = state.offline
+    ? `وضع أوفلاين • نسخة ${fmtDate(state.generatedAt)}`
+    : `محدّث: ${fmtDate(state.generatedAt)}${state.engine ? ` • ${state.engine}` : ""}`;
+}
+
+async function loadData(silent = false, autoMode = false) {
+  if (state.isFetching) return;
+  state.isFetching = true;
   if (!silent) $("status-text").textContent = "جاري تحميل الفهرس...";
-  $("list").setAttribute("aria-busy", "true");
+  if (!autoMode) $("list").setAttribute("aria-busy", "true");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -1691,6 +1703,12 @@ async function loadData(silent = false) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     state.offline = res.headers.get("X-Radar-Offline") === "1" || !navigator.onLine;
     const data = await res.json();
+    state.lastFetchAt = Date.now();
+    const nextGen = data.generated_at || "";
+    if (autoMode && state.generatedAt && nextGen && nextGen === state.generatedAt && state.items.length > 0) {
+      updateStatusTimestamp();
+      return;
+    }
     state.items = Array.isArray(data.apps) ? data.apps : [];
     state.categories = Array.isArray(data.categories) ? data.categories : [];
     state.groups = Array.isArray(data.groups) ? data.groups : [];
@@ -1743,20 +1761,43 @@ async function loadData(silent = false) {
       state.pendingRepo = "";
       if (target) openDetail(target);
     }
-    if (silent) toast("تم تحديث الفهرس بأحدث بيانات ✓");
+    if (silent) toast(autoMode ? "تم تحديث الفهرس تلقائيًا بأحدث بيانات ✓" : "تم تحديث الفهرس بأحدث بيانات ✓");
   } catch (err) {
-    $("status-text").textContent = "تعذّر تحميل الفهرس";
+    if (!autoMode) $("status-text").textContent = "تعذّر تحميل الفهرس";
     if (!state.items.length) {
       const msg = err.name === "AbortError" ? "انتهت مهلة الاتصال بملف apps.json." : `الخطأ: ${esc(err.message || "غير معروف")}`;
       $("list").innerHTML = `<div class="empty">تعذّر تحميل ملف <strong>apps.json</strong> حاليًا.<br>${msg}<br><button type="button" class="more-btn" id="retry-load" style="margin-top:12px">إعادة المحاولة</button></div>`;
       $("retry-load")?.addEventListener("click", () => loadData(false));
-    } else {
+    } else if (!autoMode) {
       toast("تعذّر التحديث حاليًا — شغال على النسخة المحفوظة");
     }
   } finally {
     clearTimeout(timer);
+    state.isFetching = false;
     $("list").setAttribute("aria-busy", "false");
   }
+}
+
+function setupAutoRefresh() {
+  const CHECK_INTERVAL_MS = 15 * 60 * 1000;
+  const STALE_RETRY_MS = 5 * 60 * 1000;
+  const maybeRefresh = () => {
+    if (document.hidden || !navigator.onLine || state.isFetching) return;
+    const sinceFetch = Date.now() - (state.lastFetchAt || 0);
+    const genTs = state.generatedAt ? new Date(state.generatedAt).getTime() : 0;
+    const isIndexDue = genTs > 0 && (Date.now() - genTs) > 3 * 3600 * 1000;
+    const waitMs = isIndexDue ? STALE_RETRY_MS : CHECK_INTERVAL_MS;
+    if (sinceFetch >= waitMs) loadData(true, true);
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { updateStatusTimestamp(); maybeRefresh(); }
+  });
+  window.addEventListener("focus", () => {
+    updateStatusTimestamp(); maybeRefresh();
+  });
+  setInterval(() => {
+    if (!document.hidden) { updateStatusTimestamp(); maybeRefresh(); }
+  }, 60 * 1000);
 }
 
 async function init() {
@@ -1771,6 +1812,7 @@ async function init() {
   bindEvents();
   registerSW();
   await loadSynonyms();
+  setupAutoRefresh();
   loadData(false);
 }
 
