@@ -1,0 +1,95 @@
+{
+  "version": "1.0.0",
+  "entries": {
+    "godotengine/godot": {
+      "display_name": "Godot Engine",
+      "primary_category": "dev-android-tools",
+      "categories": [
+        "dev-android-tools",
+        "emulation-gaming"
+      ],
+      "exclude_asset_tokens": [
+        "perfetto",
+        "debug",
+        "editor_debug"
+      ],
+      "reason": "Godot is a game engine & developer tool; exclude perfetto profiler and debug builds."
+    },
+    "connectbot/connectbot": {
+      "display_name": "ConnectBot",
+      "primary_category": "dev-android-tools",
+      "categories": [
+        "dev-android-tools",
+        "networking-tools"
+      ],
+      "prefer_asset_tokens": [
+        "oss",
+        "foss"
+      ],
+      "exclude_asset_tokens": [
+        "google",
+        "gms"
+      ],
+      "reason": "Prefer FOSS -oss build over -google build."
+    },
+    "bitwarden/android": {
+      "display_name": "Bitwarden",
+      "primary_category": "security-tools",
+      "categories": [
+        "security-tools",
+        "privacy-security"
+      ]
+    },
+    "droid-ify/client": {
+      "display_name": "Droid-ify",
+      "primary_category": "dev-android-tools",
+      "categories": [
+        "dev-android-tools"
+      ]
+    },
+    "nextcloud/android": {
+      "display_name": "Nextcloud",
+      "primary_category": "storage-backup",
+      "categories": [
+        "storage-backup",
+        "selfhosted-clients"
+      ]
+    },
+    "home-assistant/android": {
+      "display_name": "Home Assistant",
+      "primary_category": "selfhosted-clients",
+      "categories": [
+        "selfhosted-clients"
+      ]
+    },
+    "quran/quran_android": {
+      "display_name": "Quran for Android",
+      "primary_category": "quran-apps",
+      "categories": [
+        "quran-apps",
+        "islamic-apps"
+      ]
+    },
+    "fossifyorg/notes": {
+      "display_name": "Fossify Notes",
+      "primary_category": "productivity",
+      "categories": [
+        "productivity"
+      ]
+    },
+    "fossifyorg/gallery": {
+      "display_name": "Fossify Gallery",
+      "primary_category": "photography-camera",
+      "categories": [
+        "photography-camera"
+      ]
+    },
+    "fossifyorg/file-manager": {
+      "display_name": "Fossify File Manager",
+      "primary_category": "file-managers",
+      "categories": [
+        "file-managers"
+      ]
+    }
+  }
+}

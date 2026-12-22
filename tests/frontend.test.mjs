@@ -82,3 +82,30 @@ test("Taxonomy & Community Catalog & Windows Data Integrity", () => {
   const win = JSON.parse(fs.readFileSync("data/windows.json", "utf8"));
   assert.ok(Array.isArray(win.apps) && win.apps.length >= 30);
 });
+
+test("My Stack local persistence, update detection & alternative_to recommendations", () => {
+  const ctx = makeSandbox();
+  loadScript("js/stack.js", ctx);
+  const st = new ctx.RadarMyStack();
+  const catalog = [
+    { id: "mihonapp/mihon", name: "Mihon", tag: "v0.19", radar_score: 92, alternative_to: ["tachiyomi"] },
+    { id: "komikku-app/komikku", name: "Komikku", tag: "v1.12", radar_score: 88, alternative_to: ["tachiyomi"] }
+  ];
+  st.toggle({ id: "mihonapp/mihon", name: "Mihon", tag: "v0.18" });
+  assert.equal(st.count(), 1);
+  assert.equal(st.hasUpdate(catalog[0]), true);
+  const recs = st.recommendFromAlternatives(catalog);
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].item.id, "komikku-app/komikku");
+});
+
+test("v13 Config Feature Flags & Manual Overrides & Schema v9", () => {
+  const ff = JSON.parse(fs.readFileSync("config/features.json", "utf8"));
+  assert.equal(ff.flags.score_v4, true);
+  assert.equal(ff.flags.index_min, true);
+  const ov = JSON.parse(fs.readFileSync("data/overrides.json", "utf8"));
+  assert.ok(ov.entries["godotengine/godot"]);
+  assert.ok(ov.entries["connectbot/connectbot"]);
+  const sc = JSON.parse(fs.readFileSync("schemas/apps.schema.json", "utf8"));
+  assert.equal(sc.properties.schema_version.minimum, 9);
+});

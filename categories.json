@@ -2560,7 +2560,9 @@
         "hamzamuhammad1/noor",
         "muslimboard/mushaf",
         "AlfaazPlus/QuranApp",
-        "al-quran-app/quran"
+        "al-quran-app/quran",
+        "islam-house/quran-android",
+        "mushaf-app/mushaf-android"
       ]
     },
     {
@@ -2639,7 +2641,10 @@
         "spa5k/tafsir_api",
         "fawazahmed0/hadith-api",
         "QuranHub/quran-pages-images",
-        "mustafa0x/quran-morphology"
+        "mustafa0x/quran-morphology",
+        "linuxscout/mishkal",
+        "linuxscout/qalsadi",
+        "CAMeL-Lab/camel_tools"
       ]
     },
     {

@@ -22,6 +22,8 @@ const (
 	robotsFile             = "robots.txt"
 	obtainiumSafeLimit     = 15
 	maxStaticAppPages      = 600
+	appDirPageSize         = 48
+	sitemapsSubDir         = "sitemaps"
 	obtainiumCategoryColor = int64(4279994329)
 )
 
@@ -84,6 +86,17 @@ type sitemapURLEntry struct {
 	ChangeFreq string         `xml:"changefreq,omitempty"`
 	Priority   string         `xml:"priority,omitempty"`
 	Links      []sitemapXHTML `xml:"xhtml:link,omitempty"`
+}
+
+type sitemapIndexEntry struct {
+	Loc     string `xml:"loc"`
+	LastMod string `xml:"lastmod,omitempty"`
+}
+
+type sitemapIndexXML struct {
+	XMLName  xml.Name            `xml:"sitemapindex"`
+	Xmlns    string              `xml:"xmlns,attr"`
+	Sitemaps []sitemapIndexEntry `xml:"sitemap"`
 }
 
 type sitemapURLSet struct {
@@ -394,7 +407,11 @@ func writeHreflangTags(b *strings.Builder, arURL, enURL string) {
 	fmt.Fprintf(b, "<link rel=\"alternate\" hreflang=\"x-default\" href=\"%s\" />\n", html.EscapeString(arURL))
 }
 
-func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, similar []OutputItem, altBySlug map[string]AlternativeTarget, lang string, now time.Time) string {
+func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, similar []OutputItem, altBySlug map[string]AlternativeTarget, lang string, showExodus bool, now time.Time) string {
+	dispName := it.DisplayName
+	if dispName == "" {
+		dispName = it.Name
+	}
 	isEN := lang == "en"
 	dir, locale, rootRel := "rtl", "ar_EG", "../../"
 	arURL := it.StaticURL
@@ -430,10 +447,10 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 		}
 	}
 
-	pageTitle := fmt.Sprintf("تحميل %s APK مفتوح المصدر — الصلاحيات والتقييم | رادار المصادر المفتوحة", it.Name)
+	pageTitle := fmt.Sprintf("تحميل %s APK مفتوح المصدر — الصلاحيات والتقييم | رادار المصادر المفتوحة", dispName)
 	metaDesc := staticTruncateRunes(fmt.Sprintf("%s (%s) • %d/100 • %s", it.Name, it.Tag, it.RadarScore, it.Description), 160)
 	if isEN {
-		pageTitle = fmt.Sprintf("Download %s APK (Open Source) — Permissions, Score & Trackers | Open Android Radar", it.Name)
+		pageTitle = fmt.Sprintf("Download %s APK (Open Source) — Permissions & Score | Open Android Radar", dispName)
 	}
 
 	localIco := findLocalIconRel(it, rootRel)
@@ -441,18 +458,14 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 	if iconSrc == "" {
 		iconSrc = staticSafeHTTPS(it.IconURL, rootRel+"icon.svg")
 	}
-	ogImage := staticSafeHTTPS(it.IconURL, siteURL+"icon.svg")
-	if localIco != "" {
-		ogImage = siteURL + strings.TrimPrefix(localIco, rootRel)
+	ogImage := siteURL + ogDir + "/site.png"
+	if strings.HasPrefix(it.OGImageURL, "https://") {
+		ogImage = it.OGImageURL
 	}
-	twitterCard := "summary"
-	if len(it.Screenshots) > 0 && strings.HasPrefix(it.Screenshots[0], "https://") {
-		ogImage = it.Screenshots[0]
-		twitterCard = "summary_large_image"
-	}
+	twitterCard := "summary_large_image"
 
 	swLD := map[string]interface{}{
-		"@context": "https://schema.org", "@type": "SoftwareApplication", "name": it.Name,
+		"@context": "https://schema.org", "@type": "SoftwareApplication", "name": dispName,
 		"url": canonical, "sameAs": it.HTMLURL, "operatingSystem": "Android",
 		"applicationCategory": primaryCatLabel, "isAccessibleForFree": true, "inLanguage": lang,
 		"description": staticTruncateRunes(strings.TrimSpace(it.Description), 300),
@@ -478,7 +491,7 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 	if isEN {
 		homeLabel, dirLabel, dirHref = "Open Android Radar", "App Directory", rootRel+staticENDir+"/"+staticAppDir+"/"
 	}
-	fmt.Fprintf(&b, "<div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">%s</a> › <a href=\"%s\">%s</a> › <span>%s</span></nav>", rootRel, homeLabel, dirHref, dirLabel, html.EscapeString(it.Name))
+	fmt.Fprintf(&b, "<div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">%s</a> › <a href=\"%s\">%s</a> › <span>%s</span></nav>", rootRel, homeLabel, dirHref, dirLabel, html.EscapeString(dispName))
 	if isEN {
 		fmt.Fprintf(&b, "<a class=\"lang-sw\" href=\"%s\" hreflang=\"ar\">العربية</a></div>\n", html.EscapeString(altLangRel))
 	} else {
@@ -486,8 +499,8 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 	}
 
 	b.WriteString("<main><section class=\"card\"><div class=\"hero\">")
-	fmt.Fprintf(&b, "<img class=\"ico\" src=\"%s\" alt=\"%s\" referrerpolicy=\"no-referrer\" onerror=\"this.onerror=null;this.src='%sicon.svg'\" />", html.EscapeString(iconSrc), html.EscapeString(it.Name), rootRel)
-	fmt.Fprintf(&b, "<div class=\"hero-meta\"><h1 class=\"ltr\">%s</h1><div class=\"repo ltr\">%s</div>", html.EscapeString(it.Name), html.EscapeString(it.FullName))
+	fmt.Fprintf(&b, "<img class=\"ico\" src=\"%s\" alt=\"%s\" referrerpolicy=\"no-referrer\" onerror=\"this.onerror=null;this.src='%sicon.svg'\" />", html.EscapeString(iconSrc), html.EscapeString(dispName), rootRel)
+	fmt.Fprintf(&b, "<div class=\"hero-meta\"><h1 class=\"ltr\">%s</h1><div class=\"repo ltr\">%s</div>", html.EscapeString(dispName), html.EscapeString(it.FullName))
 	if it.PackageName != "" {
 		fmt.Fprintf(&b, "<span class=\"pkg ltr\">%s</span>", html.EscapeString(it.PackageName))
 	}
@@ -509,7 +522,7 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 		}
 		fmt.Fprintf(&b, "<span class=\"badge ok\">%s</span>", lbl)
 	}
-	if it.ExodusStatus == "checked_clean" {
+	if showExodus && it.ExodusStatus == "checked_clean" {
 		lbl := "بدون متتبّعات"
 		if isEN {
 			lbl = "0 Trackers"
@@ -638,6 +651,31 @@ func renderStaticAppHTMLLang(it OutputItem, catByID map[string]OutputCategory, s
 		b.WriteString("</div></section>")
 	}
 
+	if !it.HasAPK {
+		engNote := "ملاحظة: هذا المشروع محرك برمجي أو مكتبة للمطورين بدون ملف APK جاهز — راجع المستودع لتعليمات البناء والاستخدام."
+		if isEN {
+			engNote = "Note: This project is a developer engine/library without a standalone APK. Refer to the upstream repository for build and usage instructions."
+		}
+		fmt.Fprintf(&b, "<div class=\"callout warn\">%s</div>", engNote)
+	}
+	for _, cid := range it.Categories {
+		if cid == "quran-apps" || cid == "quran-tech-engines" {
+			mushafNote := "تنبيه علمي: يُنصح دائمًا بالاعتماد على نصوص المصاحف الموثّقة والمعتمدة رسميًا (مثل مجمع الملك فهد) ومراجعة التشكيل."
+			if isEN {
+				mushafNote = "Note: Always verify Quranic text against authorized Mushaf editions (such as King Fahd Complex)."
+			}
+			fmt.Fprintf(&b, "<div class=\"callout ok\">%s</div>", mushafNote)
+			break
+		}
+	}
+	malNote := "تنبيه الشفافية: رادار المصادر المفتوحة يحلّل بيانات الإصدارات والـ Manifest والشهادات فقط، ولا يفحص ملفات APK ضد البرمجيات الخبيثة."
+	if isEN {
+		malNote = "Transparency note: Open Android Radar inspects release metadata, manifests, and signing certificates only; it does not scan APK binaries for malware."
+	}
+	fmt.Fprintf(&b, "<div class=\"callout\">%s</div>", malNote)
+	if it.BadgeURL != "" {
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>Radar Score Badge</h2><p><img src=\"%s\" alt=\"Radar Score\" /></p><p class=\"mono ltr\">[![Radar Score](%s)](%s)</p></section>", html.EscapeString(it.BadgeURL), html.EscapeString(it.BadgeURL), html.EscapeString(arURL))
+	}
 	fmt.Fprintf(&b, "</main><footer class=\"foot\">%s • %s • <a href=\"%s\">Home</a> • <a href=\"%ssitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"), rootRel, rootRel)
 	return b.String()
 }
@@ -674,7 +712,7 @@ func renderAlternativePageHTML(tgt AlternativeTarget, matched []OutputItem, lang
 	}
 	for i, it := range matched {
 		fmt.Fprintf(&b, "<section class=\"card\"><h2 style=\"margin:0;color:var(--text)\">%d. <a class=\"ltr\" href=\"%s%s/\">%s</a></h2><div class=\"repo ltr\">%s</div><div class=\"badges\"><span class=\"badge %s\">%d/100</span><span class=\"badge ltr\">★ %d</span></div><p class=\"desc\" dir=\"auto\">%s</p></section>",
-			i+1, appBase, html.EscapeString(it.Slug), html.EscapeString(it.Name), html.EscapeString(it.FullName), staticScoreTierClass(it.RadarScore), it.RadarScore, it.Stars, html.EscapeString(it.Description))
+			i+1, appBase, html.EscapeString(it.Slug), html.EscapeString(dispName), html.EscapeString(it.FullName), staticScoreTierClass(it.RadarScore), it.RadarScore, it.Stars, html.EscapeString(it.Description))
 	}
 	fmt.Fprintf(&b, "<footer class=\"foot\">%s • %s</footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"))
 	return b.String()
@@ -706,86 +744,150 @@ func renderAlternativesIndexHTML(targets []AlternativeTarget, matchCounts map[st
 	return b.String()
 }
 
-func renderStaticDirectoryHTML(items []OutputItem, cats []OutputCategory, catApkCounts map[string]int, lang string, now time.Time) string {
-	isEN := lang == "en"
-	dir, rootRel := "rtl", "../"
-	arURL, enURL := siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/"
-	canonical, altHref := arURL, "../en/app/"
-	heading := fmt.Sprintf("دليل جميع المشاريع (%d)", len(items))
-	if isEN {
-		dir, rootRel = "ltr", "../../"
-		canonical, altHref = enURL, "../../app/"
-		heading = fmt.Sprintf("Complete Directory (%d Projects)", len(items))
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><link rel=\"canonical\" href=\"%s\" />\n", lang, dir, html.EscapeString(heading), html.EscapeString(canonical))
-	writeHreflangTags(&b, arURL, enURL)
-	fmt.Fprintf(&b, "<style>%s</style></head><body><div class=\"wrap\"><div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">Radar</a> › <span>%s</span></nav><a class=\"lang-sw\" href=\"%s\">%s</a></div><section class=\"card\"><h1>%s</h1></section>", staticPageCSS, rootRel, html.EscapeString(heading), altHref, map[bool]string{true: "العربية", false: "English"}[isEN], html.EscapeString(heading))
-	for _, c := range cats {
-		var group []OutputItem
-		for _, it := range items {
-			for _, cid := range it.Categories {
-				if cid == c.ID {
-					group = append(group, it)
-					break
+func generatePaginatedDirectories(items []OutputItem, cats []OutputCategory, catApkCounts map[string]int, now time.Time) (int, []string) {
+	pagesWritten := 0
+	var catPageURLs []string
+	for _, lang := range []string{"ar", "en"} {
+		isEN := lang == "en"
+		dirAttr, rootRel, baseDir, baseURL, altHref := "rtl", "../", staticAppDir, siteURL+staticAppDir+"/", "../en/app/"
+		if isEN {
+			dirAttr, rootRel, baseDir, baseURL, altHref = "ltr", "../../", filepath.Join(staticENDir, staticAppDir), siteURL+staticENDir+"/"+staticAppDir+"/", "../../app/"
+		}
+		_ = os.MkdirAll(filepath.Join(baseDir, "category"), 0755)
+		var hub strings.Builder
+		heading := fmt.Sprintf("دليل التصنيفات والمشاريع (%d مشروع)", len(items))
+		if isEN {
+			heading = fmt.Sprintf("Open-Source Android Directory Hub (%d Projects)", len(items))
+		}
+		fmt.Fprintf(&hub, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><link rel=\"canonical\" href=\"%s\" />\n", lang, dirAttr, html.EscapeString(heading), html.EscapeString(baseURL))
+		writeHreflangTags(&hub, siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/")
+		fmt.Fprintf(&hub, "<style>%s</style></head><body><div class=\"wrap\"><div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">Radar</a> › <span>%s</span></nav><a class=\"lang-sw\" href=\"%s\">%s</a></div><section class=\"card\"><h1>%s</h1><div class=\"dir-grid\" style=\"margin-block-start:14px\">", staticPageCSS, rootRel, html.EscapeString(heading), altHref, map[bool]string{true: "العربية", false: "English"}[isEN], html.EscapeString(heading))
+		for _, c := range cats {
+			var group []OutputItem
+			for _, it := range items {
+				for _, cid := range it.Categories {
+					if cid == c.ID {
+						group = append(group, it)
+						break
+					}
+				}
+			}
+			if len(group) == 0 {
+				continue
+			}
+			cLabel := c.Label
+			if isEN && c.LabelEN != "" {
+				cLabel = c.LabelEN
+			}
+			totalPages := (len(group) + appDirPageSize - 1) / appDirPageSize
+			fmt.Fprintf(&hub, "<a class=\"sim-card\" href=\"./category/%s/page-1.html\"><strong>%s</strong><span>%d • %d %s</span></a>", html.EscapeString(c.ID), html.EscapeString(cLabel), len(group), totalPages, map[bool]string{true: "pages", false: "صفحة"}[isEN])
+			cDir := filepath.Join(baseDir, "category", c.ID)
+			_ = os.MkdirAll(cDir, 0755)
+			for p := 1; p <= totalPages; p++ {
+				start, end := (p-1)*appDirPageSize, minInt(p*appDirPageSize, len(group))
+				pageRel := fmt.Sprintf("category/%s/page-%d.html", c.ID, p)
+				pCanon, pRootRel := baseURL+pageRel, rootRel+"../../"
+				if !isEN {
+					catPageURLs = append(catPageURLs, pCanon)
+				}
+				var pb strings.Builder
+				pTitle := fmt.Sprintf("%s — %s %d/%d | Open Android Radar", cLabel, map[bool]string{true: "Page", false: "صفحة"}[isEN], p, totalPages)
+				fmt.Fprintf(&pb, "<!doctype html>\n<html lang=\"%s\" dir=\"%s\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>%s</title><link rel=\"canonical\" href=\"%s\" />\n", lang, dirAttr, html.EscapeString(pTitle), html.EscapeString(pCanon))
+				writeHreflangTags(&pb, siteURL+staticAppDir+"/"+pageRel, siteURL+staticENDir+"/"+staticAppDir+"/"+pageRel)
+				fmt.Fprintf(&pb, "<style>%s</style></head><body><div class=\"wrap\"><div class=\"topbar\"><nav class=\"crumb\"><a href=\"%s\">Radar</a> › <a href=\"../../\">%s</a> › <span>%s (%d/%d)</span></nav></div><section class=\"card\"><h1>%s (%d)</h1><div class=\"btns\"><a class=\"btn\" href=\"%sobtainium/%s.json\" download=\"obtainium-%s.json\">Obtainium Pack</a><a class=\"btn\" href=\"%sfeed/%s.xml\">Category Atom Feed</a></div></section><section class=\"card\"><div class=\"dir-grid\">", staticPageCSS, pRootRel, map[bool]string{true: "Directory", false: "الدليل"}[isEN], html.EscapeString(cLabel), p, totalPages, html.EscapeString(cLabel), len(group), pRootRel, html.EscapeString(c.ID), html.EscapeString(c.ID), pRootRel, html.EscapeString(c.ID))
+				for _, it := range group[start:end] {
+					nm := it.DisplayName
+					if nm == "" {
+						nm = it.Name
+					}
+					href := it.HTMLURL
+					if it.StaticURL != "" {
+						href = "../../" + it.Slug + "/"
+					}
+					fmt.Fprintf(&pb, "<a class=\"sim-card\" href=\"%s\"><strong class=\"ltr\">%s</strong><span>%d/100 • ★ %d</span></a>", html.EscapeString(href), html.EscapeString(nm), it.RadarScore, it.Stars)
+				}
+				pb.WriteString("</div>")
+				if totalPages > 1 {
+					pb.WriteString("<div class=\"btns\">")
+					if p > 1 {
+						fmt.Fprintf(&pb, "<a class=\"btn\" href=\"./page-%d.html\">← %s</a>", p-1, map[bool]string{true: "Prev", false: "السابق"}[isEN])
+					}
+					if p < totalPages {
+						fmt.Fprintf(&pb, "<a class=\"btn primary\" href=\"./page-%d.html\">%s →</a>", p+1, map[bool]string{true: "Next", false: "التالي"}[isEN])
+					}
+					pb.WriteString("</div>")
+				}
+				fmt.Fprintf(&pb, "</section><footer class=\"foot\">%s • %s</footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"))
+				if writeFileAtomic(filepath.Join(cDir, fmt.Sprintf("page-%d.html", p)), []byte(pb.String())) == nil {
+					pagesWritten++
 				}
 			}
 		}
-		if len(group) == 0 {
-			continue
+		fmt.Fprintf(&hub, "</div></section><footer class=\"foot\">%s • %s • <a href=\"%ssitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"), rootRel)
+		if writeFileAtomic(filepath.Join(baseDir, "index.html"), []byte(hub.String())) == nil {
+			pagesWritten++
 		}
-		fmt.Fprintf(&b, "<section class=\"card\"><h2>%s (%d)</h2><div class=\"dir-grid\">", html.EscapeString(c.Label), len(group))
-		for _, it := range group {
-			fmt.Fprintf(&b, "<a class=\"sim-card\" href=\"./%s/\"><strong class=\"ltr\">%s</strong><span>★ %d • %d/100</span></a>", html.EscapeString(it.Slug), html.EscapeString(it.Name), it.Stars, it.RadarScore)
-		}
-		b.WriteString("</div></section>")
 	}
-	fmt.Fprintf(&b, "<footer class=\"foot\">%s • %s • <a href=\"%ssitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"), rootRel)
-	return b.String()
+	_ = catApkCounts
+	return pagesWritten, catPageURLs
 }
 
-func renderENRedirectIndexHTML() string {
-	return `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8" /><title>Open Android Radar (English)</title><link rel="canonical" href="` + siteURL + `en/" /><link rel="alternate" hreflang="ar" href="` + siteURL + `" /><link rel="alternate" hreflang="en" href="` + siteURL + `en/" /><link rel="alternate" hreflang="x-default" href="` + siteURL + `" /><meta http-equiv="refresh" content="0;url=../?lang=en" /></head><body><p><a href="../?lang=en">Open Android Radar (English)</a></p></body></html>`
+func renderRealENIndexHTML(items []OutputItem, cats []OutputCategory, stats OutputStats, aotw *AppOfTheWeek, now time.Time) string {
+	var b strings.Builder
+	enCanon := siteURL + staticENDir + "/"
+	ld := map[string]interface{}{"@context": "https://schema.org", "@type": "WebSite", "name": "Open Android Radar", "url": enCanon, "inLanguage": "en"}
+	b.WriteString("<!doctype html>\n<html lang=\"en\" dir=\"ltr\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>Open Android Radar — Open-Source Android APK & Software Intelligence</title>")
+	fmt.Fprintf(&b, "<meta name=\"description\" content=\"Explore %d verified open-source Android APK apps across %d categories with remote manifest inspection and Radar Score 4.0.\" /><link rel=\"canonical\" href=\"%s\" />\n", stats.Total, stats.CategoriesCount, html.EscapeString(enCanon))
+	writeHreflangTags(&b, siteURL, enCanon)
+	fmt.Fprintf(&b, "<meta property=\"og:type\" content=\"website\" /><meta property=\"og:locale\" content=\"en_US\" /><meta property=\"og:image\" content=\"%sog/site.png\" /><meta name=\"twitter:card\" content=\"summary_large_image\" /><script type=\"application/ld+json\">%s</script><style>%s</style></head><body><div class=\"wrap\">", siteURL, staticJSONLD(ld), staticPageCSS)
+	b.WriteString("<div class=\"topbar\"><nav class=\"crumb\"><strong>Open Android Radar</strong> • <a href=\"./app/\">Directory</a> • <a href=\"./alternatives/\">Alternatives</a> • <a href=\"../digest/\">Digest</a> • <a href=\"../status.json\">Status</a></nav><a class=\"lang-sw\" href=\"../\" hreflang=\"ar\">العربية</a></div>")
+	fmt.Fprintf(&b, "<section class=\"card\"><h1>Open Android Radar</h1><p class=\"desc\">Automated open-source Android discovery and intelligence platform (%d projects across %d categories, refreshed every 3 hours).</p><div class=\"btns\"><a class=\"btn primary\" href=\"../?lang=en\">Launch Interactive Radar (EN)</a><a class=\"btn\" href=\"./app/\">Browse Directory</a><a class=\"btn\" href=\"./alternatives/\">Alternatives</a><a class=\"btn\" href=\"../api/v1/search-index.json\">API v1</a></div></section>", stats.Total, stats.CategoriesCount)
+	if aotw != nil {
+		fmt.Fprintf(&b, "<section class=\"card\"><h2>App of the Week (%s)</h2><p class=\"desc\"><strong><a href=\"./app/%s/\">%s</a></strong> — Radar Score %d/100 • Confidence %d%% • %s</p></section>", html.EscapeString(aotw.Week), html.EscapeString(aotw.Slug), html.EscapeString(aotw.DisplayName), aotw.RadarScore, aotw.Confidence, html.EscapeString(aotw.Description))
+	}
+	b.WriteString("<section class=\"card\"><h2>Categories</h2><div class=\"pills\">")
+	for _, c := range cats {
+		lbl := c.LabelEN
+		if lbl == "" {
+			lbl = c.Label
+		}
+		fmt.Fprintf(&b, "<a class=\"btn\" href=\"./app/category/%s/page-1.html\">%s</a>", html.EscapeString(c.ID), html.EscapeString(lbl))
+	}
+	b.WriteString("</div></section><section class=\"card\"><h2>Top 50 Open-Source Projects</h2><div class=\"dir-grid\">")
+	for i := 0; i < minInt(50, len(items)); i++ {
+		it := items[i]
+		nm := it.DisplayName
+		if nm == "" {
+			nm = it.Name
+		}
+		href := it.HTMLURL
+		if it.StaticURLEN != "" {
+			href = "./app/" + it.Slug + "/"
+		}
+		fmt.Fprintf(&b, "<a class=\"sim-card\" href=\"%s\"><strong>%s</strong><span>%d/100 • ★ %d • %s</span></a>", html.EscapeString(href), html.EscapeString(nm), it.RadarScore, it.Stars, html.EscapeString(it.Tag))
+	}
+	fmt.Fprintf(&b, "</div></section><footer class=\"foot\">%s • %s • <a href=\"../\">Arabic Home</a> • <a href=\"../sitemap.xml\">Sitemap</a></footer></div></body></html>\n", html.EscapeString(engineVersion), now.UTC().Format("2006-01-02"))
+	return b.String()
 }
 
 func buildSitemapXML(items []OutputItem, alts []AlternativeTarget, now time.Time) ([]byte, error) {
 	todayStr := now.UTC().Format("2006-01-02")
 	pair := func(ar, en string) []sitemapXHTML {
-		return []sitemapXHTML{
-			{Rel: "alternate", Hreflang: "ar", Href: ar},
-			{Rel: "alternate", Hreflang: "en", Href: en},
-			{Rel: "alternate", Hreflang: "x-default", Href: ar},
-		}
+		return []sitemapXHTML{{Rel: "alternate", Hreflang: "ar", Href: ar}, {Rel: "alternate", Hreflang: "en", Href: en}, {Rel: "alternate", Hreflang: "x-default", Href: ar}}
 	}
-	urls := make([]sitemapURLEntry, 0, len(items)*2+len(alts)*2+4)
-	urls = append(urls, sitemapURLEntry{Loc: siteURL, LastMod: todayStr, ChangeFreq: "hourly", Priority: "1.0", Links: pair(siteURL, siteURL+"en/")})
-	urls = append(urls, sitemapURLEntry{Loc: siteURL + "en/", LastMod: todayStr, ChangeFreq: "hourly", Priority: "0.9", Links: pair(siteURL, siteURL+"en/")})
-	urls = append(urls, sitemapURLEntry{Loc: siteURL + staticAppDir + "/", LastMod: todayStr, ChangeFreq: "daily", Priority: "0.9", Links: pair(siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/")})
-	urls = append(urls, sitemapURLEntry{Loc: siteURL + staticAltDir + "/", LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.85", Links: pair(siteURL+staticAltDir+"/", siteURL+staticENDir+"/"+staticAltDir+"/")})
-	for _, t := range alts {
-		ar, en := siteURL+staticAltDir+"/"+t.Slug+"/", siteURL+staticENDir+"/"+staticAltDir+"/"+t.Slug+"/"
-		urls = append(urls, sitemapURLEntry{Loc: ar, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)})
-		urls = append(urls, sitemapURLEntry{Loc: en, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)})
+	urls := []sitemapURLEntry{
+		{Loc: siteURL, LastMod: todayStr, ChangeFreq: "hourly", Priority: "1.0", Links: pair(siteURL, siteURL+"en/")},
+		{Loc: siteURL + "en/", LastMod: todayStr, ChangeFreq: "hourly", Priority: "0.9", Links: pair(siteURL, siteURL+"en/")},
 	}
 	for _, it := range items {
 		if it.StaticURL == "" {
 			continue
 		}
-		ar, en := it.StaticURL, it.StaticURLEN
+		en := it.StaticURLEN
 		if en == "" {
 			en = siteURL + staticENDir + "/" + staticAppDir + "/" + it.Slug + "/"
 		}
-		ref := it.ReleaseDate
-		if ref == "" {
-			ref = it.PushedAt
-		}
-		prio := "0.6"
-		if it.HasAPK {
-			prio = "0.7"
-		}
-		lm := staticShortDate(ref, now)
-		urls = append(urls, sitemapURLEntry{Loc: ar, LastMod: lm, ChangeFreq: "weekly", Priority: prio, Links: pair(ar, en)})
-		urls = append(urls, sitemapURLEntry{Loc: en, LastMod: lm, ChangeFreq: "weekly", Priority: prio, Links: pair(ar, en)})
+		urls = append(urls, sitemapURLEntry{Loc: it.StaticURL, LastMod: staticShortDate(it.ReleaseDate, now), ChangeFreq: "weekly", Priority: "0.7", Links: pair(it.StaticURL, en)})
 	}
 	body, err := xml.MarshalIndent(sitemapURLSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9", XHTML: "http://www.w3.org/1999/xhtml", URLs: urls}, "", "  ")
 	if err != nil {
@@ -794,11 +896,74 @@ func buildSitemapXML(items []OutputItem, alts []AlternativeTarget, now time.Time
 	return append([]byte(xml.Header), body...), nil
 }
 
+func writeSitemapIndex(items []OutputItem, alts []AlternativeTarget, catPageURLs []string, digestURL string, now time.Time) error {
+	todayStr := now.UTC().Format("2006-01-02")
+	_ = os.RemoveAll(sitemapsSubDir)
+	if err := os.MkdirAll(sitemapsSubDir, 0755); err != nil {
+		return err
+	}
+	pair := func(ar, en string) []sitemapXHTML {
+		return []sitemapXHTML{{Rel: "alternate", Hreflang: "ar", Href: ar}, {Rel: "alternate", Hreflang: "en", Href: en}, {Rel: "alternate", Hreflang: "x-default", Href: ar}}
+	}
+	var indexEntries []sitemapIndexEntry
+	writeChild := func(filename string, entries []sitemapURLEntry) {
+		if len(entries) == 0 {
+			return
+		}
+		body, err := xml.MarshalIndent(sitemapURLSet{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9", XHTML: "http://www.w3.org/1999/xhtml", URLs: entries}, "", "  ")
+		if err == nil && writeFileAtomic(filepath.Join(sitemapsSubDir, filename), append([]byte(xml.Header), body...)) == nil {
+			indexEntries = append(indexEntries, sitemapIndexEntry{Loc: siteURL + sitemapsSubDir + "/" + filename, LastMod: todayStr})
+		}
+	}
+	core := []sitemapURLEntry{
+		{Loc: siteURL, LastMod: todayStr, ChangeFreq: "hourly", Priority: "1.0", Links: pair(siteURL, siteURL+"en/")},
+		{Loc: siteURL + "en/", LastMod: todayStr, ChangeFreq: "hourly", Priority: "0.9", Links: pair(siteURL, siteURL+"en/")},
+		{Loc: siteURL + staticAppDir + "/", LastMod: todayStr, ChangeFreq: "daily", Priority: "0.9", Links: pair(siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/")},
+		{Loc: siteURL + staticAltDir + "/", LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.85", Links: pair(siteURL+staticAltDir+"/", siteURL+staticENDir+"/"+staticAltDir+"/")},
+	}
+	if digestURL != "" {
+		core = append(core, sitemapURLEntry{Loc: digestURL, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8"})
+	}
+	writeChild("sitemap-core.xml", core)
+	var altURLs []sitemapURLEntry
+	for _, t := range alts {
+		ar, en := siteURL+staticAltDir+"/"+t.Slug+"/", siteURL+staticENDir+"/"+staticAltDir+"/"+t.Slug+"/"
+		altURLs = append(altURLs, sitemapURLEntry{Loc: ar, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)}, sitemapURLEntry{Loc: en, LastMod: todayStr, ChangeFreq: "weekly", Priority: "0.8", Links: pair(ar, en)})
+	}
+	writeChild("sitemap-alts.xml", altURLs)
+	var catURLs []sitemapURLEntry
+	for _, u := range catPageURLs {
+		enU := strings.Replace(u, siteURL+staticAppDir+"/", siteURL+staticENDir+"/"+staticAppDir+"/", 1)
+		catURLs = append(catURLs, sitemapURLEntry{Loc: u, LastMod: todayStr, ChangeFreq: "daily", Priority: "0.75", Links: pair(u, enU)})
+	}
+	writeChild("sitemap-cats.xml", catURLs)
+	var appURLs []sitemapURLEntry
+	for _, it := range items {
+		if it.StaticURL == "" {
+			continue
+		}
+		ar, en := it.StaticURL, it.StaticURLEN
+		if en == "" {
+			en = siteURL + staticENDir + "/" + staticAppDir + "/" + it.Slug + "/"
+		}
+		lm := staticShortDate(it.ReleaseDate, now)
+		appURLs = append(appURLs, sitemapURLEntry{Loc: ar, LastMod: lm, ChangeFreq: "weekly", Priority: "0.7", Links: pair(ar, en)}, sitemapURLEntry{Loc: en, LastMod: lm, ChangeFreq: "weekly", Priority: "0.7", Links: pair(ar, en)})
+	}
+	for start, chunkIdx := 0, 1; start < len(appURLs); start, chunkIdx = start+500, chunkIdx+1 {
+		writeChild(fmt.Sprintf("sitemap-apps-%d.xml", chunkIdx), appURLs[start:minInt(start+500, len(appURLs))])
+	}
+	idxBody, err := xml.MarshalIndent(sitemapIndexXML{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9", Sitemaps: indexEntries}, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(sitemapFile, append([]byte(xml.Header), idxBody...))
+}
+
 func buildRobotsTxt() []byte {
 	return []byte("User-agent: *\nAllow: /\n\nSitemap: " + siteURL + sitemapFile + "\n")
 }
 
-func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsCfg AlternativesFile, now time.Time) (int, int, int, error) {
+func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsCfg AlternativesFile, stats OutputStats, aotw *AppOfTheWeek, digestURL string, now time.Time) (int, int, int, error) {
 	if len(items) == 0 {
 		return 0, 0, 0, nil
 	}
@@ -813,7 +978,7 @@ func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsC
 	}
 	_ = os.MkdirAll(filepath.Join(staticENDir, staticAppDir), 0755)
 	_ = os.MkdirAll(filepath.Join(staticENDir, staticAltDir), 0755)
-	_ = writeFileAtomic(filepath.Join(staticENDir, "index.html"), []byte(renderENRedirectIndexHTML()))
+	_ = writeFileAtomic(filepath.Join(staticENDir, "index.html"), []byte(renderRealENIndexHTML(items, cats, stats, aotw, now)))
 
 	catByID := make(map[string]OutputCategory, len(cats))
 	for _, c := range cats {
@@ -886,19 +1051,15 @@ func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsC
 		}
 		sim := findSimilarStatic(it, items, 4)
 		arDir, enDir := filepath.Join(staticAppDir, it.Slug), filepath.Join(staticENDir, staticAppDir, it.Slug)
-		if os.MkdirAll(arDir, 0755) == nil && writeFileAtomic(filepath.Join(arDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "ar", now))) == nil {
+		if os.MkdirAll(arDir, 0755) == nil && writeFileAtomic(filepath.Join(arDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "ar", stats.ExodusCheckedCount > 0, now))) == nil {
 			staticPages++
 		}
-		if os.MkdirAll(enDir, 0755) == nil && writeFileAtomic(filepath.Join(enDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "en", now))) == nil {
+		if os.MkdirAll(enDir, 0755) == nil && writeFileAtomic(filepath.Join(enDir, "index.html"), []byte(renderStaticAppHTMLLang(it, catByID, sim, altBySlug, "en", stats.ExodusCheckedCount > 0, now))) == nil {
 			staticPages++
 		}
 	}
-	if writeFileAtomic(filepath.Join(staticAppDir, "index.html"), []byte(renderStaticDirectoryHTML(items, cats, catApkCounts, "ar", now))) == nil {
-		staticPages++
-	}
-	if writeFileAtomic(filepath.Join(staticENDir, staticAppDir, "index.html"), []byte(renderStaticDirectoryHTML(items, cats, catApkCounts, "en", now))) == nil {
-		staticPages++
-	}
+	dirPages, catPageURLs := generatePaginatedDirectories(items, cats, catApkCounts, now)
+	staticPages += dirPages
 
 	altPages := 0
 	matchCounts := make(map[string]int, len(altsCfg.Targets))
@@ -931,9 +1092,7 @@ func generateStaticSiteAndPacks(items []OutputItem, cats []OutputCategory, altsC
 	_ = writeFileAtomic(filepath.Join(staticENDir, staticAltDir, "index.html"), []byte(renderAlternativesIndexHTML(altsCfg.Targets, matchCounts, "en", now)))
 	altPages += 2
 
-	if sb, err := buildSitemapXML(items, altsCfg.Targets, now); err == nil {
-		_ = writeFileAtomic(sitemapFile, sb)
-	}
+	_ = writeSitemapIndex(items, altsCfg.Targets, catPageURLs, digestURL, now)
 	_ = writeFileAtomic(robotsFile, buildRobotsTxt())
 	return staticPages, altPages, packCount, nil
 }

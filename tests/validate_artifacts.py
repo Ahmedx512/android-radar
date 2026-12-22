@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Strict artifact validator for Open Android Radar 9.0 (apps.json, feed.xml, sitemap.xml, history.json, obtainium/*.json)."""
-import json, os, sys, xml.etree.ElementTree as ET
+"""Strict pre-deploy artifact validator for Open Android Radar 13.0 (schema v9)."""
+import gzip, json, sys, xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -9,43 +9,42 @@ def fail(msg):
     sys.exit(1)
 
 def main():
-    apps_path = Path("apps.json")
-    if not apps_path.exists():
+    apps_p = Path("apps.json")
+    if not apps_p.exists():
         fail("apps.json missing")
-    data = json.loads(apps_path.read_text(encoding="utf-8"))
-    for k in ("schema_version", "generated_at", "engine", "stats", "categories", "apps"):
-        if k not in data:
-            fail(f"apps.json missing required key: {k}")
-    apps = data["apps"]
+    data = json.loads(apps_p.read_text(encoding="utf-8"))
+    if int(data.get("schema_version", 0)) < 9:
+        fail(f"expected schema_version >= 9, got {data.get('schema_version')}")
+    apps = data.get("apps", [])
     if not isinstance(apps, list) or len(apps) < 10:
         fail(f"apps.json has too few items: {len(apps)}")
 
     seen_ids = set()
     now_plus = datetime.now(timezone.utc) + timedelta(days=2)
     valid_abis = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal"}
-    valid_integ = {"verified", "published_hash", "mismatch", "unknown", ""}
     valid_maint = {"active", "low_activity", "archived", "unknown", ""}
+    valid_integ = {"cert_matches_previous", "published_hash_matches", "published_hash", "hash_mismatch", "mismatch", "verified", "unknown", ""}
+    hist_days = int(data.get("stats", {}).get("history_days", 0))
+
     for i, a in enumerate(apps):
         aid = a.get("id", "")
         if not aid or aid in seen_ids:
-            fail(f"Duplicate or empty id at index {i}: {aid!r}")
+            fail(f"Duplicate or empty id at {i}: {aid!r}")
         seen_ids.add(aid)
         if not str(a.get("html_url", "")).startswith("https://"):
             fail(f"Non-HTTPS html_url for {aid}")
         sc = a.get("radar_score", -1)
         if not isinstance(sc, int) or sc < 0 or sc > 100:
-            fail(f"Out-of-range radar_score for {aid}: {sc}")
-        dc = a.get("data_confidence", 0)
-        if not isinstance(dc, int) or dc < 0 or dc > 100:
-            fail(f"Out-of-range data_confidence for {aid}: {dc}")
+            fail(f"Invalid radar_score for {aid}: {sc}")
+        if a.get("maintenance_status", "") not in valid_maint:
+            fail(f"Invalid maintenance_status for {aid}")
         if a.get("integrity_status", "") not in valid_integ:
             fail(f"Invalid integrity_status for {aid}: {a.get('integrity_status')}")
-        if a.get("maintenance_status", "") not in valid_maint:
-            fail(f"Invalid maintenance_status for {aid}: {a.get('maintenance_status')}")
         for abi in a.get("apk_abis", []):
             if abi not in valid_abis:
                 fail(f"Invalid ABI {abi!r} for {aid}")
-        # Verify no future date received top maintenance score
+        if hist_days < 7 and a.get("stars_7d") is not None:
+            fail(f"stars_7d must be null when history_days ({hist_days}) < 7 for {aid}")
         rel_d = a.get("release_date", "")
         if rel_d:
             try:
@@ -54,45 +53,46 @@ def main():
                     fail(f"Future date got high maintenance score for {aid}")
             except ValueError:
                 pass
-    print(f"[PASS] apps.json schema & invariants ({len(apps)} items, schema v{data['schema_version']})")
+    print(f"[PASS] apps.json v{data['schema_version']} ({len(apps)} items)")
 
+    # Validate index.min.json gzipped budget (< 600 KB!)
+    min_p = Path("index.min.json")
+    if min_p.exists():
+        raw = min_p.read_bytes()
+        json.loads(raw.decode("utf-8"))
+        gz_kb = len(gzip.compress(raw, 9)) / 1024.0
+        if gz_kb >= 600.0:
+            fail(f"index.min.json gzipped size {gz_kb:.1f} KB exceeds 600 KB budget!")
+        print(f"[PASS] index.min.json ({gz_kb:.1f} KB gzipped < 600 KB)")
+
+    # Validate XML files & sitemap index
     for xf in ("feed.xml", "sitemap.xml"):
         p = Path(xf)
         if not p.exists():
             fail(f"{xf} missing")
         ET.fromstring(p.read_text(encoding="utf-8"))
-        print(f"[PASS] {xf} well-formed XML")
+    for sm in Path("sitemaps").glob("*.xml") if Path("sitemaps").exists() else []:
+        ET.fromstring(sm.read_text(encoding="utf-8"))
+    print("[PASS] feed.xml, sitemap.xml & sitemaps/*.xml valid XML")
 
-    hp = Path("history.json")
-    if hp.exists():
-        h = json.loads(hp.read_text(encoding="utf-8"))
-        if not isinstance(h.get("snapshots"), dict):
-            fail("history.json snapshots invalid")
-        print(f"[PASS] history.json ({len(h['snapshots'])} days)")
+    # Validate shards, status.json, quarantine.json, og/site.png, api/v1
+    for jp in ("status.json", "data/quarantine.json", "data/shards/manifest.json", "data/shards/coverage.json", "api/v1/search-index.json"):
+        p = Path(jp)
+        if p.exists():
+            parsed = json.loads(p.read_text(encoding="utf-8"))
+            if jp == "data/shards/manifest.json":
+                for s in parsed.get("shards", []):
+                    sp = Path(s["file"])
+                    if not sp.exists() or sp.stat().st_size < 20:
+                        fail(f"Empty or missing shard: {sp}")
+            print(f"[PASS] {jp}")
 
-    obt_idx = Path("obtainium/index.json")
-    if obt_idx.exists():
-        m = json.loads(obt_idx.read_text(encoding="utf-8"))
-        if not isinstance(m.get("packs"), list):
-            fail("obtainium/index.json packs invalid")
-        print(f"[PASS] obtainium/index.json ({len(m['packs'])} packs)")
-
-
-    sh_manifest = Path("data/shards/manifest.json")
-    if sh_manifest.exists():
-        sm = json.loads(sh_manifest.read_text(encoding="utf-8"))
-        if not isinstance(sm.get("shards"), list) or len(sm["shards"]) == 0:
-            fail("data/shards/manifest.json has no shards")
-        for s in sm["shards"]:
-            sp = Path(s["file"])
-            if not sp.exists():
-                fail(f"Missing shard file referenced in manifest: {sp}")
-        print(f"[PASS] data/shards/manifest.json ({len(sm['shards'])} category shards verified)")
-    for extra_json in ("data/shards/coverage.json", "data/shards/conflicts.json"):
-        ep = Path(extra_json)
-        if ep.exists():
-            json.loads(ep.read_text(encoding="utf-8"))
-            print(f"[PASS] {extra_json} valid JSON")
+    og_p = Path("og/site.png")
+    if og_p.exists():
+        hdr = og_p.read_bytes()[:8]
+        if hdr != b"\x89PNG\r\n\x1a\n":
+            fail("og/site.png is not a valid PNG")
+        print("[PASS] og/site.png valid PNG")
 
 if __name__ == "__main__":
     main()

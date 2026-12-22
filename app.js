@@ -91,7 +91,25 @@ const PERM_AR = {
   VIBRATE: "الاهتزاز",
   USE_BIOMETRIC: "البصمة والقياسات الحيوية",
   NFC: "تقنية NFC",
-  BLUETOOTH_CONNECT: "الاتصال بالبلوتوث"
+  BLUETOOTH_CONNECT: "الاتصال بالبلوتوث",
+  READ_MEDIA_IMAGES: "قراءة الصور",
+  READ_MEDIA_VIDEO: "قراءة الفيديوهات",
+  READ_MEDIA_AUDIO: "قراءة الملفات الصوتية",
+  READ_MEDIA_VISUAL_USER_SELECTED: "قراءة الوسائط المختارة فقط",
+  FOREGROUND_SERVICE_MEDIA_PLAYBACK: "خدمة تشغيل الوسائط بالخلفية",
+  FOREGROUND_SERVICE_DATA_SYNC: "خدمة مزامنة البيانات بالخلفية",
+  FOREGROUND_SERVICE_LOCATION: "خدمة الموقع بالخلفية",
+  FOREGROUND_SERVICE_MICROPHONE: "خدمة الميكروفون بالخلفية",
+  FOREGROUND_SERVICE_CAMERA: "خدمة الكاميرا بالخلفية",
+  FOREGROUND_SERVICE_SPECIAL_USE: "خدمة خلفية لاستخدام خاص",
+  FOREGROUND_SERVICE_CONNECTED_DEVICE: "خدمة الأجهزة المتصلة بالخلفية",
+  ACCESS_LOCAL_NETWORK: "الوصول للشبكة المحلية",
+  NEARBY_WIFI_DEVICES: "اكتشاف أجهزة Wi-Fi القريبة",
+  MODIFY_AUDIO_SETTINGS: "تعديل إعدادات الصوت",
+  USE_FINGERPRINT: "استخدام مستشعر البصمة",
+  REQUEST_DELETE_PACKAGES: "طلب إزالة التطبيقات",
+  UPDATE_PACKAGES_WITHOUT_USER_ACTION: "تحديث التطبيقات تلقائيًا بدون تدخل",
+  ENFORCE_UPDATE_OWNERSHIP: "تأكيد ملكية تحديث التطبيق"
 };
 
 const FORGE_LABELS = {
@@ -101,6 +119,7 @@ const FORGE_LABELS = {
 
 const searchEngine = window.RadarSearch ? new window.RadarSearch.RadarSearchEngine() : null;
 const watchlist = window.RadarWatchlist ? new window.RadarWatchlist() : null;
+const myStack = window.RadarMyStack ? new window.RadarMyStack() : null;
 const deviceProfile = window.RadarExtras ? new window.RadarExtras.RadarDeviceProfile() : null;
 
 const state = {
@@ -110,7 +129,8 @@ const state = {
   activeCat: "all", activeSubcat: "all", catModalType: "all", activeType: "all",
   activeLang: "all", activeAbi: "all", activeMaint: "all", activeSource: "all", activeTopic: "",
   coverage: [], loadedShards: new Set(),
-  new24Only: false, hotOnly: false, apkOnly: false, scoreOnly: false, compatOnly: false, trackerFreeOnly: false, compact: false,
+  new24Only: false, hotOnly: false, apkOnly: false, scoreOnly: false, compatOnly: false, noAntiFeaturesOnly: false, trackerFreeOnly: false, compact: false,
+  appOfTheWeek: null, digestUrl: "", exodusActive: false, detailCache: new Map(),
   alternatives: [], waitingSW: null,
   liveMode: false, liveQuery: "", liveUsedQuery: "", liveItems: [],
   filtered: [], matchMeta: new Map(), searchSuggestions: [], searchAnalysis: null,
@@ -236,6 +256,48 @@ function injectRadar2Styles() {
     .cat-pack-btns{display:flex;gap:6px;flex-wrap:wrap}
   `;
   document.head.appendChild(st);
+}
+
+
+function unpackMinRecord(raw) {
+  if (!raw || typeof raw !== "object") return raw;
+  const fl = Number(raw.flags || 0);
+  if (fl === 0 && typeof raw.has_apk === "boolean") return raw; // already full record
+  return {
+    ...raw,
+    display_name: raw.display_name || raw.name,
+    has_apk: Boolean(fl & 1) || Boolean(raw.has_apk),
+    pinned: Boolean(fl & 2) || Boolean(raw.pinned),
+    is_new_24h: Boolean(fl & 4) || Boolean(raw.is_new_24h),
+    no_internet_verified: Boolean(fl & 8) || Boolean(raw.no_internet_verified),
+    signature_changed_alert: Boolean(fl & 16) || Boolean(raw.signature_changed_alert),
+    exodus_status: (fl & 32) ? "checked_clean" : (raw.exodus_status || "unchecked"),
+    added_perms: (fl & 64) ? (raw.added_perms || ["new"]) : (raw.added_perms || []),
+    prerelease: Boolean(fl & 128) || Boolean(raw.prerelease),
+    has_release: Boolean(raw.tag || raw.release_date || (fl & 1)),
+    activity_status: raw.activity_status || (raw.maintenance_status === "active" ? "active" : "steady"),
+    assets: Array.isArray(raw.assets) ? raw.assets : []
+  };
+}
+
+function groupAndClassifyPermissions(perms) {
+  const standard = [], fgTypes = [], other = [];
+  for (const p of Array.isArray(perms) ? perms : []) {
+    if (!p) continue;
+    if (p.includes("DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") || (p.includes(".") && !p.startsWith("android.permission."))) {
+      other.push(p);
+    } else if (p.startsWith("FOREGROUND_SERVICE_")) {
+      fgTypes.push(p);
+    } else {
+      standard.push(p);
+    }
+  }
+  return { standard, fgTypes, other };
+}
+
+function updateStackCounter() {
+  const el = $("stack-count");
+  if (el && myStack) el.textContent = String(myStack.count());
 }
 
 function platformSvg(isWin = false) {
@@ -421,7 +483,7 @@ function scoreBar(item) {
 }
 
 function trendBadge(item) {
-  if (item?.trend_status === "insufficient_history") return "";
+  if (item?.trend_status === "insufficient_history" || (item?.stars_7d == null && item?.stars_24h == null)) return "";
   const d7 = Number(item?.stars_7d || 0);
   const d24 = Number(item?.stars_24h || 0);
   const d24Days = Number(item?.stars_24h_days || 0);
@@ -598,7 +660,7 @@ function openCompareModal() {
       return `<td class="${i.exodus_status === "checked_clean" || i.no_internet_verified ? "win" : ""}">${esc(ex)}<div style="font-size:0.68rem;color:var(--muted)">أذونات حساسة: ${sp}${i.no_internet_verified ? " • بلا إنترنت" : ""}</div></td>`;
     })),
     row("ثقة البيانات وسلامة الملف", list.map((i) => `<td>${esc(i.data_confidence || 0)}/100<div class="ltr" style="font-size:0.68rem;color:var(--muted)">${esc(i.integrity_status || "unknown")}</div></td>`)),
-    row("إجراء سريع", list.map((i) => `<td><a class="btn btn-primary" style="min-block-size:32px;padding-inline:10px;font-size:0.72rem" href="${esc(safeUrl(i.primary_url || i.html_url))}" target="_blank" rel="noopener">${i.has_apk ? "تحميل APK" : "فتح"}</a></td>`))
+    row("إجراء سريع", list.map((i) => `<td><a class="btn btn-primary" style="min-block-size:32px;padding-inline:10px;font-size:0.72rem" href="${esc(safeUrl(i.primary_url || i.html_url))}" target="_blank" rel="noopener noreferrer">${i.has_apk ? "تحميل APK" : "فتح"}</a></td>`))
   ].filter(Boolean).join("");
 
   const box = $("compare-content");
@@ -650,7 +712,7 @@ function readUrlState() {
     if (sp.get("cat")) state.activeCat = sp.get("cat");
     if (sp.get("subcat")) state.activeSubcat = sp.get("subcat");
     const type = sp.get("type");
-    if (type && ["all", "app", "windows", "trending", "engine", "favorites"].includes(type)) state.activeType = type;
+    if (type && ["all", "app", "windows", "trending", "engine", "favorites", "stack"].includes(type)) state.activeType = type;
     if (sp.get("q")) { $("search").value = sp.get("q"); $("clear-search").classList.add("show"); }
     const sort = sp.get("sort");
     if (sort && $("sort") && Array.from($("sort").options).some((o) => o.value === sort)) $("sort").value = sort;
@@ -947,6 +1009,44 @@ async function ensureCategoryShardLoaded(catId) {
   } catch {}
 }
 
+
+function renderAppOfTheWeek() {
+  const sec = $("aotw-section"), box = $("aotw-card");
+  if (!sec || !box) return;
+  const a = state.appOfTheWeek;
+  if (!a) { sec.hidden = true; return; }
+  sec.hidden = false;
+  if ($("digest-home-link") && state.digestUrl) $("digest-home-link").href = state.digestUrl;
+  const ic = getIconSources({ name: a.display_name, icon_url: a.icon_url, full_name: a.full_name }, 84);
+  box.innerHTML = `<div class="aotw-box">
+    <img class="art" src="${esc(ic.src)}" data-fallback="${esc(ic.fallback)}" data-init="${esc(ic.init)}" alt="" referrerpolicy="no-referrer"/>
+    <div class="aotw-meta">
+      <div style="font-size:11.5px;color:var(--accent);font-weight:700">${esc(a.week)} • Score ${a.radar_score}/100 • ثقة ${a.data_confidence}%</div>
+      <div style="font-size:18px;font-weight:800" class="ltr">${esc(a.display_name)}</div>
+      <div style="font-size:13px;color:var(--text-soft);margin-block-start:4px">${esc(a.description || "")}</div>
+    </div>
+    <button type="button" class="btn btn-primary" id="aotw-open-btn">عرض التفاصيل</button>
+  </div>`;
+  bindImageFallbacks(box);
+  $("aotw-open-btn")?.addEventListener("click", () => {
+    const found = state.items.find((x) => x.id === a.id || x.slug === a.slug);
+    if (found) openDetail(found);
+  });
+}
+
+function renderQuranSpotlight() {
+  const sec = $("quran-spotlight-section"), grid = $("quran-spotlight-grid");
+  if (!sec || !grid) return;
+  const qItems = state.items.filter((i) => (i.categories || []).some((c) => c === "quran-apps" || c === "quran-tech-engines" || c === "islamic-apps")).slice(0, 8);
+  if (!qItems.length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  grid.innerHTML = qItems.map((it, idx) => `<button type="button" class="alt-chip" data-qspot="${idx}" style="text-align:start;cursor:pointer">
+    <strong class="ltr">${esc(it.display_name || it.name)}</strong>
+    <span>${it.has_apk ? "APK" : "محرك / مكتبة"} • ${it.radar_score || 0}/100</span>
+  </button>`).join("");
+  grid.querySelectorAll("[data-qspot]").forEach((b) => b.addEventListener("click", () => openDetail(qItems[Number(b.dataset.qspot)])));
+}
+
 function renderCoverageAnalytics() {
   const sec = $("coverage-section"), grid = $("coverage-grid");
   if (!sec || !grid) return;
@@ -1071,6 +1171,7 @@ function updateFilterUI() {
     (state.apkOnly ? 1 : 0) +
     (state.scoreOnly ? 1 : 0) +
     (state.compatOnly ? 1 : 0) +
+    (state.noAntiFeaturesOnly ? 1 : 0) +
     (state.trackerFreeOnly ? 1 : 0) +
     (state.activeTopic ? 1 : 0);
   const badge = $("filter-count");
@@ -1081,14 +1182,14 @@ function updateFilterUI() {
 
 function resetFilters(silent = false) {
   state.activeSubcat = "all"; state.activeLang = "all"; state.activeAbi = "all"; state.activeMaint = "all"; state.activeSource = "all"; state.activeTopic = "";
-  state.new24Only = false; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false; state.compatOnly = false; state.trackerFreeOnly = false;
+  state.new24Only = false; state.hotOnly = false; state.apkOnly = false; state.scoreOnly = false; state.compatOnly = false; state.noAntiFeaturesOnly = false; state.trackerFreeOnly = false;
   if ($("subcat-filter")) $("subcat-filter").value = "all";
   if ($("lang-filter")) $("lang-filter").value = "all";
   if ($("abi-filter")) $("abi-filter").value = "all";
   if ($("maint-filter")) $("maint-filter").value = "all";
   if ($("source-filter")) $("source-filter").value = "all";
   if ($("sort")) $("sort").value = "featured";
-  ["new24-only", "hot-only", "apk-only", "score-only", "compat-only", "tracker-free-only"].forEach((id) => { $(id)?.classList.remove("active"); $(id)?.setAttribute("aria-pressed", "false"); });
+  ["new24-only", "hot-only", "apk-only", "score-only", "compat-only", "no-antifeatures-only", "tracker-free-only"].forEach((id) => { $(id)?.classList.remove("active"); $(id)?.setAttribute("aria-pressed", "false"); });
   state.visibleLimit = 24;
   renderFreshStrip();
   updateFilterUI();
@@ -1231,7 +1332,7 @@ function computeFiltered() {
   const q = $("search").value.trim();
   const userSort = $("sort")?.value || "featured";
   const sortBy = state.activeType === "trending" ? "trend" : (q && (userSort === "featured" || userSort === "score") ? "relevance" : userSort);
-  const base = state.activeType === "favorites" ? (watchlist ? watchlist.getItems() : []) : state.items;
+  const base = state.activeType === "favorites" ? (watchlist ? watchlist.getItems() : []) : state.activeType === "stack" ? (myStack ? myStack.resolveAll(state.items).map((x) => ({ ...x.item, _stack_upd: x.hasUpdate, _stack_tag: x.installedTag })) : []) : state.items;
   const hasHist = hasTrendHistory();
 
   const scoped = base.filter((a) => {
@@ -1256,7 +1357,8 @@ function computeFiltered() {
     if (state.apkOnly && !a.has_apk) return false;
     if (state.scoreOnly && Number(a.radar_score || 0) < 70) return false;
     if (state.compatOnly && deviceProfile && deviceProfile.checkCompatibility(a).status !== "compatible") return false;
-    if (state.trackerFreeOnly && !(a.exodus_status === "checked_clean" || a.no_internet_verified)) return false;
+    if (state.noAntiFeaturesOnly && Array.isArray(a.anti_features) && a.anti_features.length > 0) return false;
+    if (state.trackerFreeOnly && !((state.exodusActive && a.exodus_status === "checked_clean") || a.no_internet_verified)) return false;
     if (state.activeTopic && !(a.topics || []).includes(state.activeTopic)) return false;
     return true;
   });
@@ -1387,7 +1489,8 @@ function renderList() {
     const catObj = state.catMap.get(primaryCat);
     const catLabel = isEN ? primaryCat.replace(/-/g, " ") : (catObj?.label || primaryCat || "تطبيق");
     const rawDesc = !isEN && a.ar ? a.ar : (a.description || (isEN ? "Open-source project" : "مشروع مفتوح المصدر"));
-    const titleHtml = q && searchEngine ? searchEngine.highlightSafe(a.name, q) : esc(a.name);
+    const shownName = a.display_name || a.name;
+    const titleHtml = q && searchEngine ? searchEngine.highlightSafe(shownName, q) : esc(shownName);
     const descHtml = q && searchEngine ? searchEngine.highlightSafe(rawDesc, q) : esc(rawDesc);
     const sc = Number(a.radar_score || 0);
     const compat = !a.win && deviceProfile ? deviceProfile.checkCompatibility(a, isEN ? "en" : "ar") : null;
@@ -1397,7 +1500,10 @@ function renderList() {
     if (a._watch_has_update) signals.push(`<span class="sig-pill ok">تحديث: ${esc(a.tag)}</span>`);
     if (isNew) signals.push(`<span class="sig-pill ok">${ico("bolt", 11)} ${isEN ? "New 24h" : "جديد 24س"}</span>`);
     if (a.no_internet_verified) signals.push(`<span class="sig-pill ok">${ico("lock", 11)} ${isEN ? "Offline" : "بلا إنترنت"}</span>`);
-    if (a.exodus_status === "checked_clean") signals.push(`<span class="sig-pill ok">${ico("shield", 11)} ${isEN ? "0 Trackers" : "0 متتبّعات"}</span>`);
+    if (state.exodusActive && a.exodus_status === "checked_clean") signals.push(`<span class="sig-pill ok">${ico("shield", 11)} ${isEN ? "0 Trackers" : "0 متتبّعات"}</span>`);
+    if (Array.isArray(a.anti_features) && a.anti_features.length) signals.push(`<span class="sig-pill warn">${ico("alert", 11)} Anti-Features (${a.anti_features.length})</span>`);
+    if (a._stack_upd) signals.push(`<span class="sig-pill ok">${isEN ? "Update" : "تحديث متاح"}: ${esc(a.tag)}</span>`);
+    if (!a.win && !a.has_apk) signals.push(`<span class="sig-pill">${isEN ? "Engine / Lib" : "محرك / مكتبة"}</span>`);
     if (a.signature_changed_alert) signals.push(`<span class="sig-pill bad">${ico("alert", 11)} ${isEN ? "Cert changed" : "تغيّر التوقيع"}</span>`);
     if (Array.isArray(a.added_perms) && a.added_perms.length) signals.push(`<span class="sig-pill warn">+${a.added_perms.length} ${isEN ? "perms" : "أذونات"}</span>`);
     if (compat && compat.status === "incompatible") signals.push(`<span class="sig-pill bad">${esc(compat.text)}</span>`);
@@ -1435,7 +1541,9 @@ function renderList() {
       <div class="card-meta">
         <span class="chip">${esc(catLabel)}</span>
         <span class="stars-chip ltr"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>${esc(starTxt)}</span>
-        ${sc > 0 ? `<span class="score-mini ${scoreTier(sc)} ltr" title="Radar Score 3.0">${sc}</span>` : ""}
+        ${sc > 0 ? `<span class="score-mini ${scoreTier(sc)} ltr" title="Score 4.0 • Confidence ${Number(a.data_confidence || 0)}%">${sc}${a.data_confidence ? ` <small style="opacity:.65;font-weight:500">(${a.data_confidence}%)</small>` : ""}</span>` : ""}
+        ${!a.win && a.has_apk && safeUrl(a.html_url) !== "#" ? `<a class="obt-mini-btn" href="obtainium://add/${encodeURIComponent(safeUrl(a.html_url))}" title="فتح في Obtainium" aria-label="Obtainium">${ico("download", 14)}</a>` : ""}
+        <button type="button" class="stack-btn${myStack && myStack.has(a) ? " in-stack" : ""}" data-stack="${idx}" title="أضف إلى حزمتي (My Stack)" aria-label="My Stack">${ico("layers", 15)}</button>
         <button type="button" class="cmp-icon-btn${compared ? " selected" : ""}" data-cmp="${idx}" aria-label="إضافة للمقارنة" title="مقارنة">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
         </button>
@@ -1454,8 +1562,26 @@ function openOverlay(id) { $(id).classList.add("open"); document.body.classList.
 function closeOverlay(id) { $(id).classList.remove("open"); if (!document.querySelector(".overlay.open")) document.body.classList.remove("modal-open"); }
 
 /* Rich Application Intelligence Detail Sheet (Phases 4, 5, 6, 7) */
-function openDetail(item) {
+async function fetchFullDetailIfNeeded(item) {
+  if (!item || item.win || !item.slug) return item;
+  if (item.score_explanation && Array.isArray(item.assets) && item.assets.length > 0) return item;
+  if (state.detailCache.has(item.slug)) return state.detailCache.get(item.slug);
+  try {
+    const res = await fetch(`./api/v1/apps/${encodeURIComponent(item.slug)}.json`, { cache: "default" });
+    if (res.ok) {
+      const full = await res.json();
+      const merged = applyCuratedMeta({ ...item, ...full });
+      state.detailCache.set(item.slug, merged);
+      return merged;
+    }
+  } catch {}
+  return item;
+}
+
+async function openDetail(item) {
   if (!item) return;
+  item = await fetchFullDetailIfNeeded(item);
+  if (myStack && myStack.has(item)) myStack.markUpdated(item);
   if (watchlist && isFav(item)) {
     watchlist.markSeen(item);
     state.watchUpdates = watchlist.getUpdates();
@@ -1535,19 +1661,23 @@ function openDetail(item) {
 
   const perms = Array.isArray(item.permissions) ? item.permissions : [];
   const sensSet = new Set(Array.isArray(item.sensitive_perms) ? item.sensitive_perms : []);
+  const grpP = groupAndClassifyPermissions(perms);
+  const renderPermChip = (p) => {
+    const isSens = sensSet.has(p);
+    const ar = PERM_AR[p] ? `${PERM_AR[p]} (${p})` : p;
+    return `<span class="perm-chip${isSens ? " sens" : ""}">${esc(ar)}</span>`;
+  };
+  const fgChip = grpP.fgTypes.length
+    ? `<span class="perm-chip" title="${esc(grpP.fgTypes.join(", "))}">خدمات الخلفية (${grpP.fgTypes.length})</span>`
+    : "";
   const permsHtml = item.apk_inspected ? `
     <div class="sheet-section">
-      <h3>صلاحيات التطبيق الحقيقية (من فحص AndroidManifest.xml عن بُعد)</h3>
-      ${item.no_internet_verified
-        ? `<div class="clean-box" style="margin-top:4px"><span>🔒 أوفلاين حقيقي: التطبيق لا يطلب صلاحية الاتصال بالإنترنت (INTERNET) نهائيًا</span></div>`
-        : ""}
-      ${perms.length
-        ? `<div class="perm-list">${perms.map((p) => {
-            const isSens = sensSet.has(p);
-            const ar = PERM_AR[p] ? `${PERM_AR[p]} (${p})` : p;
-            return `<span class="perm-chip${isSens ? " sens" : ""}">${isSens ? "⚠️ " : ""}${esc(ar)}</span>`;
-          }).join("")}</div>`
-        : `<div style="font-size:0.78rem;color:var(--hot);margin-top:6px">✓ لا يطلب أي صلاحيات حساسة مسجلة في الـ Manifest.</div>`}
+      <h3>صلاحيات التطبيق (AndroidManifest.xml)</h3>
+      ${item.no_internet_verified ? `<div class="clean-box"><span>أوفلاين حقيقي: التطبيق لا يطلب صلاحية الاتصال بالإنترنت (INTERNET)</span></div>` : ""}
+      ${(grpP.standard.length || fgChip)
+        ? `<div class="perm-list">${grpP.standard.map(renderPermChip).join("")}${fgChip}</div>`
+        : `<div style="font-size:0.78rem;color:var(--ok);margin-block-start:6px">لا توجد صلاحيات قياسية مسجلة.</div>`}
+      ${grpP.other.length ? `<details class="perm-other-toggle"><summary class="chip-action">صلاحيات مخصّصة وأخرى (${grpP.other.length})</summary><div class="perm-list">${grpP.other.map(renderPermChip).join("")}</div></details>` : ""}
     </div>` : "";
 
   const certAlertHtml = item.signature_changed_alert
@@ -1613,7 +1743,7 @@ function openDetail(item) {
           </div>
           <div class="asset-meta">
             <span class="asset-size ltr">${esc(v.size_mb)} MB</span>
-            <a class="btn btn-primary" style="height:30px;padding:0 10px" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">تحميل</a>
+            <a class="btn btn-primary" style="height:30px;padding:0 10px" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">تحميل</a>
           </div>
         </div>`;
       }).join("")
@@ -1623,13 +1753,13 @@ function openDetail(item) {
   const subBadges = (item.subcategories || []).map((sid) => `<span class="badge steady">${esc(state.subcatMap.get(sid) || sid)}</span>`).join("");
   const starDeltaNote = Number(item.stars_7d || 0) > 0 ? ` (+${fmtNum(item.stars_7d)}/${item.stars_delta_days || 7}d)` : "";
   const storeBtnHtml = item.store_url && item.store_url.startsWith("https://")
-    ? `<a class="btn" href="${esc(safeUrl(item.store_url))}" target="_blank" rel="noopener">صفحة ${esc(item.store_source?.includes("F-Droid") ? "F-Droid" : "IzzyOnDroid")}</a>`
+    ? `<a class="btn" href="${esc(safeUrl(item.store_url))}" target="_blank" rel="noopener noreferrer">صفحة ${esc(item.store_source?.includes("F-Droid") ? "F-Droid" : "IzzyOnDroid")}</a>`
     : "";
-  const exodusBtnHtml = item.package_name
-    ? `<a class="btn" href="https://reports.exodus-privacy.eu.org/en/reports/search/${encodeURIComponent(item.package_name)}/" target="_blank" rel="noopener">فحص Exodus Privacy</a>`
+  const exodusBtnHtml = state.exodusActive && item.package_name
+    ? `<a class="btn" href="https://reports.exodus-privacy.eu.org/en/reports/search/${encodeURIComponent(item.package_name)}/" target="_blank" rel="noopener noreferrer">فحص Exodus Privacy</a>`
     : "";
   const homepageBtnHtml = item.homepage && item.homepage.startsWith("https://")
-    ? `<a class="btn" href="${esc(safeUrl(item.homepage))}" target="_blank" rel="noopener">الموقع الرسمي</a>`
+    ? `<a class="btn" href="${esc(safeUrl(item.homepage))}" target="_blank" rel="noopener noreferrer">الموقع الرسمي</a>`
     : "";
 
   const box = $("detail-content");
@@ -1649,14 +1779,15 @@ function openDetail(item) {
         <button type="button" class="icon-btn" id="detail-close" aria-label="إغلاق">×</button>
       </div>
       <p style="font-size:0.9rem;line-height:1.75;color:var(--text-soft)" dir="auto">${esc(winDesc)}</p>
+      <div class="anti-box"><strong>تنبيه Windows SmartScreen:</strong> العديد من البرامج مفتوحة المصدر لا تحمل شهادة توقيع مدفوعة من Microsoft، لذا قد يظهر تحذير SmartScreen عند التثبيت؛ تحقّق دائمًا من الرابط الرسمي وبصمة SHA-256 قبل التشغيل.</div>
       <div class="sheet-stats">
         <div class="mini-stat"><strong class="ltr">★ ${Number(item.stars || 0) > 0 ? Number(item.stars).toLocaleString("en-US") : "—"}</strong><span>نجوم</span></div>
         <div class="mini-stat"><strong class="ltr">${esc(item.license || "FOSS")}</strong><span>الترخيص</span></div>
         <div class="mini-stat"><strong class="ltr">${esc(item.language || "—")}</strong><span>اللغة</span></div>
       </div>
       <div class="btn-grid">
-        <a class="btn btn-primary" href="${esc(safeUrl(item.primary_url || item.html_url))}" target="_blank" rel="noopener">صفحة التحميل الرسمية</a>
-        <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">المصدر (${esc(forgeName)})</a>
+        <a class="btn btn-primary" href="${esc(safeUrl(item.primary_url || item.html_url))}" target="_blank" rel="noopener noreferrer">صفحة التحميل الرسمية</a>
+        <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener noreferrer">المصدر (${esc(forgeName)})</a>
         <button type="button" class="btn" id="d-cmp-toggle">${compared ? "في المقارنة" : "أضف للمقارنة"}</button>
         <button type="button" class="btn" id="d-share">مشاركة الرابط</button>
       </div>
@@ -1698,10 +1829,10 @@ function openDetail(item) {
       <div class="mini-stat"><strong class="ltr">${Number(item.data_confidence || 0)}/100</strong><span>ثقة البيانات</span></div>
     </div>
     <div class="btn-grid">
-      <a class="btn btn-primary" href="${esc(safeUrl(pickedDet.url || item.primary_url || item.html_url))}" target="_blank" rel="noopener">${item.has_apk ? (pickedDet.matchedDevice && pickedDet.abi ? `تحميل ${esc(pickedDet.abi)}` : "تحميل أفضل APK") : "فتح الإصدار"}</a>
-      <a class="btn" href="${esc(obtainiumUri)}" rel="noopener">فتح في Obtainium</a>
+      <a class="btn btn-primary" href="${esc(safeUrl(pickedDet.url || item.primary_url || item.html_url))}" target="_blank" rel="noopener noreferrer">${item.has_apk ? (pickedDet.matchedDevice && pickedDet.abi ? `تحميل ${esc(pickedDet.abi)}` : "تحميل أفضل APK") : "فتح الإصدار"}</a>
+      <a class="btn" href="${esc(obtainiumUri)}" rel="noopener noreferrer">فتح في Obtainium</a>
       <button type="button" class="btn" id="d-copy-obt">نسخ لـ Obtainium</button>
-      <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener">صفحة ${esc(forgeName)}</a>
+      <a class="btn" href="${esc(baseUrl)}" target="_blank" rel="noopener noreferrer">صفحة ${esc(forgeName)}</a>
       ${homepageBtnHtml}${storeBtnHtml}${exodusBtnHtml}
       <button type="button" class="btn" id="d-cmp-toggle">${compared ? "في المقارنة" : "أضف للمقارنة"}</button>
       ${staticAppUrl ? `<a class="btn" href="${esc(safeUrl(staticAppUrl))}">صفحة التطبيق (SEO)</a>` : ""}
@@ -1739,7 +1870,10 @@ function openDetail(item) {
 
     <div class="d-panel" data-dpanel="privacy" hidden>
       ${privacyHtml}
-      ${item.exodus_status === "checked_clean" ? `<div class="clean-box"><span>Exodus Privacy: لم يتم رصد أي متتبّعات (0 Trackers)</span></div>` : item.exodus_status === "checked_trackers" ? `<div class="anti-box"><strong>Exodus Privacy: ${esc(item.trackers_count)} متتبّع</strong><div style="font-size:0.74rem;margin-block-start:4px">${esc((item.trackers || []).join(" • "))}</div></div>` : `<div class="notes-box">تقرير المتتبّعات (Exodus Privacy): غير متاح حاليًا — لا يعني ذلك بالضرورة خلو التطبيق أو وجود متتبّعات.</div>`}
+      ${state.exodusActive
+        ? (item.exodus_status === "checked_clean" ? `<div class="clean-box"><span>Exodus Privacy: 0 متتبّعات</span></div>` : item.exodus_status === "checked_trackers" ? `<div class="anti-box"><strong>Exodus Privacy: ${esc(item.trackers_count)} متتبّع</strong><div style="font-size:0.74rem;margin-block-start:4px">${esc((item.trackers || []).join(" • "))}</div></div>` : "")
+        : ""}
+      <div class="notes-box"><strong>حالة سلامة الملف:</strong> ${esc(item.integrity_label_ar || item.integrity_status || "غير متاح حاليًا")}${item.hash_source ? ` <span class="ltr">(${esc(item.hash_source)})</span>` : ""}<br/><span style="font-size:0.73rem;color:var(--muted)">تنبيه: رادار المصادر المفتوحة يحلّل بيانات الإصدارات والـ Manifest والشهادات فقط، ولا يفحص ملفات APK ضد البرمجيات الخبيثة.</span></div>
       ${Array.isArray(item.source_conflicts) && item.source_conflicts.length ? `<div class="conflict-box"><strong>تعارضات بين المصادر (${item.source_conflicts.length}) — تم حفظ القيمتين للشفافية:</strong><ul class="expl-list">${item.source_conflicts.map((cf) => `<li class="ltr"><strong>${esc(cf.field)}</strong>: ${esc(cf.source_a)} (${esc(cf.value_a)}) ≠ ${esc(cf.source_b)} (${esc(cf.value_b)})</li>`).join("")}</ul></div>` : ""}
       ${Array.isArray(item.distribution_sources) && item.distribution_sources.length ? `<div class="notes-box"><strong>App DNA ومصادر التوزيع:</strong><div class="dna-grid"><div class="intel-cell"><div class="intel-k">مصادر التوزيع</div><div class="intel-v ltr">${esc(item.distribution_sources.join(" • "))}</div></div><div class="intel-cell"><div class="intel-k">حالة الصيانة</div><div class="intel-v ltr">${esc(item.maintenance_status || "unknown")}</div></div>${item.language ? `<div class="intel-cell"><div class="intel-k">لغة البرمجة</div><div class="intel-v ltr">${esc(item.language)}</div></div>` : ""}${item.classification_confidence ? `<div class="intel-cell"><div class="intel-k">ثقة التصنيف</div><div class="intel-v ltr">${Math.round(item.classification_confidence * 100)}%</div></div>` : ""}</div></div>` : ""}
       ${Array.isArray(item.integrity_warnings) && item.integrity_warnings.length ? `<div class="anti-box"><strong>تنبيهات سلامة البيانات (${item.integrity_warnings.length}):</strong><ul class="expl-list">${item.integrity_warnings.map((w) => `<li>${esc(w.message_ar)}</li>`).join("")}</ul></div>` : ""}
@@ -1796,7 +1930,7 @@ async function checkLatestLive(item) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rel = await res.json();
     const apks = (rel.assets || []).filter((a) => (a.name || "").toLowerCase().endsWith(".apk") && (a.browser_download_url || "").startsWith("https://"));
-    const apkHtml = apks.slice(0, 4).map((a) => `<div class="asset-row" style="margin-top:6px"><span class="asset-name ltr">${esc(a.name)}</span><div class="asset-meta"><span class="asset-size ltr">${((a.size || 0) / 1048576).toFixed(1)} MB</span><a class="btn btn-primary" style="height:28px;padding:0 9px" href="${esc(safeUrl(a.browser_download_url))}" target="_blank" rel="noopener">APK</a></div></div>`).join("");
+    const apkHtml = apks.slice(0, 4).map((a) => `<div class="asset-row" style="margin-top:6px"><span class="asset-name ltr">${esc(a.name)}</span><div class="asset-meta"><span class="asset-size ltr">${((a.size || 0) / 1048576).toFixed(1)} MB</span><a class="btn btn-primary" style="height:28px;padding:0 9px" href="${esc(safeUrl(a.browser_download_url))}" target="_blank" rel="noopener noreferrer">APK</a></div></div>`).join("");
     zone.innerHTML = `<div class="live-box"><strong style="color:var(--hot)">أحدث إصدار حي: <span class="ltr">${esc(rel.tag_name || "latest")}</span></strong> (${esc(fmtDate(rel.published_at))})${apkHtml}<div style="margin-top:8px" dir="auto">${esc((rel.body || "لا توجد ملاحظات إصدار.").slice(0, 700))}</div></div>`;
   } catch { zone.innerHTML = `<div class="live-box">تعذّر الفحص اللحظي حاليًا. تأكد من الإنترنت وجرّب تاني.</div>`; }
   finally { btn.disabled = false; btn.textContent = "فحص آخر إصدار الآن"; }
@@ -1908,6 +2042,9 @@ function bindEvents() {
     window.RadarI18N?.toggle();
     renderAlternativesShowcase();
     renderCoverageAnalytics();
+    renderAppOfTheWeek();
+    renderQuranSpotlight();
+    updateStackCounter();
     renderList();
   });
   $("sw-reload-btn")?.addEventListener("click", () => {
@@ -1921,6 +2058,18 @@ function bindEvents() {
     e.currentTarget.setAttribute("aria-pressed", String(state.compatOnly));
     if (state.compatOnly && !deviceProfile?.isActive()) { openOverlay("device-overlay"); toast("حدّد مواصفات جهازك أولًا"); }
     state.visibleLimit = 24; updateFilterUI(); renderList();
+  });
+  $("no-antifeatures-only")?.addEventListener("click", (e) => {
+    state.noAntiFeaturesOnly = !state.noAntiFeaturesOnly;
+    e.currentTarget.classList.toggle("active", state.noAntiFeaturesOnly);
+    e.currentTarget.setAttribute("aria-pressed", String(state.noAntiFeaturesOnly));
+    state.visibleLimit = 24; updateFilterUI(); renderList();
+  });
+  $("quran-browse-btn")?.addEventListener("click", () => {
+    state.liveMode = false; state.activeCat = "quran-apps"; state.activeSubcat = "all";
+    populateSubcategories(); ensureCategoryShardLoaded("quran-apps"); state.visibleLimit = 24;
+    renderCatTrigger(); renderCatsHub(); updateFilterUI(); renderList();
+    $("results-section")?.scrollIntoView({ behavior: "smooth" });
   });
   $("tracker-free-only")?.addEventListener("click", (e) => {
     state.trackerFreeOnly = !state.trackerFreeOnly;
@@ -2049,6 +2198,17 @@ function bindEvents() {
   $("list").addEventListener("click", (e) => {
     const fav = e.target.closest("[data-fav]");
     if (fav) { toggleFav(state.filtered[Number(fav.dataset.fav)]); return; }
+    const stk = e.target.closest("[data-stack]");
+    if (stk && myStack) {
+      const it = state.filtered[Number(stk.dataset.stack)];
+      if (it) {
+        const r = myStack.toggle(it);
+        updateStackCounter();
+        toast(r.added ? "تمت الإضافة إلى حزمتي (My Stack)" : "تمت الإزالة من حزمتي");
+        renderList();
+      }
+      return;
+    }
     const cmp = e.target.closest("[data-cmp]");
     if (cmp) { toggleCompare(state.filtered[Number(cmp.dataset.cmp)]); return; }
     const cp = e.target.closest("[data-copy]");
@@ -2279,7 +2439,8 @@ async function loadData(silent = false, autoMode = false) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const res = await fetch(`./apps.json?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+    let res = await fetch(`./index.min.json?t=${Date.now()}`, { cache: "default", signal: ctrl.signal }).catch(() => null);
+    if (!res || !res.ok) res = await fetch(`./apps.json?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     state.offline = res.headers.get("X-Radar-Offline") === "1" || !navigator.onLine;
     const data = await res.json();
@@ -2290,7 +2451,11 @@ async function loadData(silent = false, autoMode = false) {
       return;
     }
     const rawAndroid = Array.isArray(data.apps) ? data.apps : [];
-    state.androidItems = rawAndroid.map((a) => applyCuratedMeta(a));
+    state.androidItems = rawAndroid.map((a) => applyCuratedMeta(unpackMinRecord(a)));
+    state.appOfTheWeek = data.app_of_the_week || null;
+    state.digestUrl = data.digest_url || "./digest/";
+    state.exodusActive = Number(data.stats?.exodus_checked_count || 0) > 0;
+    if ($("tracker-free-only")) $("tracker-free-only").textContent = state.exodusActive ? "0 متتبّعات / بلا إنترنت" : "بلا صلاحية إنترنت";
     state.items = [...state.androidItems, ...state.windowsItems];
     state.categories = Array.isArray(data.categories) ? data.categories : [];
     state.groups = Array.isArray(data.groups) ? data.groups : [];

@@ -1,0 +1,71 @@
+name: Submit App Automation
+
+on:
+  issues:
+    types: [labeled, opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  validate-and-open-pr:
+    if: contains(github.event.issue.labels.*.name, 'submit-app')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Issue, Check Duplicate & Forge Reachability, Update categories.json
+        id: proc
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request
+          body = os.environ.get("ISSUE_BODY", "")
+          m_repo = re.search(r"https://(github\.com|gitlab\.com|codeberg\.org)/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", body)
+          if not m_repo:
+              print("No valid GitHub/GitLab/Codeberg HTTPS URL found in issue.", file=sys.stderr)
+              sys.exit(1)
+          host, slug = m_repo.group(1), m_repo.group(2).rstrip("/").removesuffix(".git")
+          repo_ref = slug if host == "github.com" else f"https://{host}/{slug}"
+          # Reachability check
+          req = urllib.request.Request(f"https://{host}/{slug}", method="HEAD", headers={"User-Agent": "open-android-radar-submit/13.0"})
+          with urllib.request.urlopen(req, timeout=12) as r:
+              if r.status >= 400:
+                  print(f"Repository unreachable: HTTP {r.status}", file=sys.stderr)
+                  sys.exit(1)
+          cfg = json.load(open("categories.json", encoding="utf-8"))
+          all_pins = {p.lower() for c in cfg["categories"] for p in c.get("pinned", [])}
+          if repo_ref.lower() in all_pins:
+              print(f"Already pinned: {repo_ref}", file=sys.stderr)
+              sys.exit(1)
+          # Match requested category ID or default to dev-android-tools
+          cat_ids = [c["id"] for c in cfg["categories"]]
+          chosen = next((cid for cid in cat_ids if cid in body.lower()), "dev-android-tools")
+          for c in cfg["categories"]:
+              if c["id"] == chosen:
+                  c["pinned"].append(repo_ref)
+                  break
+          open("categories.json", "w", encoding="utf-8", newline="\n").write(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"repo_ref={repo_ref}\n")
+              out.write(f"category={chosen}\n")
+          PY
+      - name: Open Validated PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          REPO_REF: ${{ steps.proc.outputs.repo_ref }}
+          CAT_ID: ${{ steps.proc.outputs.category }}
+        run: |
+          BRANCH="submit-app-${ISSUE_NUM}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add categories.json
+          git commit -m "Add ${REPO_REF} to ${CAT_ID} (closes #${ISSUE_NUM})"
+          git push origin "$BRANCH"
+          gh pr create --title "Add ${REPO_REF} (${CAT_ID})" --body "Automated validated submission from #${ISSUE_NUM}. Checked forge reachability, HTTPS URL, and duplicate prevention." --head "$BRANCH"

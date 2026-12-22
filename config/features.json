@@ -1,0 +1,25 @@
+{
+  "version": "13.0.0",
+  "flags": {
+    "exodus_enrichment": true,
+    "anti_features": true,
+    "tiered_refresh": true,
+    "circuit_breaker": true,
+    "provenance": true,
+    "checksum_verify": true,
+    "score_v4": true,
+    "badges_svg": true,
+    "per_app_feeds": true,
+    "weekly_digest": true,
+    "static_api_v1": true,
+    "my_stack": true,
+    "app_of_the_week": true,
+    "index_min": true,
+    "og_png": true,
+    "real_en_index": true,
+    "paginated_app_dir": true,
+    "sitemap_index": true,
+    "status_json": true,
+    "quran_spotlight": true
+  }
+}
