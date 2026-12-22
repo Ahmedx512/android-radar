@@ -139,6 +139,7 @@ type DedupCatalog struct {
 	byRepo    map[string]int
 	byGHID    map[int64]int
 	byWeb     map[string]int
+	byCert    map[string]int
 	DupCounts map[string]int
 }
 
@@ -148,13 +149,19 @@ func newDedupCatalog() *DedupCatalog {
 		byRepo:    make(map[string]int, 4096),
 		byGHID:    make(map[int64]int, 2048),
 		byWeb:     make(map[string]int, 2048),
+		byCert:    make(map[string]int, 2048),
 		DupCounts: make(map[string]int),
 	}
 }
 
 func (d *DedupCatalog) findMatch(cand OutputItem) (int, bool) {
-	if pkg := strings.ToLower(strings.TrimSpace(cand.PackageName)); pkg != "" {
+	if pkg := normalizePackageKey(cand.PackageName); pkg != "" {
 		if idx, ok := d.byPkg[pkg]; ok {
+			return idx, true
+		}
+	}
+	if cand.CertSHA256 != "" && cand.PackageName != "" {
+		if idx, ok := d.byCert[cand.CertSHA256+"|"+normalizePackageKey(cand.PackageName)]; ok {
 			return idx, true
 		}
 	}
@@ -190,8 +197,11 @@ func (d *DedupCatalog) findMatch(cand OutputItem) (int, bool) {
 
 func (d *DedupCatalog) indexItem(idx int) {
 	it := d.Items[idx]
-	if pkg := strings.ToLower(strings.TrimSpace(it.PackageName)); pkg != "" {
+	if pkg := normalizePackageKey(it.PackageName); pkg != "" {
 		d.byPkg[pkg] = idx
+	}
+	if it.CertSHA256 != "" && it.PackageName != "" {
+		d.byCert[it.CertSHA256+"|"+normalizePackageKey(it.PackageName)] = idx
 	}
 	if it.GitHubID > 0 {
 		d.byGHID[it.GitHubID] = idx
@@ -220,16 +230,33 @@ func (d *DedupCatalog) AddOrMerge(cand OutputItem, candSource string, nowISO str
 			curSource = staticForgeLabel(cur.SourceForge)
 		}
 
-		// Record genuine conflicts instead of silently overwriting!
-		recordConflictIfDiff(&cur.SourceConflicts, "license", curSource, cur.License, candSource, cand.License, nowISO)
-		if cur.MinSDK > 0 && cand.MinSDK > 0 && cur.MinSDK != cand.MinSDK {
-			recordConflictIfDiff(&cur.SourceConflicts, "min_sdk", curSource, fmt.Sprintf("API %d", cur.MinSDK), candSource, fmt.Sprintf("API %d", cand.MinSDK), nowISO)
+		sameStore := strings.EqualFold(curSource, candSource) || (strings.Contains(curSource, candSource) && candSource != "")
+		isArchiveCand := strings.EqualFold(candSource, "F-Droid Archive")
+		if !sameStore && !isArchiveCand {
+			licA, licB := normalizeSPDX(cur.License), normalizeSPDX(cand.License)
+			if licA != "" && licB != "" && !strings.EqualFold(licA, licB) {
+				recordConflictIfDiff(&cur.SourceConflicts, "license", curSource, licA, candSource, licB, nowISO)
+			}
+			if cur.MinSDK > 0 && cand.MinSDK > 0 && (cur.MinSDK-cand.MinSDK >= 2 || cand.MinSDK-cur.MinSDK >= 2) {
+				recordConflictIfDiff(&cur.SourceConflicts, "min_sdk", curSource, fmt.Sprintf("API %d", cur.MinSDK), candSource, fmt.Sprintf("API %d", cand.MinSDK), nowISO)
+			}
+			pA, pB := normalizePackageKey(cur.PackageName), normalizePackageKey(cand.PackageName)
+			if pA != "" && pB != "" && pA != pB {
+				recordConflictIfDiff(&cur.SourceConflicts, "package_name", curSource, cur.PackageName, candSource, cand.PackageName, nowISO)
+			}
 		}
-		if cur.PackageName != "" && cand.PackageName != "" && !strings.EqualFold(cur.PackageName, cand.PackageName) {
-			recordConflictIfDiff(&cur.SourceConflicts, "package_name", curSource, cur.PackageName, candSource, cand.PackageName, nowISO)
+		if sourcePriority(candSource) > sourcePriority(curSource) {
+			if cand.License != "" {
+				cur.License = normalizeSPDX(cand.License)
+				setProvenance(cur, "license", candSource, nowISO)
+			}
+			if cand.MinSDK > 0 {
+				cur.MinSDK = cand.MinSDK
+				setProvenance(cur, "min_sdk", candSource, nowISO)
+			}
 		}
-		if cur.Tag != "" && cand.Tag != "" && !strings.EqualFold(strings.TrimPrefix(cur.Tag, "v"), strings.TrimPrefix(cand.Tag, "v")) {
-			recordConflictIfDiff(&cur.SourceConflicts, "version", curSource, cur.Tag, candSource, cand.Tag, nowISO)
+		if cur.StoreTitle == "" && cand.StoreTitle != "" {
+			cur.StoreTitle = cand.StoreTitle
 		}
 
 		// Merge complementary fields without losing source attribution
@@ -387,7 +414,9 @@ func storeRecordToOutputItem(rec StoreCatalogRecord, cats []CategoryConfig, catB
 		Type:                "app",
 		HasRelease:          rec.VersionName != "" || hasAPK,
 		HasAPK:              hasAPK,
-		License:             rec.License,
+		License:             normalizeSPDX(rec.License),
+		StoreTitle:          rec.Name,
+		VersionReliable:     true,
 		Topics:              rec.StoreCategories,
 		Tag:                 rec.VersionName,
 		VersionName:         rec.VersionName,
@@ -454,6 +483,20 @@ func storeRecordToOutputItem(rec StoreCatalogRecord, cats []CategoryConfig, catB
 	it.Categories = cl.AllCategories
 	it.ClassificationConfidence = cl.Confidence
 	it.Subcategories = assignSubcategories(&ghRepo{Name: it.Name, Description: it.Description, Topics: it.Topics}, it.Categories, catByID)
+	setProvenance(&it, "version", rec.StoreSource, nowISO)
+	if it.License != "" {
+		setProvenance(&it, "license", rec.StoreSource, nowISO)
+	}
+	if it.MinSDK > 0 {
+		setProvenance(&it, "min_sdk", rec.StoreSource, nowISO)
+	}
+	if len(it.APKABIs) > 0 {
+		setProvenance(&it, "abis", rec.StoreSource, nowISO)
+	}
+	if it.PrimarySHA256 != "" {
+		it.HashSource = "store_index"
+		setProvenance(&it, "hash", rec.StoreSource, nowISO)
+	}
 	return it, true, ""
 }
 

@@ -870,3 +870,13 @@ html.lite-mode .card::before, html.lite-mode .card::after { display: none !impor
 .dna-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px; margin-block-start: 8px; }
 .badge.maint-archived { color: var(--muted); border-color: var(--line-strong); background: var(--surface-3); }
 .badge.maint-low { color: var(--warn); border-color: rgba(255, 188, 67, 0.35); background: rgba(255, 188, 67, 0.08); }
+
+/* ---- v13 Additions: My Stack, App of the Week, SSR Grid, Permission Groups ---- */
+.aotw-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: radial-gradient(circle at top, var(--accent-soft), var(--surface-2) 70%); }
+.aotw-meta { flex: 1; min-inline-size: 220px; }
+.ssr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; }
+.obt-mini-btn { inline-size: 32px; block-size: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.obt-mini-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.stack-btn { inline-size: 34px; block-size: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; position: relative; z-index: 2; }
+.stack-btn.in-stack, .stack-btn:hover { color: var(--ok); background: var(--ok-soft); }
+.perm-other-toggle { margin-block-start: 8px; }

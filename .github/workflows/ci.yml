@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - v13
 
 permissions:
   contents: read
@@ -13,35 +14,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
           cache: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Go vet, race tests & build
+      - name: Go format, vet, race tests, fuzz seeds & build
         run: |
+          test -z "$(gofmt -l .)"
           go vet ./...
           go test -race -v ./...
+          go test -run=Fuzz -v ./...
           go build -trimpath -ldflags="-s -w" -o /tmp/radar-engine .
-
       - name: Frontend syntax & Node unit tests
         run: |
           for f in app.js sw.js js/*.js js/fx/*.js; do
             node --check "$f"
           done
-          node --test tests/frontend.test.mjs
-
+          node --test tests/
       - name: Search Intelligence Unit Tests (mandatory)
         run: |
           python3 tests/search_benchmark.py --unit

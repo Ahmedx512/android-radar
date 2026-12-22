@@ -10,6 +10,7 @@ type ScoreExplanation struct {
 	Profile        string   `json:"profile"`
 	ProfileLabelAR string   `json:"profile_label_ar"`
 	ProfileLabelEN string   `json:"profile_label_en"`
+	PrivacyDropped bool     `json:"privacy_axis_dropped,omitempty"`
 	Strengths      []string `json:"strengths,omitempty"`
 	Weaknesses     []string `json:"weaknesses,omitempty"`
 	MissingData    []string `json:"missing_data,omitempty"`
@@ -57,7 +58,7 @@ func detectScoringProfile(it OutputItem) (profile, labelAR, labelEN string) {
 	if catSet["quran-apps"] || catSet["islamic-apps"] || catSet["quran-tech-engines"] {
 		return "quran_islamic", "تطبيقات ومحركات إسلامية", "Quranic & Islamic Software"
 	}
-	if catSet["local-ai"] || (it.Type == "engine" && (strings.Contains(blob, "llm") || strings.Contains(blob, "whisper") || strings.Contains(blob, "model") || strings.Contains(blob, "asr"))) {
+	if catSet["local-ai"] || catSet["ai-engines-ml"] || (it.Type == "engine" && (strings.Contains(blob, "llm") || strings.Contains(blob, "whisper") || strings.Contains(blob, "model") || strings.Contains(blob, "asr"))) {
 		return "ai_engine", "محركات ذكاء اصطناعي", "AI Engines"
 	}
 	if catSet["dev-android-tools"] || catSet["re-tools"] || catSet["reverse-engineering"] {
@@ -72,14 +73,12 @@ func detectScoringProfile(it OutputItem) (profile, labelAR, labelEN string) {
 	return "android_app", "تطبيقات أندرويد", "Android Applications"
 }
 
-type profileWeights struct {
-	maint, rel, inst, doc, comm, pop, priv float64
-}
+type profileWeights struct{ maint, rel, inst, doc, comm, pop, priv float64 }
 
 func getProfileWeights(profile string) profileWeights {
 	switch profile {
 	case "quran_islamic":
-		return profileWeights{0.24, 0.20, 0.16, 0.12, 0.08, 0.08, 0.12}
+		return profileWeights{0.25, 0.20, 0.16, 0.12, 0.08, 0.07, 0.12}
 	case "ai_engine":
 		return profileWeights{0.28, 0.18, 0.06, 0.20, 0.14, 0.10, 0.04}
 	case "dev_tool":
@@ -87,7 +86,7 @@ func getProfileWeights(profile string) profileWeights {
 	case "library_framework", "other_tech":
 		return profileWeights{0.28, 0.18, 0.00, 0.24, 0.16, 0.14, 0.00}
 	default:
-		return profileWeights{0.22, 0.18, 0.18, 0.10, 0.08, 0.10, 0.14}
+		return profileWeights{0.23, 0.18, 0.18, 0.10, 0.09, 0.09, 0.13}
 	}
 }
 
@@ -119,7 +118,7 @@ func safeDaysSince(iso string, now time.Time) (int, string) {
 	return days, "ok"
 }
 
-func computeRadarScoreV3(item OutputItem, closed90, opened90 int, hasIssueStats bool, now time.Time) (int, string, ScoreBreakdown, string, ScoreExplanation, int) {
+func computeRadarScoreV4(item OutputItem, closed90, opened90 int, hasIssueStats bool, now time.Time) (int, string, ScoreBreakdown, string, ScoreExplanation, int) {
 	profile, pAR, pEN := detectScoringProfile(item)
 	w := getProfileWeights(profile)
 	var bd ScoreBreakdown
@@ -131,18 +130,34 @@ func computeRadarScoreV3(item OutputItem, closed90, opened90 int, hasIssueStats 
 	if refStatus != "ok" && relStatus == "ok" {
 		refDays, refStatus = relDays, "ok"
 	}
-
-	if refStatus == "future" || relStatus == "future" {
+	if item.MaintenanceStatus == "archived" {
 		bd.Maintenance = 15
-		expl.Penalties = append(expl.Penalties, "تاريخ إصدار أو نشاط مستقبلي غير منطقي (تم استبعاده من نقاط الحداثة)")
+		expl.Penalties = append(expl.Penalties, "المشروع مؤرشف أو متوقف التحديث")
+	} else if refStatus == "future" || relStatus == "future" {
+		bd.Maintenance = 10
+		expl.Penalties = append(expl.Penalties, "تاريخ إصدار أو نشاط مستقبلي غير منطقي")
 	} else if refStatus == "missing" {
-		bd.Maintenance = 30
-		expl.MissingData = append(expl.MissingData, "تاريخ آخر نشاط أو commit غير متاح")
+		bd.Maintenance = 25
+		expl.MissingData = append(expl.MissingData, "تاريخ آخر نشاط غير متاح")
 	} else if hasIssueStats {
 		bd.Maintenance = healthScore(refDays, closed90, opened90)
 	} else {
-		bd.Maintenance = healthScore(refDays, 0, 0)
-		expl.MissingData = append(expl.MissingData, "معدل إغلاق المشاكل خلال 90 يومًا غير مفحوص بعد")
+		m := 16
+		switch {
+		case refDays <= 30:
+			m = 82
+		case refDays <= 90:
+			m = 66
+		case refDays <= 180:
+			m = 48
+		case refDays <= 365:
+			m = 32
+		}
+		if len(item.ReleaseHistory) >= 3 {
+			m += 8
+		}
+		bd.Maintenance = clamp0to100(m)
+		expl.MissingData = append(expl.MissingData, "معدل إغلاق المشاكل خلال 90 يومًا غير متاح بعد")
 	}
 	if bd.Maintenance >= 80 {
 		expl.Strengths = append(expl.Strengths, "صيانة ونشاط برمجي حديث ومستمر")
@@ -150,190 +165,221 @@ func computeRadarScoreV3(item OutputItem, closed90, opened90 int, hasIssueStats 
 		expl.Weaknesses = append(expl.Weaknesses, "بطء واضح في التحديثات أو توقف النشاط")
 	}
 
-	relScore := 35
+	relScore := 25
 	isAppProfile := profile == "android_app" || profile == "quran_islamic" || item.HasAPK
 	switch {
 	case item.HasRelease && !item.Prerelease && len(item.Assets) > 0:
-		relScore = 88
+		relScore = 76
 	case item.HasRelease && !item.Prerelease:
-		relScore = 74
-	case item.HasRelease && item.Prerelease && len(item.Assets) > 0:
 		relScore = 62
-	case item.HasRelease:
+	case item.HasRelease && item.Prerelease && len(item.Assets) > 0:
 		relScore = 50
+	case item.HasRelease:
+		relScore = 40
 	case !isAppProfile:
-		relScore = 65
+		relScore = 58
 	}
-	if item.ReleaseNotes != "" && relScore < 100 {
+	if item.ReleaseNotes != "" {
 		relScore += 8
 	}
-	if item.IntegrityStatus == "verified" {
-		relScore = clamp0to100(relScore + 6)
-		expl.Strengths = append(expl.Strengths, "سلامة بصمة الشهادة متطابقة مع الإصدار السابق")
-	} else if item.IntegrityStatus == "mismatch" {
-		relScore = clamp0to100(relScore - 35)
+	if len(item.ReleaseHistory) >= 3 {
+		relScore += 6
+	}
+	if item.IntegrityStatus == "cert_matches_previous" || item.IntegrityStatus == "published_hash_matches" {
+		relScore += 10
+		expl.Strengths = append(expl.Strengths, "سلامة الشهادة أو ملف التحقق مطابقة")
+	} else if item.IntegrityStatus == "hash_mismatch" || item.IntegrityStatus == "mismatch" {
+		relScore -= 40
 		expl.Penalties = append(expl.Penalties, "عدم تطابق في بصمة الملف أو شهادة التوقيع")
 	}
 	if item.AssetRemovedAlert {
-		relScore = clamp0to100(relScore - 25)
+		relScore -= 25
 		expl.Penalties = append(expl.Penalties, "تمت إزالة ملف APK كان موجودًا في إصدار سابق")
 	}
 	if relStatus == "future" {
-		relScore = clamp0to100(relScore - 25)
+		relScore -= 25
 	}
 	if item.SignatureChanged {
-		relScore = clamp0to100(relScore - 20)
+		relScore -= 25
 		expl.Penalties = append(expl.Penalties, "تغيّرت شهادة توقيع الـ APK عن الإصدار السابق")
 	}
 	bd.ReleaseReliability = clamp0to100(relScore)
 
-	inst := 70
+	inst := 65
 	if isAppProfile {
-		inst = 15
+		inst = 10
 		if item.HasAPK {
-			inst += 48
+			inst += 44
 			expl.Strengths = append(expl.Strengths, "ملف APK جاهز للتثبيت المباشر")
 		} else {
 			expl.Weaknesses = append(expl.Weaknesses, "لا يوجد ملف APK مباشر في الإصدار")
-			expl.Improvements = append(expl.Improvements, "إضافة ملف APK مبني وموقّع داخل Releases")
 		}
 		if len(item.APKABIs) > 0 {
-			inst += 12
+			inst += 14
 		}
 		if len(item.APKVariants) > 0 || item.StoreSource != "" {
-			inst += 10
+			inst += 12
 		}
 		if item.PackageName != "" {
-			inst += 7
+			inst += 10
 		}
 		if item.MinSDK > 0 {
-			inst += 8
+			inst += 10
 		}
 	} else if item.HasRelease {
-		inst = 82
+		inst = 76
 	}
 	bd.InstallReadiness = clamp0to100(inst)
 
-	doc := 20
+	doc := 12
 	descLen := len(strings.TrimSpace(item.Description))
-	if descLen >= 25 {
-		doc += 28
-	} else if descLen >= 10 {
-		doc += 15
+	if descLen >= 40 {
+		doc += 26
+	} else if descLen >= 15 {
+		doc += 16
 	} else {
 		expl.Weaknesses = append(expl.Weaknesses, "الوصف مختصر جدًا أو مفقود")
-		expl.Improvements = append(expl.Improvements, "إضافة وصف واضح يحدد وظيفة المشروع")
 	}
-	if item.License != "" {
-		doc += 24
-		expl.Strengths = append(expl.Strengths, "رخصة مفتوحة المصدر واضحة ("+item.License+")")
+	if isOSILicense(item.License) {
+		doc += 26
+		expl.Strengths = append(expl.Strengths, "رخصة OSI معتمدة ("+normalizeSPDX(item.License)+")")
+	} else if item.License != "" {
+		doc += 16
 	} else {
 		expl.MissingData = append(expl.MissingData, "رخصة المصدر المفتوح غير محددة")
-		expl.Improvements = append(expl.Improvements, "إضافة ملف LICENSE واضح للمستودع")
 	}
-	if len(item.Topics) >= 2 {
+	if len(item.Topics) >= 3 {
 		doc += 12
-	} else if len(item.Topics) == 1 {
+	} else if len(item.Topics) >= 1 {
 		doc += 6
 	}
 	if item.ReleaseNotes != "" {
-		doc += 8
+		doc += 10
 	}
 	if item.Homepage != "" {
 		doc += 8
 	}
+	if len(item.Screenshots) > 0 {
+		doc += 6
+	}
 	bd.Documentation = clamp0to100(doc)
 
-	comm := 35
-	if item.StoreSource != "" {
+	comm := 22
+	if item.StoreSource != "" && item.StoreSource != "F-Droid Archive" {
 		comm += 22
 		expl.Strengths = append(expl.Strengths, "مدرج في مصدر توزيع معروف ("+item.StoreSource+")")
 	}
+	if item.ContributorsCount >= 20 {
+		comm += 24
+	} else if item.ContributorsCount >= 5 {
+		comm += 16
+	} else if item.ContributorsCount >= 2 {
+		comm += 8
+	}
 	if hasIssueStats {
 		if opened90 == 0 {
-			comm += 18
+			comm += 14
 		} else {
-			closeRate := float64(closed90) / float64(opened90)
-			if closeRate >= 0.8 {
-				comm += 28
-				expl.Strengths = append(expl.Strengths, "استجابة ممتازة لإغلاق البلاغات والمشاكل")
-			} else if closeRate >= 0.5 {
-				comm += 18
-			} else if closeRate >= 0.2 {
+			r := float64(closed90) / float64(opened90)
+			if r >= 0.8 {
+				comm += 24
+			} else if r >= 0.5 {
+				comm += 16
+			} else if r >= 0.25 {
 				comm += 8
-			} else {
-				expl.Weaknesses = append(expl.Weaknesses, "تراكم مشاكل مفتوحة بنسبة إغلاق منخفضة")
 			}
 		}
-	} else {
-		comm += 10
 	}
-	if item.License != "" {
-		comm += 10
+	if isOSILicense(item.License) {
+		comm += 8
 	}
 	bd.Community = clamp0to100(comm)
 
-	popStars := int(math.Round(math.Log10(float64(item.Stars+1)) * 18.0))
-	if popStars > 72 {
-		popStars = 72
-	}
-	popForks := int(math.Round(math.Log10(float64(item.Forks+1)) * 9.0))
-	if popForks > 28 {
-		popForks = 28
-	}
+	popStars := minInt(72, int(math.Round(math.Log10(float64(item.Stars+1))*18.0)))
+	popForks := minInt(28, int(math.Round(math.Log10(float64(item.Forks+1))*9.0)))
 	bd.Popularity = clamp0to100(popStars + popForks)
 
-	priv := 50
-	if item.ExodusStatus == "checked_clean" {
-		priv += 30
-		expl.Strengths = append(expl.Strengths, "تم فحصه عبر Exodus Privacy: 0 متتبّعات")
-	} else if item.ExodusStatus == "checked_trackers" {
-		if item.TrackersCount >= 5 {
-			priv -= 30
-			expl.Weaknesses = append(expl.Weaknesses, "يحتوي على متتبّعات مسجلة حسب Exodus Privacy")
-		} else {
-			priv -= 15
-		}
+	hasExodus := item.ExodusStatus == "checked_clean" || item.ExodusStatus == "checked_trackers"
+	hasStorePrivacy := item.StoreSource != "" && (strings.Contains(item.StoreSource, "F-Droid") || strings.Contains(item.StoreSource, "Izzy"))
+	hasPrivacyEvidence := hasExodus || hasStorePrivacy || item.APKInspected || len(item.AntiFeatures) > 0
+	if !hasPrivacyEvidence {
+		w.priv = 0
+		bd.Privacy = 0
+		expl.PrivacyDropped = true
+		expl.MissingData = append(expl.MissingData, "لا تتوفر بيانات خصوصية (تم إعادة توزيع الأوزان بدون افتراض 50)")
 	} else {
-		expl.MissingData = append(expl.MissingData, "تقرير المتتبّعات (Exodus Privacy) غير متاح حاليًا")
+		priv := 64
+		if item.ExodusStatus == "checked_clean" {
+			priv += 22
+			expl.Strengths = append(expl.Strengths, "تم فحصه عبر Exodus Privacy: 0 متتبّعات")
+		} else if item.ExodusStatus == "checked_trackers" {
+			if item.TrackersCount >= 5 {
+				priv -= 35
+			} else {
+				priv -= 18
+			}
+		}
+		if item.NoInternetVerified {
+			priv += 16
+			expl.Strengths = append(expl.Strengths, "لا يطلب صلاحية الإنترنت (مفحوص من الـ Manifest)")
+		}
+		if hasStorePrivacy && len(item.AntiFeatures) == 0 {
+			priv += 12
+		}
+		if len(item.AntiFeatures) > 0 {
+			pen := 0
+			for _, af := range item.AntiFeatures {
+				if af == "Tracking" || af == "Ads" || af == "KnownVuln" {
+					pen += 18
+				} else {
+					pen += 10
+				}
+			}
+			priv -= minInt(45, pen)
+			expl.Penalties = append(expl.Penalties, "تنبيهات خصوصية (Anti-Features): "+strings.Join(item.AntiFeatures, ", "))
+		}
+		if len(item.AddedPerms) > 0 {
+			priv -= 12
+		}
+		bd.Privacy = clamp0to100(priv)
 	}
-	if item.NoInternetVerified {
-		priv += 15
-		expl.Strengths = append(expl.Strengths, "مفحوص من الـ Manifest: لا يطلب صلاحية الإنترنت")
-	}
-	if len(item.AntiFeatures) > 0 {
-		priv -= minInt(25, len(item.AntiFeatures)*10)
-		expl.Penalties = append(expl.Penalties, "توجد تنبيهات خصوصية (Anti-Features) مسجلة")
-	}
-	if len(item.AddedPerms) > 0 {
-		priv -= 10
-		expl.Penalties = append(expl.Penalties, "أضاف الإصدار الجديد أذونات لم تكن موجودة سابقًا")
-	}
-	if item.APKInspected && len(item.SensitivePerms) <= 2 {
-		priv += 5
-	}
-	bd.Privacy = clamp0to100(priv)
 
 	conf := item.SourceConfidence.Score
 	if conf <= 0 {
 		conf = 40
 	}
+	conf = clamp0to100(conf)
 
 	totalW := w.maint + w.rel + w.inst + w.doc + w.comm + w.pop + w.priv
-	weighted := (float64(bd.Maintenance)*w.maint + float64(bd.ReleaseReliability)*w.rel + float64(bd.InstallReadiness)*w.inst + float64(bd.Documentation)*w.doc + float64(bd.Community)*w.comm + float64(bd.Popularity)*w.pop + float64(bd.Privacy)*w.priv) / totalW
-	composite := clamp0to100(int(math.Round(weighted)))
+	if totalW <= 0 {
+		totalW = 1
+	}
+	composite := clamp0to100(int(math.Round((float64(bd.Maintenance)*w.maint + float64(bd.ReleaseReliability)*w.rel + float64(bd.InstallReadiness)*w.inst + float64(bd.Documentation)*w.doc + float64(bd.Community)*w.comm + float64(bd.Popularity)*w.pop + float64(bd.Privacy)*w.priv) / totalW)))
+
+	if item.Stars < 10 && conf < 80 && composite > 70 {
+		composite = 70
+		expl.Penalties = append(expl.Penalties, "تم تحديد سقف التقييم عند 70 لأن النجوم < 10 وثقة البيانات < 80")
+	}
 
 	scoreLabel := "ناشئ"
 	switch {
 	case composite >= 80:
-		scoreLabel = "ممتاز"
+		if bd.Maintenance >= 80 && conf >= 80 {
+			scoreLabel = "ممتاز"
+		} else {
+			scoreLabel = "قوي"
+			expl.Penalties = append(expl.Penalties, "تقييم «ممتاز» يتطلب صحة صيانة ≥ 80 وثقة بيانات ≥ 80")
+		}
 	case composite >= 65:
 		scoreLabel = "قوي"
 	case composite >= 45:
 		scoreLabel = "جيد"
 	}
+
 	healthLabel := "بطيء التحديث"
 	switch {
+	case item.MaintenanceStatus == "archived":
+		healthLabel = "مؤرشف"
 	case refStatus == "future":
 		healthLabel = "تاريخ غير منطقي"
 	case bd.Maintenance >= 75:
@@ -347,9 +393,13 @@ func computeRadarScoreV3(item OutputItem, closed90, opened90 int, hasIssueStats 
 	expl.Strengths = trimSlice(expl.Strengths, 4)
 	expl.Weaknesses = trimSlice(expl.Weaknesses, 3)
 	expl.MissingData = trimSlice(expl.MissingData, 3)
-	expl.Penalties = trimSlice(expl.Penalties, 3)
+	expl.Penalties = trimSlice(expl.Penalties, 4)
 	expl.Improvements = trimSlice(expl.Improvements, 3)
-	return composite, scoreLabel, bd, healthLabel, expl, clamp0to100(conf)
+	return composite, scoreLabel, bd, healthLabel, expl, conf
+}
+
+func computeRadarScoreV3(item OutputItem, closed90, opened90 int, hasIssueStats bool, now time.Time) (int, string, ScoreBreakdown, string, ScoreExplanation, int) {
+	return computeRadarScoreV4(item, closed90, opened90, hasIssueStats, now)
 }
 
 func computeDiscoveryTags(it OutputItem, now time.Time) []string {
@@ -365,13 +415,13 @@ func computeDiscoveryTags(it OutputItem, now time.Time) []string {
 			tags = append(tags, "recently_released")
 		}
 	}
-	if it.TrendLabel == "تريند ساخن" || it.TrendLabel == "صاعد بقوة" {
+	if it.TrendLabel != nil && (*it.TrendLabel == "تريند ساخن" || *it.TrendLabel == "صاعد بقوة") {
 		tags = append(tags, "rising_stars")
 	}
-	if it.RadarScore >= 80 && it.DataConfidence >= 65 {
+	if it.RadarScore >= 80 && it.DataConfidence >= 80 {
 		tags = append(tags, "high_quality")
 	}
-	if it.RadarScore >= 68 && it.Stars >= 5 && it.Stars < 400 && it.ScoreBreakdown.Maintenance >= 65 {
+	if it.RadarScore >= 65 && it.Stars >= 5 && it.Stars < 400 && it.ScoreBreakdown.Maintenance >= 65 {
 		tags = append(tags, "underrated")
 	}
 	if it.HasRelease && !it.Prerelease && it.ScoreBreakdown.Maintenance >= 55 && len(it.IntegrityWarnings) == 0 {

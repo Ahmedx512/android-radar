@@ -14,7 +14,7 @@
   "properties": {
     "schema_version": {
       "type": "integer",
-      "minimum": 1
+      "minimum": 9
     },
     "generated_at": {
       "type": "string",
@@ -57,6 +57,12 @@
           "type": "number",
           "minimum": 0,
           "maximum": 100
+        },
+        "quarantine_reasons": {
+          "type": "object"
+        },
+        "metrics": {
+          "type": "object"
         }
       }
     },
@@ -116,9 +122,12 @@
           "integrity_status": {
             "type": "string",
             "enum": [
-              "verified",
+              "cert_matches_previous",
+              "published_hash_matches",
               "published_hash",
+              "hash_mismatch",
               "mismatch",
+              "verified",
               "unknown"
             ]
           },
@@ -128,7 +137,8 @@
               "checked_clean",
               "checked_trackers",
               "not_found",
-              "unchecked"
+              "unchecked",
+              "api_error"
             ]
           },
           "apk_abis": {
@@ -199,12 +209,89 @@
           },
           "source_conflicts": {
             "type": "array"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "stars_24h": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stars_7d": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "trend_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version_reliable": {
+            "type": "boolean"
+          },
+          "hash_source": {
+            "type": "string"
+          },
+          "integrity_label_ar": {
+            "type": "string"
+          },
+          "integrity_label_en": {
+            "type": "string"
+          },
+          "cert_history": {
+            "type": "array"
+          },
+          "provenance": {
+            "type": "object"
+          },
+          "badge_url": {
+            "type": "string"
+          },
+          "feed_url": {
+            "type": "string"
+          },
+          "api_url": {
+            "type": "string"
+          },
+          "og_image_url": {
+            "type": "string"
+          },
+          "contributors_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "anti_features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
     },
     "shards_manifest": {
       "type": "string"
+    },
+    "app_of_the_week": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "status_url": {
+      "type": "string"
+    },
+    "digest_url": {
+      "type": "string"
+    },
+    "index_min_url": {
+      "type": "string"
     }
-  }
+  },
+  "description": "Formal JSON Schema for Open Android Radar catalog (go-radar/13.0, schema_version 9)."
 }

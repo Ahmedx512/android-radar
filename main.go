@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/url"
@@ -22,9 +23,9 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/12.0"
-	schemaVersion      = 8
-	cacheVersion       = 12
+	engineVersion      = "go-radar/13.0"
+	schemaVersion      = 9
+	cacheVersion       = 13
 	searchIndexVersion = "2.0.0-hybrid-bm25"
 	categoriesFile     = "categories.json"
 	outputFile         = "apps.json"
@@ -158,14 +159,14 @@ type OutputItem struct {
 	HasAPK              bool           `json:"has_apk"`
 	Pinned              bool           `json:"pinned"`
 	Stars               int            `json:"stars"`
-	Stars24h            int            `json:"stars_24h"`
+	Stars24h            *int           `json:"stars_24h"`
 	Stars24hDays        int            `json:"stars_24h_days,omitempty"`
-	Stars7d             int            `json:"stars_7d"`
+	Stars7d             *int           `json:"stars_7d"`
 	Stars30d            int            `json:"stars_30d,omitempty"`
 	Stars90d            int            `json:"stars_90d,omitempty"`
 	StarsDeltaDays      int            `json:"stars_delta_days"`
 	TrendStatus         string         `json:"trend_status,omitempty"`
-	TrendLabel          string         `json:"trend_label,omitempty"`
+	TrendLabel          *string        `json:"trend_label"`
 	IsNew24h            bool           `json:"is_new_24h"`
 	Forks               int            `json:"forks"`
 	OpenIssues          int            `json:"open_issues"`
@@ -252,7 +253,21 @@ type OutputItem struct {
 	MaintenanceStatus        string               `json:"maintenance_status,omitempty"`
 	DistributionSources      []string             `json:"distribution_sources,omitempty"`
 	SourceRepositories       []string             `json:"source_repositories,omitempty"`
-	SourceConflicts          []SourceConflict     `json:"source_conflicts,omitempty"`
+	SourceConflicts          []SourceConflict           `json:"source_conflicts,omitempty"`
+	DisplayName              string                     `json:"display_name,omitempty"`
+	StoreTitle               string                     `json:"store_title,omitempty"`
+	VersionReliable          bool                       `json:"version_reliable"`
+	HashSource               string                     `json:"hash_source,omitempty"`
+	ChecksumMatched          bool                       `json:"checksum_matched,omitempty"`
+	IntegrityLabelAR         string                     `json:"integrity_label_ar,omitempty"`
+	IntegrityLabelEN         string                     `json:"integrity_label_en,omitempty"`
+	CertHistory              []CertHistoryEntry         `json:"cert_history,omitempty"`
+	Provenance               map[string]FieldProvenance `json:"provenance,omitempty"`
+	ContributorsCount        int                        `json:"contributors_count,omitempty"`
+	BadgeURL                 string                     `json:"badge_url,omitempty"`
+	FeedURL                  string                     `json:"feed_url,omitempty"`
+	APIURL                   string                     `json:"api_url,omitempty"`
+	OGImageURL               string                     `json:"og_image_url,omitempty"`
 }
 
 type FreshnessDist struct {
@@ -294,6 +309,8 @@ type OutputStats struct {
 	ShardsCount            int                `json:"shards_count"`
 	ConflictsCount         int                `json:"conflicts_count"`
 	QuarantinedCount       int                `json:"quarantined_count"`
+	QuarantineReasons      map[string]int     `json:"quarantine_reasons,omitempty"`
+	Metrics                RunMetrics         `json:"metrics"`
 	Adapters               []AdapterRunReport `json:"adapters,omitempty"`
 	FailedChecks       int           `json:"failed_checks"`
 	PendingDiscoveries int           `json:"pending_discoveries"`
@@ -312,6 +329,10 @@ type RadarOutput struct {
 	Engine        string           `json:"engine"`
 	FeedURL          string             `json:"feed_url"`
 	ShardsManifest   string             `json:"shards_manifest,omitempty"`
+	IndexMinURL      string             `json:"index_min_url,omitempty"`
+	StatusURL        string             `json:"status_url,omitempty"`
+	DigestURL        string             `json:"digest_url,omitempty"`
+	AppOfTheWeek     *AppOfTheWeek      `json:"app_of_the_week,omitempty"`
 	Stats            OutputStats        `json:"stats"`
 	CategoryCoverage []CategoryCoverage `json:"category_coverage,omitempty"`
 	Groups        []GroupConfig    `json:"groups,omitempty"`
@@ -473,6 +494,8 @@ type cacheEntry struct {
 	Release             *cachedRelease    `json:"release,omitempty"`
 	APKInspect          *APKInspectResult `json:"apk_inspect,omitempty"`
 	PrevCertSHA256      string               `json:"prev_cert_sha256,omitempty"`
+	CertHistory         []CertHistoryEntry   `json:"cert_history,omitempty"`
+	NextCheckAt         string               `json:"next_check_at,omitempty"`
 	PrevPackageName     string               `json:"prev_package_name,omitempty"`
 	PrevPerms           []string             `json:"prev_perms,omitempty"`
 	PrevTag             string               `json:"prev_tag,omitempty"`
@@ -500,6 +523,7 @@ type CacheStore struct {
 	FDroidArchiveFull FullStoreCache        `json:"fdroid_archive_full"`
 	IzzyFull          FullStoreCache        `json:"izzy_full"`
 	PrevCatCounts     map[string]int        `json:"prev_cat_counts,omitempty"`
+	QuarantineSeen    map[string]string     `json:"quarantine_first_seen,omitempty"`
 	LastRunIDs        []string              `json:"last_run_ids,omitempty"`
 }
 
@@ -613,6 +637,10 @@ type radarClient struct {
 	visualBudget  atomic.Int64
 	exodusBudget  atomic.Int64
 	issueBudget   atomic.Int64
+	ghBreaker     *CircuitBreaker
+	exodusBreaker *CircuitBreaker
+	flags         FeatureFlags
+	overrides     OverridesFile
 }
 
 func (c *radarClient) getCache(key string) (cacheEntry, bool) {
@@ -629,6 +657,9 @@ func (c *radarClient) setCache(key string, e cacheEntry) {
 }
 
 func (c *radarClient) doGET(endpoint, etag string) (int, []byte, string, error) {
+	if c.ghBreaker != nil && !c.ghBreaker.Allow() {
+		return 0, nil, "", errors.New("github circuit breaker open")
+	}
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
@@ -675,11 +706,14 @@ func (c *radarClient) doGET(endpoint, etag string) (int, []byte, string, error) 
 
 		if resp.StatusCode == http.StatusNotModified {
 			c.etagHits.Add(1)
+			if c.ghBreaker != nil {
+				c.ghBreaker.RecordSuccess(0, true)
+			}
 			return resp.StatusCode, nil, etag, nil
 		}
 
 		if resp.StatusCode == http.StatusTooManyRequests || (resp.StatusCode == http.StatusForbidden && strings.Contains(strings.ToLower(string(body)), "rate limit")) {
-			wait := time.Duration(attempt+1) * 4 * time.Second
+			wait := parseRetryDelay(resp.Header, jitteredBackoff(2*time.Second, attempt))
 			if ra := strings.TrimSpace(resp.Header.Get("Retry-After")); ra != "" {
 				if secs, err := strconv.Atoi(ra); err == nil && secs > 0 && secs <= 25 {
 					wait = time.Duration(secs) * time.Second
@@ -699,6 +733,13 @@ func (c *radarClient) doGET(endpoint, etag string) (int, []byte, string, error) 
 			continue
 		}
 
+		if c.ghBreaker != nil {
+			if resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests {
+				c.ghBreaker.RecordFailure(0, fmt.Sprintf("HTTP %d", resp.StatusCode))
+			} else {
+				c.ghBreaker.RecordSuccess(0, false)
+			}
+		}
 		return resp.StatusCode, body, newETag, nil
 	}
 	return 0, nil, "", lastErr
@@ -1223,13 +1264,7 @@ func convertRelease(rel ghRelease) *cachedRelease {
 			})
 		}
 	}
-	sort.Slice(apks, func(i, j int) bool {
-		si, sj := scoreAPKAsset(apks[i]), scoreAPKAsset(apks[j])
-		if si != sj {
-			return si > sj
-		}
-		return apks[i].Name < apks[j].Name
-	})
+	apks = selectBestAPKAssets(apks, nil)
 	chosen := apks
 	if len(chosen) == 0 {
 		chosen = others
@@ -1320,6 +1355,13 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 	nowISO := now.Format(time.RFC3339)
 	res := jobResult{job: job, checkStatus: "ok"}
 	entry, hasCache := c.getCache(job.key)
+	if !shouldRefreshJob(job, entry, hasCache, now, c.flags.Enabled("tiered_refresh")) {
+		res.repo = entry.Repo
+		res.rel = entry.Release
+		res.lastSuccessfulCheck = entry.LastSuccessfulCheck
+		res.checkStatus = "ok"
+		return res
+	}
 	parts := strings.Split(job.fullName, "/")
 	if len(parts) != 2 {
 		res.checkStatus = "error"
@@ -1483,6 +1525,7 @@ func (c *radarClient) processJob(job *repoJob, now time.Time) jobResult {
 		}
 	}
 
+	entry.NextCheckAt = computeNextCheckAt(job, res.repo, res.rel, now)
 	entry.UpdatedAt = nowISO
 	c.setCache(job.key, entry)
 	return res
@@ -1717,14 +1760,14 @@ func computeRadarScoreV2(item OutputItem, now time.Time) (int, string, ScoreBrea
 // Trend Intelligence V2 (Strict Window Accuracy — Never Lie About 24h!)
 
 type trendMetrics struct {
-	Stars24h       int
+	Stars24h       *int
 	Stars24hDays   int
-	Stars7d        int
+	Stars7d        *int
 	Stars30d       int
 	Stars90d       int
 	StarsDeltaDays int
 	TrendStatus    string
-	TrendLabel     string
+	TrendLabel     *string
 }
 
 func lookupHistoryStars(snap map[string]int, id string, ghID int64) (int, bool) {
@@ -1756,11 +1799,8 @@ func computeTrendV2(id string, ghID int64, currentStars int, today string, h His
 		return tm
 	}
 	sort.Strings(dates)
-
 	findClosest := func(target, minD, maxD int) (string, int) {
-		bestD := ""
-		bestDist := 9999
-		bestActual := 0
+		bestD, bestDist, bestActual := "", 9999, 0
 		for _, ds := range dates {
 			dt, e := time.Parse("2006-01-02", ds)
 			if e != nil {
@@ -1773,45 +1813,47 @@ func computeTrendV2(id string, ghID int64, currentStars int, today string, h His
 					dist = -dist
 				}
 				if dist < bestDist {
-					bestDist = dist
-					bestD = ds
-					bestActual = diff
+					bestDist, bestD, bestActual = dist, ds, diff
 				}
 			}
 		}
 		return bestD, bestActual
 	}
-
-	// Strictly 1-day window for 24h (never mislabel a 3-day gap as 24h!)
 	if d1, actual1 := findClosest(1, 1, 1); d1 != "" {
 		if prev, ok := lookupHistoryStars(h.Snapshots[d1], id, ghID); ok {
 			tm.Stars24hDays = actual1
-			tm.TrendStatus = "sufficient"
+			diff := 0
 			if currentStars > prev {
-				tm.Stars24h = currentStars - prev
+				diff = currentStars - prev
+			}
+			tm.Stars24h = &diff
+		}
+	}
+	if len(h.Snapshots) >= 7 {
+		if d7, actual7 := findClosest(7, 6, 10); d7 != "" {
+			if prev, ok := lookupHistoryStars(h.Snapshots[d7], id, ghID); ok {
+				tm.StarsDeltaDays = actual7
+				tm.TrendStatus = "sufficient"
+				diff := 0
+				if currentStars > prev {
+					diff = currentStars - prev
+				}
+				tm.Stars7d = &diff
+				var lbl string
+				switch {
+				case diff >= 100 || (diff >= 40 && currentStars >= 100 && float64(diff)/float64(currentStars) >= 0.08):
+					lbl = "تريند ساخن"
+				case diff >= 20:
+					lbl = "صاعد بقوة"
+				case diff >= 5:
+					lbl = "متصاعد"
+				}
+				if lbl != "" {
+					tm.TrendLabel = &lbl
+				}
 			}
 		}
 	}
-
-	// 7-day window (prefer 5..10 days, else fall back to oldest past snapshot with exact actual days)
-	d7, actual7 := findClosest(7, 5, 10)
-	if d7 == "" {
-		d7 = dates[0]
-		if dt, e := time.Parse("2006-01-02", d7); e == nil {
-			actual7 = int(math.Round(todayTime.Sub(dt).Hours() / 24.0))
-		}
-	}
-	if d7 != "" {
-		if prev, ok := lookupHistoryStars(h.Snapshots[d7], id, ghID); ok {
-			tm.StarsDeltaDays = actual7
-			tm.TrendStatus = "sufficient"
-			if currentStars > prev {
-				tm.Stars7d = currentStars - prev
-			}
-		}
-	}
-
-	// 30-day & 90-day growth windows
 	if d30, _ := findClosest(30, 22, 40); d30 != "" {
 		if prev, ok := lookupHistoryStars(h.Snapshots[d30], id, ghID); ok && currentStars > prev {
 			tm.Stars30d = currentStars - prev
@@ -1821,16 +1863,6 @@ func computeTrendV2(id string, ghID int64, currentStars int, today string, h His
 		if prev, ok := lookupHistoryStars(h.Snapshots[d90], id, ghID); ok && currentStars > prev {
 			tm.Stars90d = currentStars - prev
 		}
-	}
-
-	// Guard against tiny-base anomaly spikes when assigning trend labels
-	switch {
-	case tm.Stars7d >= 100 || (tm.Stars7d >= 40 && currentStars >= 100 && float64(tm.Stars7d)/float64(currentStars) >= 0.08):
-		tm.TrendLabel = "تريند ساخن"
-	case tm.Stars7d >= 20:
-		tm.TrendLabel = "صاعد بقوة"
-	case tm.Stars7d >= 5:
-		tm.TrendLabel = "متصاعد"
 	}
 	return tm
 }
@@ -1908,6 +1940,9 @@ func loadCacheAndHistory(now time.Time) CacheStore {
 			if len(loaded.PrevCatCounts) > 0 {
 				cs.PrevCatCounts = loaded.PrevCatCounts
 			}
+			if len(loaded.QuarantineSeen) > 0 {
+				cs.QuarantineSeen = loaded.QuarantineSeen
+			}
 			// Safe migration: accept cacheVersion >= 5 entries cleanly
 			if loaded.Version >= 5 && loaded.Entries != nil {
 				cutoff := now.AddDate(0, 0, -maxCacheAgeDays)
@@ -1982,7 +2017,11 @@ func buildRSSFeed(items []OutputItem, catLabels map[string]string, now time.Time
 		if !strings.HasPrefix(link, "https://") {
 			link = it.HTMLURL
 		}
-		title := fmt.Sprintf("%s %s", it.Name, it.Tag)
+		rName := it.DisplayName
+		if rName == "" {
+			rName = it.Name
+		}
+		title := fmt.Sprintf("%s %s", rName, it.Tag)
 		if it.HasAPK {
 			title += " [APK]"
 		}
@@ -2047,12 +2086,19 @@ func main() {
 		IdleConnTimeout:     60 * time.Second,
 		ForceAttemptHTTP2:   true,
 	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	flags := loadFeatureFlags()
+	overrides := loadManualOverrides()
 	client := &radarClient{
-		http:      &http.Client{Timeout: requestTimeout + 3*time.Second, Transport: fastTransport},
-		storeHTTP: &http.Client{Timeout: storeTimeout + 5*time.Second, Transport: fastTransport},
-		token:     token,
-		limiter:   newSearchLimiter(token != ""),
-		cache:     loadCacheAndHistory(now),
+		http:          &http.Client{Timeout: requestTimeout + 3*time.Second, Transport: fastTransport},
+		storeHTTP:     &http.Client{Timeout: storeTimeout + 5*time.Second, Transport: fastTransport},
+		token:         token,
+		limiter:       newSearchLimiter(token != ""),
+		cache:         loadCacheAndHistory(now),
+		ghBreaker:     newCircuitBreaker("GitHub", 8, 25*time.Second),
+		exodusBreaker: newCircuitBreaker("Exodus Privacy", 5, 30*time.Second),
+		flags:         flags,
+		overrides:     overrides,
 	}
 	client.rateRemaining.Store(-1)
 	altsCfg := loadAlternatives()
@@ -2073,23 +2119,45 @@ func main() {
 
 	// Fetch Official F-Droid, F-Droid Archive, and IzzyOnDroid full catalog adapters concurrently!
 	var storeWG sync.WaitGroup
+	fdAdapter := newStoreIndexAdapter("F-Droid", fdroidIndexURL, fdroidRepoBase, fdroidPageBase, false, 0, maxStoreBytes, client, client.cache.FDroidFull)
+	archAdapter := newStoreIndexAdapter("F-Droid Archive", fdroidArchiveIndexURL, fdroidArchiveRepoBase, fdroidArchivePageBase, true, maxArchiveRecords, maxArchiveBytes, client, client.cache.FDroidArchiveFull)
+	izzyAdapter := newStoreIndexAdapter("IzzyOnDroid", izzyIndexURL, izzyRepoBase, izzyPageBase, false, 0, maxStoreBytes, client, client.cache.IzzyFull)
 	var fdroidFullCache, fdroidArchCache, izzyFullCache FullStoreCache
 	var repFDroid, repArch, repIzzy AdapterRunReport
-	prevFDFull := client.cache.FDroidFull
-	prevFDArch := client.cache.FDroidArchiveFull
-	prevIzzyFull := client.cache.IzzyFull
+	storeCtx := context.Background()
 	storeWG.Add(3)
 	go func() {
 		defer storeWG.Done()
-		fdroidFullCache, repFDroid = client.fetchFullStoreAdapter("F-Droid", fdroidIndexURL, fdroidRepoBase, fdroidPageBase, false, 0, maxStoreBytes, prevFDFull, now)
+		t0 := time.Now()
+		recs, err := fdAdapter.Discover(storeCtx)
+		fdroidFullCache = fdAdapter.cache
+		repFDroid = AdapterRunReport{Name: fdAdapter.Name(), SourceType: "fdroid_index_v2", Status: "ok", Discovered: len(recs), DurationMs: time.Since(t0).Milliseconds()}
+		if err != nil {
+			repFDroid.Status = "error"
+			repFDroid.Error = err.Error()
+		}
 	}()
 	go func() {
 		defer storeWG.Done()
-		fdroidArchCache, repArch = client.fetchFullStoreAdapter("F-Droid Archive", fdroidArchiveIndexURL, fdroidArchiveRepoBase, fdroidArchivePageBase, true, maxArchiveRecords, maxArchiveBytes, prevFDArch, now)
+		t0 := time.Now()
+		recs, err := archAdapter.Discover(storeCtx)
+		fdroidArchCache = archAdapter.cache
+		repArch = AdapterRunReport{Name: archAdapter.Name(), SourceType: "fdroid_index_v2", Status: "ok", Discovered: len(recs), DurationMs: time.Since(t0).Milliseconds()}
+		if err != nil {
+			repArch.Status = "error"
+			repArch.Error = err.Error()
+		}
 	}()
 	go func() {
 		defer storeWG.Done()
-		izzyFullCache, repIzzy = client.fetchFullStoreAdapter("IzzyOnDroid", izzyIndexURL, izzyRepoBase, izzyPageBase, false, 0, maxStoreBytes, prevIzzyFull, now)
+		t0 := time.Now()
+		recs, err := izzyAdapter.Discover(storeCtx)
+		izzyFullCache = izzyAdapter.cache
+		repIzzy = AdapterRunReport{Name: izzyAdapter.Name(), SourceType: "fdroid_index_v2", Status: "ok", Discovered: len(recs), DurationMs: time.Since(t0).Milliseconds()}
+		if err != nil {
+			repIzzy.Status = "error"
+			repIzzy.Error = err.Error()
+		}
 	}()
 	commCat, repComm := loadCommunityCatalog()
 
@@ -2373,7 +2441,12 @@ func main() {
 			tag = rel.TagName
 			prerelease = rel.Prerelease
 			notes = rel.Notes
-			assets = rel.Assets
+			var ovPtr *OverrideEntry
+			if ov, ok := overrides.Entries[strings.ToLower(repo.FullName)]; ok {
+				ovCopy := ov
+				ovPtr = &ovCopy
+			}
+			assets = selectBestAPKAssets(rel.Assets, ovPtr)
 			if prerelease {
 				releaseChannel = "prerelease"
 			} else {
@@ -2414,8 +2487,8 @@ func main() {
 		}
 
 		license := ""
-		if repo.License != nil && repo.License.SPDXID != "" && repo.License.SPDXID != "NOASSERTION" {
-			license = repo.License.SPDXID
+		if repo.License != nil {
+			license = normalizeSPDX(repo.License.SPDXID)
 		}
 
 		// Filter matching categories & capture Discovery Review candidates
@@ -2512,7 +2585,7 @@ func main() {
 		}
 
 		tm := computeTrendV2(id, repo.ID, repo.Stars, today, client.cache.History)
-		if tm.TrendLabel != "" {
+		if tm.TrendLabel != nil && *tm.TrendLabel != "" {
 			risingCount++
 		}
 
@@ -2746,10 +2819,13 @@ func main() {
 						if len(insp.VerifiedABIs) > 0 {
 							it.APKABIs = uniqueSortedStrings(append(it.APKABIs, insp.VerifiedABIs...))
 						}
+						it.SigScheme = detectV4SignatureScheme(it.Assets, insp.SigScheme)
 						if insp.CertSHA256 != "" {
 							it.CertSHA256 = insp.CertSHA256
 							it.CertSubject = insp.CertSubject
-							it.SigScheme = insp.SigScheme
+							entry.CertHistory = recordCertHistory(entry.CertHistory, insp.CertSHA256, insp.CertSubject, it.SigScheme, it.Tag, nowISO)
+							it.CertHistory = entry.CertHistory
+							dirty = true
 							if entry.PrevCertSHA256 != "" && entry.PrevCertSHA256 != insp.CertSHA256 {
 								it.SignatureChanged = true
 								it.SignatureStatus = "cert_changed_alert"
@@ -2816,11 +2892,15 @@ func main() {
 					it.ExodusURL = "https://reports.exodus-privacy.eu.org/en/reports/search/" + url.PathEscape(it.PackageName) + "/"
 					var ec *ExodusCache
 					if entry.Exodus != nil && entry.Exodus.PackageName == it.PackageName {
-						if t, ok := parseISO(entry.Exodus.CheckedAt); ok && now.Sub(t) < exodusCacheTTL {
+						ttl := exodusCacheTTL
+						if entry.Exodus.Status == "api_error" {
+							ttl = exodusErrCacheTTL
+						}
+						if t, ok := parseISO(entry.Exodus.CheckedAt); ok && now.Sub(t) < ttl {
 							ec = entry.Exodus
 						}
 					}
-					if ec == nil && client.exodusBudget.Add(1) <= maxExodusPerRun {
+					if ec == nil && client.flags.Enabled("exodus_enrichment") && client.exodusBudget.Add(1) <= maxExodusPerRun {
 						got := client.fetchExodusPrivacy(it.PackageName, now)
 						ec = &got
 						entry.Exodus = ec
@@ -2840,6 +2920,31 @@ func main() {
 					it.Opened90 = entry.IssueStats.Opened90
 				}
 				it.AlternativeTo = matchAlternativeTargets(*it, altsCfg)
+				if client.flags.Enabled("checksum_verify") && it.HasAPK && len(it.Assets) > 0 {
+					h, matched, hSrc := client.verifyPublishedChecksum(it.Assets, it.Assets[0])
+					if h != "" && it.PrimarySHA256 == "" {
+						it.PrimarySHA256 = h
+					}
+					it.ChecksumMatched = matched
+					if hSrc != "" {
+						it.HashSource = hSrc
+					}
+				}
+				_, vRel := checkVersionSanity(it.Tag, it.VersionName, it.VersionCode)
+				it.VersionReliable = vRel
+				setProvenance(it, "version", staticForgeLabel(it.SourceForge), nowISO)
+				if it.License != "" {
+					setProvenance(it, "license", staticForgeLabel(it.SourceForge), nowISO)
+				}
+				if it.MinSDK > 0 {
+					setProvenance(it, "min_sdk", "apk_inspector", nowISO)
+				}
+				if len(it.APKABIs) > 0 {
+					setProvenance(it, "abis", "apk_inspector", nowISO)
+				}
+				if it.PrimarySHA256 != "" {
+					setProvenance(it, "hash", it.HashSource, nowISO)
+				}
 				computeIntegrityAndWarnings(it, entry, now)
 				it.SourceConfidence = computeSourceConfidence(*it)
 				if dirty {
@@ -2862,9 +2967,11 @@ func main() {
 	}
 	dedup := newDedupCatalog()
 	quarantinedCount := 0
+	var quarantineRecs []QuarantineRecord
 	for _, it := range items {
 		if ok, reason := validateQualityGate(it, validCats); !ok {
 			quarantinedCount++
+			quarantineRecs = append(quarantineRecs, QuarantineRecord{ID: it.ID, Reason: "qc:" + reason, FirstSeen: nowISO})
 			if len(pending) < maxPendingItems {
 				pending = append(pending, DiscoveryCandidate{
 					FullName: it.FullName, HTMLURL: it.HTMLURL, Description: it.Description,
@@ -2882,6 +2989,7 @@ func main() {
 			cand, accepted, rejReason := storeRecordToOutputItem(rec, cfg.Categories, catByID, now)
 			if !accepted {
 				quarantinedCount++
+				quarantineRecs = append(quarantineRecs, QuarantineRecord{ID: rec.PackageName, Reason: rejReason, FirstSeen: nowISO})
 				if len(pending) < maxPendingItems && !rec.Archived {
 					pending = append(pending, DiscoveryCandidate{
 						FullName: rec.PackageName, HTMLURL: rec.StoreURL, Description: rec.Summary,
@@ -2893,7 +3001,7 @@ func main() {
 			}
 			if ok, qcReason := validateQualityGate(cand, validCats); !ok {
 				quarantinedCount++
-				_ = qcReason
+				quarantineRecs = append(quarantineRecs, QuarantineRecord{ID: cand.ID, Reason: "qc:" + qcReason, FirstSeen: nowISO})
 				continue
 			}
 			cand.AlternativeTo = matchAlternativeTargets(cand, altsCfg)
@@ -2913,7 +3021,23 @@ func main() {
 		entry, _ := client.getCache(it.ID)
 		hasIssues := entry.IssueStats != nil
 		var expl ScoreExplanation
-		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel, expl, it.DataConfidence = computeRadarScoreV3(*it, it.Closed90, it.Opened90, hasIssues, now)
+		var ovPtr *OverrideEntry
+		if ov, ok := overrides.Entries[strings.ToLower(it.FullName)]; ok {
+			ovCopy := ov
+			ovPtr = &ovCopy
+			if ov.PrimaryCategory != "" {
+				it.PrimaryCategory = ov.PrimaryCategory
+			}
+			if len(ov.Categories) > 0 {
+				it.Categories = ov.Categories
+				it.ClassificationConfidence = 1.0
+			}
+		}
+		it.DisplayName = computeDisplayName(it.Name, it.Owner, it.StoreTitle, ovPtr)
+		_, vRel := checkVersionSanity(it.Tag, it.VersionName, it.VersionCode)
+		it.VersionReliable = vRel
+		it.IntegrityLabelAR, it.IntegrityLabelEN = integrityLabels(it.IntegrityStatus)
+		it.RadarScore, it.ScoreLabel, it.ScoreBreakdown, it.HealthLabel, expl, it.DataConfidence = computeRadarScoreV4(*it, it.Closed90, it.Opened90, hasIssues, now)
 		it.ScoringProfile = expl.Profile
 		it.ScoreExplanation = &expl
 		it.DiscoveryTags = computeDiscoveryTags(*it, now)
@@ -2979,7 +3103,10 @@ func main() {
 		if items[i].Stars != items[j].Stars {
 			return items[i].Stars > items[j].Stars
 		}
-		return items[i].ReleaseDate > items[j].ReleaseDate
+		if items[i].ReleaseDate != items[j].ReleaseDate {
+			return items[i].ReleaseDate > items[j].ReleaseDate
+		}
+		return items[i].ID < items[j].ID
 	})
 
 	sort.Slice(pending, func(i, j int) bool {
@@ -3006,13 +3133,35 @@ func main() {
 		prevCatCounts[cc.ID] = cc.TotalDiscovered
 	}
 	client.cache.PrevCatCounts = prevCatCounts
+	if client.cache.QuarantineSeen == nil {
+		client.cache.QuarantineSeen = make(map[string]string)
+	}
+	quarantineReasons, _ := writeQuarantineReport(quarantineRecs, client.cache.QuarantineSeen, nowISO)
+	for _, qr := range quarantineRecs {
+		if _, exists := client.cache.QuarantineSeen[qr.ID]; !exists {
+			client.cache.QuarantineSeen[qr.ID] = nowISO
+		}
+	}
+	aotw := (*AppOfTheWeek)(nil)
+	if flags.Enabled("app_of_the_week") {
+		aotw = pickAppOfTheWeek(items, now)
+	}
+	preStats := OutputStats{
+		Total: len(items), AppsCount: appsCount, EnginesCount: enginesCount,
+		CategoriesCount: len(outCats), AvgScore: avgScore, ExodusCheckedCount: exodusCheckedCount,
+	}
+	_ = generateOGImages(items, preStats, flags.Enabled("og_png"))
+	_ = generateBadgesSVG(items, flags.Enabled("badges_svg"))
+	_ = generateAtomFeeds(items, outCats, now, flags.Enabled("per_app_feeds"))
+	digestURL := generateWeeklyDigest(items, prevIDs, now, flags.Enabled("weekly_digest"))
+	_ = generateStaticAPIv1(items, outCats, now, flags.Enabled("static_api_v1"))
 	shardsManifest, shardErr := writeShardsAndAnalytics(items, cfg.Categories, catCoverage, now)
 	if shardErr != nil {
-		fmt.Fprintf(os.Stderr, "shards warning: %v\n", shardErr)
+		slog.Warn("shards write failed", "err", shardErr)
 	}
-	staticPages, alternativePages, obtainiumPacks, genErr := generateStaticSiteAndPacks(items, outCats, altsCfg, now)
+	staticPages, alternativePages, obtainiumPacks, genErr := generateStaticSiteAndPacks(items, outCats, altsCfg, preStats, aotw, digestURL, now)
 	if genErr != nil {
-		fmt.Fprintf(os.Stderr, "static gen warning: %v\n", genErr)
+		slog.Warn("static gen warning", "err", genErr)
 	}
 
 	// Build RSS 2.0 feed.xml
@@ -3083,6 +3232,14 @@ func main() {
 		ShardsCount:            len(shardsManifest.Shards),
 		ConflictsCount:         conflictsCount,
 		QuarantinedCount:       quarantinedCount,
+		QuarantineReasons:      quarantineReasons,
+		Metrics: RunMetrics{
+			APICalls:    client.apiCalls.Load(),
+			ETag304Hits: client.etagHits.Load(),
+			Rate304Pct:  math.Round(float64(client.etagHits.Load())*1000.0/math.Max(1, float64(client.apiCalls.Load()+client.etagHits.Load()))) / 10.0,
+			DurationMs:  time.Since(start).Milliseconds(),
+			Adapters:    []AdapterHealth{fdAdapter.Health(), archAdapter.Health(), izzyAdapter.Health(), client.ghBreaker.Health(), client.exodusBreaker.Health()},
+		},
 		Adapters:               []AdapterRunReport{repFDroid, repArch, repIzzy, repComm},
 		FailedChecks:       failedChecks,
 		PendingDiscoveries: len(pending),
@@ -3101,6 +3258,10 @@ func main() {
 		Engine:        engineVersion,
 		FeedURL:          siteURL + feedFile,
 		ShardsManifest:   siteURL + shardsManifestRel,
+		IndexMinURL:      siteURL + indexMinFile,
+		StatusURL:        siteURL + statusFile,
+		DigestURL:        digestURL,
+		AppOfTheWeek:     aotw,
 		Stats:            stats,
 		CategoryCoverage: catCoverage,
 		Groups:        cfg.Groups,
@@ -3136,6 +3297,13 @@ func main() {
 		fmt.Fprintf(os.Stderr, "failed writing %s: %v\n", outputFile, err)
 		os.Exit(1)
 	}
+	if flags.Enabled("status_json") {
+		_ = writeStatusJSON(stats, catCoverage, nowISO)
+	}
+	if err := generateIndexMinJSON(out, flags.Enabled("index_min")); err != nil {
+		slog.Warn("index.min.json warning", "err", err)
+	}
+	_ = injectHomepageSSR("index.html", items, outCats, stats, aotw)
 
 	fmt.Printf(
 		"Saved %d items (%d apps, %d engines, %d store, %d visual, %d apk-insp, %d offline, %d exodus, %d seo, %d alts, %d obt, avg %.1f) in %dms | API: %d | 304: %d\n",

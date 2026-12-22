@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/url"
@@ -19,6 +20,7 @@ const (
 	diffReportFile       = "diff_report.md"
 	exodusTimeout        = 6 * time.Second
 	exodusCacheTTL       = 14 * 24 * time.Hour
+	exodusErrCacheTTL    = 12 * time.Hour
 	maxExodusPerRun      = 100
 	issueStatsCacheTTL   = 7 * 24 * time.Hour
 	maxIssueStatsPerRun  = 120
@@ -224,51 +226,90 @@ func (c *radarClient) fetchExodusPrivacy(pkg string, now time.Time) ExodusCache 
 	if pkg == "" || !strings.Contains(pkg, ".") {
 		return ec
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), exodusTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, exodusSearchEndpoint+url.PathEscape(pkg)+"/", nil)
-	if err != nil {
+	if c.exodusBreaker != nil && !c.exodusBreaker.Allow() {
+		ec.Status = "api_error"
 		return ec
 	}
-	req.Header.Set("User-Agent", "open-android-radar/"+engineVersion)
-	req.Header.Set("Accept", "application/json")
-	if tok := strings.TrimSpace(os.Getenv("EXODUS_API_KEY")); tok != "" {
-		req.Header.Set("Authorization", "Token "+tok)
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return ec
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		ec.Status = "not_found"
-		return ec
-	}
-	if resp.StatusCode != http.StatusOK {
-		return ec
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
-	if err != nil {
-		return ec
-	}
-	var wrapped map[string]exodusAppResp
-	if json.Unmarshal(body, &wrapped) == nil {
-		if appData, ok := wrapped[pkg]; ok && len(appData.Reports) > 0 {
-			return parseExodusReports(ec, appData)
+	tok := strings.TrimSpace(os.Getenv("EXODUS_API_KEY"))
+	for attempt := 0; attempt < 2; attempt++ {
+		t0 := time.Now()
+		ctx, cancel := context.WithTimeout(context.Background(), exodusTimeout)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, exodusSearchEndpoint+url.PathEscape(pkg)+"/", nil)
+		if err != nil {
+			cancel()
+			ec.Status = "api_error"
+			return ec
 		}
-		for _, v := range wrapped {
-			if len(v.Reports) > 0 {
-				return parseExodusReports(ec, v)
+		req.Header.Set("User-Agent", "open-android-radar/"+engineVersion)
+		req.Header.Set("Accept", "application/json")
+		if tok != "" {
+			req.Header.Set("Authorization", "Token "+tok)
+		}
+		resp, err := c.http.Do(req)
+		dur := time.Since(t0).Milliseconds()
+		if err != nil {
+			cancel()
+			slog.Warn("exodus request error", "pkg", pkg, "attempt", attempt+1, "err", err.Error())
+			if c.exodusBreaker != nil {
+				c.exodusBreaker.RecordFailure(dur, err.Error())
 			}
+			if attempt == 0 {
+				time.Sleep(jitteredBackoff(400*time.Millisecond, attempt))
+				continue
+			}
+			ec.Status = "api_error"
+			return ec
+		}
+		body, rErr := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+		resp.Body.Close()
+		cancel()
+		if resp.StatusCode == http.StatusNotFound {
+			if c.exodusBreaker != nil {
+				c.exodusBreaker.RecordSuccess(dur, false)
+			}
+			ec.Status = "not_found"
+			return ec
+		}
+		if resp.StatusCode != http.StatusOK || rErr != nil {
+			trunc := strings.TrimSpace(string(body))
+			if len(trunc) > 200 {
+				trunc = trunc[:200]
+			}
+			slog.Warn("exodus http failure", "pkg", pkg, "status", resp.StatusCode, "body", trunc)
+			if c.exodusBreaker != nil {
+				c.exodusBreaker.RecordFailure(dur, fmt.Sprintf("HTTP %d", resp.StatusCode))
+			}
+			if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) && attempt == 0 {
+				time.Sleep(parseRetryDelay(resp.Header, jitteredBackoff(600*time.Millisecond, attempt)))
+				continue
+			}
+			ec.Status = "api_error"
+			return ec
+		}
+		if c.exodusBreaker != nil {
+			c.exodusBreaker.RecordSuccess(dur, false)
+		}
+		var wrapped map[string]exodusAppResp
+		if json.Unmarshal(body, &wrapped) == nil {
+			if appData, ok := wrapped[pkg]; ok && len(appData.Reports) > 0 {
+				return parseExodusReports(ec, appData)
+			}
+			for _, v := range wrapped {
+				if len(v.Reports) > 0 {
+					return parseExodusReports(ec, v)
+				}
+			}
+			ec.Status = "not_found"
+			return ec
+		}
+		var direct exodusAppResp
+		if json.Unmarshal(body, &direct) == nil && len(direct.Reports) > 0 {
+			return parseExodusReports(ec, direct)
 		}
 		ec.Status = "not_found"
 		return ec
 	}
-	var direct exodusAppResp
-	if json.Unmarshal(body, &direct) == nil && len(direct.Reports) > 0 {
-		return parseExodusReports(ec, direct)
-	}
-	ec.Status = "not_found"
+	ec.Status = "api_error"
 	return ec
 }
 
@@ -379,13 +420,16 @@ func computeIntegrityAndWarnings(it *OutputItem, prevEntry cacheEntry, now time.
 	}
 	it.IntegrityStatus = "unknown"
 	if it.SignatureChanged {
-		it.IntegrityStatus = "mismatch"
+		it.IntegrityStatus = "hash_mismatch"
 		addWarn("cert_changed", "critical", "بصمة شهادة توقيع الـ APK تغيّرت مقارنة بالإصدار السابق", "APK signing certificate changed from previous release", "apk_inspector")
 	} else if it.CertSHA256 != "" && prevEntry.PrevCertSHA256 != "" && prevEntry.PrevCertSHA256 == it.CertSHA256 {
-		it.IntegrityStatus = "verified"
+		it.IntegrityStatus = "cert_matches_previous"
+	} else if it.ChecksumMatched {
+		it.IntegrityStatus = "published_hash_matches"
 	} else if it.PrimarySHA256 != "" || it.CertSHA256 != "" {
 		it.IntegrityStatus = "published_hash"
 	}
+	it.IntegrityLabelAR, it.IntegrityLabelEN = integrityLabels(it.IntegrityStatus)
 	if _, st := safeDaysSince(it.ReleaseDate, now); st == "future" {
 		addWarn("future_release_date", "warning", "تاريخ الإصدار يظهر في المستقبل بشكل غير منطقي", "Release timestamp is in the future", "forge_api")
 	}
@@ -478,7 +522,7 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 		if len(prevIDs) > 0 && !prevIDs[it.ID] {
 			added = append(added, it)
 		}
-		if it.Stars7d >= 20 || it.Stars24h >= 15 {
+		if (it.Stars7d != nil && *it.Stars7d >= 20) || (it.Stars24h != nil && *it.Stars24h >= 15) {
 			risers = append(risers, it)
 		}
 		if it.SignatureChanged {
@@ -498,7 +542,12 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 		}
 	}
 	sort.Strings(removed)
-	sort.Slice(risers, func(i, j int) bool { return risers[i].Stars7d > risers[j].Stars7d })
+	sort.Slice(risers, func(i, j int) bool {
+		ai, aj := 0, 0
+		if risers[i].Stars7d != nil { ai = *risers[i].Stars7d }
+		if risers[j].Stars7d != nil { aj = *risers[j].Stars7d }
+		return ai > aj
+	})
 
 	fmt.Fprintf(&b, "## Open Android Radar — Run Diff Report (%s)\n\n", now.UTC().Format("2006-01-02 15:04 UTC"))
 	fmt.Fprintf(&b, "- **Engine:** `%s` | **Schema:** `v%d` | **Duration:** `%.1fs`\n", engineVersion, schemaVersion, float64(stats.DurationMs)/1000.0)
@@ -543,7 +592,9 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 			if i >= 10 {
 				break
 			}
-			fmt.Fprintf(&b, "- **%s** (`%s`) — +%d ★ (%dd)\n", r.Name, r.FullName, r.Stars7d, r.StarsDeltaDays)
+			s7 := 0
+			if r.Stars7d != nil { s7 = *r.Stars7d }
+			fmt.Fprintf(&b, "- **%s** (`%s`) — +%d ★ (%dd)\n", r.DisplayName, r.FullName, s7, r.StarsDeltaDays)
 		}
 		b.WriteString("\n")
 	}
@@ -557,6 +608,32 @@ func buildDiffReportMarkdown(prevIDs map[string]bool, items []OutputItem, stats 
 		}
 		for _, it := range apkRemoved {
 			fmt.Fprintf(&b, "- **APK Removed:** `%s` (%s)\n", it.FullName, it.Tag)
+		}
+	}
+	var lowConf []OutputItem
+	for _, it := range items {
+		if it.ClassificationConfidence > 0 && it.ClassificationConfidence < 0.9 {
+			lowConf = append(lowConf, it)
+		}
+	}
+	if len(lowConf) > 0 {
+		fmt.Fprintf(&b, "\n### Low-Confidence Classifications (< 0.90): %d items (top 20)\n", len(lowConf))
+		for i, lc := range lowConf {
+			if i >= 20 {
+				break
+			}
+			fmt.Fprintf(&b, "- `%s` -> `%s` (conf `%.2f`)\n", lc.FullName, lc.PrimaryCategory, lc.ClassificationConfidence)
+		}
+	}
+	if len(stats.QuarantineReasons) > 0 {
+		b.WriteString("\n### Quarantine Breakdown\n")
+		var qKeys []string
+		for k := range stats.QuarantineReasons {
+			qKeys = append(qKeys, k)
+		}
+		sort.Strings(qKeys)
+		for _, k := range qKeys {
+			fmt.Fprintf(&b, "- `%s`: `%d`\n", k, stats.QuarantineReasons[k])
 		}
 	}
 	return b.String()

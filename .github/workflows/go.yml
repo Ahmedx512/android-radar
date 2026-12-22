@@ -6,10 +6,14 @@ on:
   push:
     branches:
       - main
+      - v13
     paths-ignore:
       - "README.md"
       - "CHANGELOG.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
       - "LICENSE"
+      - "docs/**"
       - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
@@ -17,6 +21,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: go-radar-pages
@@ -25,7 +30,7 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -51,13 +56,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .radar-cache.json
-          key: radar-cache-v12-${{ github.run_id }}-${{ github.run_attempt }}
+          key: radar-cache-v13-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            radar-cache-v13-
             radar-cache-v12-
             radar-cache-v11-
             radar-cache-v9-
-            radar-cache-v7-
-            radar-cache-v6-
 
       - name: Self-Healing History Fallback from Live Pages
         run: |
@@ -65,18 +69,20 @@ jobs:
             curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/history.json" -o history.json || true
           fi
 
-      - name: Vet, Test (-race), and Build Go Engine
+      - name: Go Format, Vet, Race Tests, Fuzz Seeds & Build
         run: |
+          test -z "$(gofmt -l .)"
           go vet ./...
           go test -race -v ./...
+          go test -run=Fuzz -v ./...
           go build -trimpath -ldflags="-s -w" -o radar-engine .
 
-      - name: Frontend Syntax & Unit Tests
+      - name: Frontend Syntax & Node Unit Tests
         run: |
           for f in app.js sw.js js/*.js js/fx/*.js; do
             node --check "$f"
           done
-          node --test tests/frontend.test.mjs
+          node --test tests/
 
       - name: Run Go Radar Engine
         env:
@@ -86,15 +92,24 @@ jobs:
           ./radar-engine
           rm -f radar-engine
 
-      - name: Publish Run Diff Report to Job Summary
+      - name: Publish Run Diff Report & Metrics to Step Summary
         if: always()
         run: |
           if [ -f diff_report.md ]; then
             cat diff_report.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f apps.json ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Run Quality Gate Snapshot" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '"- failed_checks: \(.stats.failed_checks) | pending_discoveries: \(.stats.pending_discoveries) | conflicts: \(.stats.conflicts_count) | quarantined: \(.stats.quarantined_count)"' apps.json >> "$GITHUB_STEP_SUMMARY"
+          fi
 
-      - name: Validate JSON Schema, RSS, Sitemap & Search Benchmark
+      - name: Strict Pre-Deploy Validation (jq, XML, Schema, Search, Budgets)
         run: |
+          jq -e '.stats.total > 1000 and .stats.with_apk_count > 1000 and .schema_version >= 9' apps.json > /dev/null
+          if command -v xmllint >/dev/null 2>&1; then
+            xmllint --noout feed.xml sitemap.xml sitemaps/*.xml
+          fi
           python3 tests/validate_artifacts.py
           python3 tests/search_benchmark.py --unit --catalog apps.json
 
@@ -103,24 +118,24 @@ jobs:
         run: |
           python3 tests/check_links.py --catalog apps.json --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Telegram Daily Digest (optional secrets)
+      - name: Telegram Daily & Weekly Digest (optional secrets)
         if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python3 scripts/telegram_notify.py --catalog apps.json
+          python3 scripts/telegram_notify.py --catalog apps.json --digest digest/latest.json
 
-      - name: Prepare Site Files
+      - name: Prepare Site Files (Never deploys if any gate above failed)
         run: |
           rm -rf _site
           mkdir -p _site
-          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json sitemap.xml robots.txt; do
+          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json index.min.json status.json feed.xml history.json pending_review.json sitemap.xml robots.txt; do
             if [ -f "$f" ]; then
               cp "$f" _site/
             fi
           done
-          for d in js data schemas fonts icons app alternatives en obtainium; do
+          for d in js data config docs schemas fonts icons app alternatives en obtainium badge feed digest api og sitemaps; do
             if [ -d "$d" ]; then
               cp -r "$d" _site/
             fi
@@ -135,6 +150,27 @@ jobs:
         with:
           path: _site
 
+      - name: Wait for artifact propagation
+        run: sleep 8
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Auto-Open Failure Issue (preserves last good deployed site)
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const title = `Radar Engine Run Failed (#${context.runNumber})`;
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: "open", labels: "engine-failure"
+            });
+            if (existing.data.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title,
+                labels: ["engine-failure"],
+                body: `Automated build/validation failed for **go-radar/13.0**. The last good GitHub Pages deployment was preserved.\n\nRun logs: ${runUrl}`
+              });
+            }

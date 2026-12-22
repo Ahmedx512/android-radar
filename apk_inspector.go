@@ -873,3 +873,18 @@ func scanFirstX509InSigningValue(data []byte) (string, string, bool) {
 	}
 	return formatCertInfo(cert), certSubjectLabel(cert), true
 }
+
+func detectV4SignatureScheme(assets []OutputAsset, baseScheme string) string {
+	for _, a := range assets {
+		if strings.HasSuffix(strings.ToLower(a.Name), ".idsig") {
+			if baseScheme == "" {
+				return "v4"
+			}
+			if !strings.Contains(baseScheme, "v4") {
+				return baseScheme + "+v4"
+			}
+			return baseScheme
+		}
+	}
+	return baseScheme
+}

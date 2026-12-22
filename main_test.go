@@ -201,7 +201,7 @@ func TestBilingualStaticGenAndDiffReport(t *testing.T) {
 	}}
 	assignStaticSlugs(items)
 	alts := []AlternativeTarget{{Slug: "tachiyomi", Name: "Tachiyomi", NameAR: "تاتشيومي", DescAR: "بدائل", DescEN: "Alternatives"}}
-	arHTML := renderStaticAppHTMLLang(items[0], map[string]OutputCategory{"manga-novels": {ID: "manga-novels", Label: "مانجا"}}, nil, map[string]AlternativeTarget{"tachiyomi": alts[0]}, "ar", now)
+	arHTML := renderStaticAppHTMLLang(items[0], map[string]OutputCategory{"manga-novels": {ID: "manga-novels", Label: "مانجا"}}, nil, map[string]AlternativeTarget{"tachiyomi": alts[0]}, "ar", true, now)
 	if strings.Contains(arHTML, "</script><img") || !strings.Contains(arHTML, `hreflang="en"`) {
 		t.Fatal("static HTML XSS or hreflang check failed")
 	}
