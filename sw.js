@@ -1,4 +1,4 @@
-const SW_VERSION = "v13";
+const SW_VERSION = "v16";
 const SHELL_CACHE = `open-radar-shell-${SW_VERSION}`;
 const DATA_CACHE = `open-radar-data-${SW_VERSION}`;
 const MEDIA_CACHE = `open-radar-media-${SW_VERSION}`;
@@ -127,6 +127,8 @@ self.addEventListener("fetch", (event) => {
   if (same && (
     url.pathname.includes("/app/") || url.pathname.endsWith("/app") ||
     url.pathname.includes("/en/") || url.pathname.endsWith("/en") ||
+    url.pathname.includes("/observatory/") || url.pathname.endsWith("/observatory") ||
+    url.pathname.includes("/inspect/") || url.pathname.endsWith("/inspect") ||
     url.pathname.includes("/alternatives/") || url.pathname.endsWith("/alternatives") ||
     url.pathname.includes("/obtainium/") || url.pathname.endsWith("/obtainium") ||
     url.pathname.endsWith("/sitemap.xml") || url.pathname.endsWith("/robots.txt")

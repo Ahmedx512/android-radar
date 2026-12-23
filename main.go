@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	engineVersion      = "go-radar/12.0"
+	engineVersion      = "go-radar/14.2"
 	schemaVersion      = 8
 	cacheVersion       = 12
 	searchIndexVersion = "2.0.0-hybrid-bm25"
@@ -311,6 +311,8 @@ type RadarOutput struct {
 	GeneratedAt      string             `json:"generated_at"`
 	Engine           string             `json:"engine"`
 	FeedURL          string             `json:"feed_url"`
+	ObservatoryURL   string             `json:"observatory_url,omitempty"`
+	InspectURL       string             `json:"inspect_url,omitempty"`
 	ShardsManifest   string             `json:"shards_manifest,omitempty"`
 	Stats            OutputStats        `json:"stats"`
 	CategoryCoverage []CategoryCoverage `json:"category_coverage,omitempty"`
@@ -3095,11 +3097,15 @@ func main() {
 		AvgScore:           avgScore,
 	}
 
+	observatoryURL := generateObservatory(items, outCats, stats, now, true)
+	inspectURL := generateInspectPages(true)
 	out := RadarOutput{
 		SchemaVersion:    schemaVersion,
 		GeneratedAt:      nowISO,
 		Engine:           engineVersion,
 		FeedURL:          siteURL + feedFile,
+		ObservatoryURL:   observatoryURL,
+		InspectURL:       inspectURL,
 		ShardsManifest:   siteURL + shardsManifestRel,
 		Stats:            stats,
 		CategoryCoverage: catCoverage,

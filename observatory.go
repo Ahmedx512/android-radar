@@ -1,12 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"html"
+	"image"
+	"image/color"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -485,11 +490,164 @@ func round4(v float64) float64 {
 	return math.Round(v*10000) / 10000
 }
 
+func obsGetBool(v interface{}, name string) bool {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return false
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return false
+	}
+	f := rv.FieldByName(name)
+	return f.IsValid() && f.Kind() == reflect.Bool && f.Bool()
+}
+
+func obsGetInt(v interface{}, name string) int {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return 0
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return 0
+	}
+	f := rv.FieldByName(name)
+	if !f.IsValid() {
+		return 0
+	}
+	switch f.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return int(f.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return int(f.Uint())
+	}
+	return 0
+}
+
+func obsGetStr(v interface{}, name string) string {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return ""
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return ""
+	}
+	f := rv.FieldByName(name)
+	if f.IsValid() && f.Kind() == reflect.String {
+		return f.String()
+	}
+	return ""
+}
+
+func obsGetStrSlice(v interface{}, name string) []string {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if rv.Kind() != reflect.Struct {
+		return nil
+	}
+	f := rv.FieldByName(name)
+	if !f.IsValid() || f.Kind() != reflect.Slice {
+		return nil
+	}
+	out, _ := f.Interface().([]string)
+	return out
+}
+
 func obsMaxInt(a, b int) int {
 	if a > b {
 		return a
 	}
 	return b
+}
+
+func obsClamp100(v int) int {
+	if v < 0 {
+		return 0
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+func obsNormalizeSPDX(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" || strings.EqualFold(s, "NOASSERTION") || strings.EqualFold(s, "unknown") {
+		return ""
+	}
+	return s
+}
+
+func obsIsOSILicense(raw string) bool {
+	s := strings.ToUpper(obsNormalizeSPDX(raw))
+	if s == "" {
+		return false
+	}
+	for _, pref := range []string{"MIT", "APACHE-2.0", "GPL-", "AGPL-", "LGPL-", "BSD-", "MPL-", "ISC", "EPL-", "EUPL-", "ZLIB", "BSL-", "ARTISTIC-", "CDDL-", "CC0-", "UNLICENSE"} {
+		if strings.HasPrefix(s, pref) {
+			return true
+		}
+	}
+	return false
+}
+
+func obsRenderOGPNG(vitality int) ([]byte, error) {
+	const w, h = 1200, 630
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			r := uint8(7 + (x*12)/w)
+			g := uint8(11 + (y*16)/h)
+			b := uint8(20 + ((x+y)*28)/(w+h))
+			if x%48 == 0 || y%48 == 0 {
+				r += 6
+				g += 10
+				b += 18
+			}
+			img.SetRGBA(x, y, color.RGBA{R: r, G: g, B: b, A: 255})
+		}
+	}
+	// Draw crisp radar scope rings on right side
+	cx, cy := 890, 315
+	for _, rad := range []int{70, 140, 210} {
+		for deg := 0; deg < 720; deg++ {
+			ang := float64(deg) * math.Pi / 360.0
+			px := cx + int(math.Round(float64(rad)*math.Cos(ang)))
+			py := cy + int(math.Round(float64(rad)*math.Sin(ang)))
+			if px >= 0 && px < w && py >= 0 && py < h {
+				img.SetRGBA(px, py, color.RGBA{R: 73, G: 155, B: 255, A: 255})
+			}
+		}
+	}
+	// Draw vitality progress bar on left
+	barW := 520 * obsClamp100(vitality) / 100
+	for y := 470; y < 492; y++ {
+		for x := 72; x < 72+520; x++ {
+			col := color.RGBA{R: 26, G: 38, B: 61, A: 255}
+			if x < 72+barW {
+				col = color.RGBA{R: 52, G: 228, B: 164, A: 255}
+			}
+			img.SetRGBA(x, y, col)
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func pctOf(part, whole int) float64 {
@@ -2113,6 +2271,9 @@ func abiListToMask(abis []string) int {
 }
 
 func obsAppName(it OutputItem) string {
+	if dn := strings.TrimSpace(obsGetStr(it, "DisplayName")); dn != "" {
+		return dn
+	}
 	return it.Name
 }
 
@@ -2151,7 +2312,7 @@ func loadObservatoryHistory() ObservatoryHistory {
 func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputStats, prevHist ObservatoryHistory, now time.Time) ObservatoryData {
 	nowISO := now.UTC().Format(time.RFC3339)
 	total := len(items)
-	exodusActive := stats.ExodusCheckedCount > 0
+	exodusActive := obsGetInt(stats, "ExodusCheckedCount") > 0
 
 	scores := make([]float64, 0, total)
 	confs := make([]float64, 0, total)
@@ -2257,13 +2418,13 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		if it.MaintenanceStatus == "active" {
 			activeCount++
 		}
-		if it.ContributorsCount >= 3 {
+		if obsGetInt(it, "ContributorsCount") >= 3 {
 			multiContribCount++
 		}
-		if len(it.AntiFeatures) == 0 {
+		if len(obsGetStrSlice(it, "AntiFeatures")) == 0 {
 			cleanAntiCount++
 		}
-		if exodusActive && it.ExodusStatus == "checked_clean" {
+		if exodusActive && obsGetStr(it, "ExodusStatus") == "checked_clean" {
 			exodusCleanCount++
 		}
 		if it.APKSizeMB > 0 {
@@ -2278,7 +2439,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			}
 		}
 
-		if ow := strings.TrimSpace(it.Owner); ow != "" {
+		if ow := strings.TrimSpace(obsGetStr(it, "Owner")); ow != "" {
 			oa := orgMap[ow]
 			if oa == nil {
 				oa = &orgAccum{}
@@ -2371,7 +2532,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		if it.MaintenanceStatus == "active" {
 			fa.active++
 		}
-		if len(it.AntiFeatures) == 0 {
+		if len(obsGetStrSlice(it, "AntiFeatures")) == 0 {
 			fa.cleanAnti++
 		}
 		if it.APKSizeMB > 0 {
@@ -2381,10 +2542,10 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		if it.MinSDK > 0 {
 			fa.minSDKs = append(fa.minSDKs, float64(it.MinSDK))
 		}
-		if it.TargetSDK > 0 {
-			fa.targetSDKs = append(fa.targetSDKs, float64(it.TargetSDK))
+		if obsGetInt(it, "TargetSDK") > 0 {
+			fa.targetSDKs = append(fa.targetSDKs, float64(obsGetInt(it, "TargetSDK")))
 		}
-		sigB := classifySigBucket(it.SigScheme)
+		sigB := classifySigBucket(obsGetStr(it, "SigScheme"))
 		if strings.Contains(sigB, "v3") || strings.Contains(sigB, "v4") {
 			fa.v3plus++
 			v3PlusCount++
@@ -2394,7 +2555,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		}
 		sigCounts[sigB]++
 
-		lang := strings.TrimSpace(it.Language)
+		lang := strings.TrimSpace(obsGetStr(it, "Language"))
 		if lang == "" {
 			lang = "Unknown"
 		} else {
@@ -2413,20 +2574,20 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			minSDKExact[it.MinSDK]++
 		}
 		switch {
-		case it.TargetSDK <= 0:
+		case obsGetInt(it, "TargetSDK") <= 0:
 			targetCounts["unknown"]++
-		case it.TargetSDK < 28:
+		case obsGetInt(it, "TargetSDK") < 28:
 			targetCounts["<28"]++
-		case it.TargetSDK <= 30:
+		case obsGetInt(it, "TargetSDK") <= 30:
 			targetCounts["28-30"]++
-		case it.TargetSDK <= 32:
+		case obsGetInt(it, "TargetSDK") <= 32:
 			targetCounts["31-32"]++
-		case it.TargetSDK == 33:
+		case obsGetInt(it, "TargetSDK") == 33:
 			targetCounts["33"]++
-		case it.TargetSDK == 34:
+		case obsGetInt(it, "TargetSDK") == 34:
 			targetCounts["34"]++
 			target34Count++
-		case it.TargetSDK == 35:
+		case obsGetInt(it, "TargetSDK") == 35:
 			targetCounts["35"]++
 			target34Count++
 		default:
@@ -2434,10 +2595,10 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			target34Count++
 		}
 		hasArm64OrUniv := false
-		if len(it.APKABIs) == 0 {
+		if len(obsGetStrSlice(it, "APKABIs")) == 0 {
 			abiCounts["unknown"]++
 		} else {
-			for _, ab := range it.APKABIs {
+			for _, ab := range obsGetStrSlice(it, "APKABIs") {
 				low := strings.ToLower(strings.TrimSpace(ab))
 				abiCounts[low]++
 				if low == "arm64-v8a" || low == "universal" {
@@ -2449,19 +2610,19 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			arm64OrUnivCount++
 		}
 
-		integKey := strings.TrimSpace(it.IntegrityStatus)
+		integKey := strings.TrimSpace(obsGetStr(it, "IntegrityStatus"))
 		if integKey == "" {
 			integKey = "unknown"
 		}
 		integCounts[integKey]++
 
-		normLic := normalizeSPDX(it.License)
+		normLic := obsNormalizeSPDX(obsGetStr(it, "License"))
 		if normLic == "" {
 			unknownLicCount++
 			licCounts["Unknown"]++
 		} else {
 			licCounts[normLic]++
-			if isOSILicense(normLic) {
+			if obsIsOSILicense(normLic) {
 				osiCount++
 			}
 			switch {
@@ -2474,15 +2635,15 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			}
 		}
 
-		for _, af := range it.AntiFeatures {
+		for _, af := range obsGetStrSlice(it, "AntiFeatures") {
 			af = strings.TrimSpace(af)
 			if af != "" {
 				antiCounts[af]++
 			}
 		}
 
-		sensMap := make(map[string]bool, len(it.SensitivePerms))
-		for _, sp := range it.SensitivePerms {
+		sensMap := make(map[string]bool, len(obsGetStrSlice(it, "SensitivePerms")))
+		for _, sp := range obsGetStrSlice(it, "SensitivePerms") {
 			sensMap[shortPermName(sp)] = true
 		}
 		if it.APKInspected {
@@ -2518,7 +2679,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		}
 
 		hasFD, hasIzzy, hasArch, hasForge := false, false, false, false
-		for _, src := range it.DistributionSources {
+		for _, src := range obsGetStrSlice(it, "DistributionSources") {
 			low := strings.ToLower(src)
 			switch {
 			case strings.Contains(low, "archive"):
@@ -2531,7 +2692,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 				hasForge = true
 			}
 		}
-		if it.SourceForge != "" && !strings.Contains(strings.ToLower(it.SourceForge), "fdroid") && !strings.Contains(strings.ToLower(it.SourceForge), "izzy") {
+		if obsGetStr(it, "SourceForge") != "" && !strings.Contains(strings.ToLower(obsGetStr(it, "SourceForge")), "fdroid") && !strings.Contains(strings.ToLower(obsGetStr(it, "SourceForge")), "izzy") {
 			hasForge = true
 		}
 		if hasFD {
@@ -2585,7 +2746,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		privLabel := "Uninspected"
 		if it.NoInternetVerified {
 			privLabel = "Offline Verified"
-		} else if len(it.AntiFeatures) > 0 {
+		} else if len(obsGetStrSlice(it, "AntiFeatures")) > 0 {
 			privLabel = "Has Anti-Features"
 		} else if it.APKInspected || hasFD || hasIzzy {
 			privLabel = "Clean / Inspected"
@@ -2598,19 +2759,19 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			if it.NoInternetVerified {
 				fl |= 1
 			}
-			if len(it.AntiFeatures) == 0 {
+			if len(obsGetStrSlice(it, "AntiFeatures")) == 0 {
 				fl |= 2
 			}
 			if it.MaintenanceStatus == "active" {
 				fl |= 4
 			}
-			cubeMap[[4]int{minSDKToBucket(it.MinSDK), abiListToMask(it.APKABIs), sizeToBucket(it.APKSizeMB), fl}]++
+			cubeMap[[4]int{minSDKToBucket(it.MinSDK), abiListToMask(obsGetStrSlice(it, "APKABIs")), sizeToBucket(it.APKSizeMB), fl}]++
 		}
 
 		if it.HasAPK && it.RadarScore >= 75 && it.DataConfidence >= 75 && it.MaintenanceStatus == "active" && it.Stars < 500 {
 			gemPool = append(gemPool, it)
 		}
-		if (it.HasAPK && !it.VersionReliable && it.VersionName == "1.0") || it.SignatureChanged || it.IntegrityStatus == "hash_mismatch" || it.SizeJumpPct >= 50 {
+		if (it.HasAPK && !obsGetBool(it, "VersionReliable") && obsGetStr(it, "VersionName") == "1.0") || obsGetBool(it, "SignatureChanged") || obsGetStr(it, "IntegrityStatus") == "hash_mismatch" || obsGetInt(it, "SizeJumpPct") >= 50 {
 			anomalyPool = append(anomalyPool, it)
 		}
 	}
@@ -2904,14 +3065,14 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 			if it.MaintenanceStatus == "active" {
 				cAct++
 			}
-			if len(it.AntiFeatures) > 0 {
+			if len(obsGetStrSlice(it, "AntiFeatures")) > 0 {
 				cAnti++
 			}
-			if isOSILicense(it.License) {
+			if obsIsOSILicense(obsGetStr(it, "License")) {
 				cOSI++
 			}
-			if it.Language != "" {
-				lFreq[it.Language]++
+			if obsGetStr(it, "Language") != "" {
+				lFreq[obsGetStr(it, "Language")]++
 			}
 			if it.RadarScore > topApp.RadarScore || (it.RadarScore == topApp.RadarScore && it.DataConfidence > topApp.DataConfidence) {
 				topApp = it
@@ -2929,7 +3090,7 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		offPct := pctOf(cOff, obsMaxInt(1, cInsp))
 		osiPct := pctOf(cOSI, len(bucket))
 		healthNum := int(math.Round(qs.P50*0.45 + actPct*0.30 + osiPct*0.15 + offPct*0.10))
-		lblEN := c.LabelEN
+		lblEN := obsGetStr(c, "LabelEN")
 		if lblEN == "" {
 			lblEN = c.Label
 		}
@@ -2992,30 +3153,30 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 	})
 	sort.Slice(anomalyPool, func(i, j int) bool {
 		ai, aj := 0, 0
-		if anomalyPool[i].SignatureChanged || anomalyPool[i].IntegrityStatus == "hash_mismatch" {
+		if obsGetBool(anomalyPool[i], "SignatureChanged") || obsGetStr(anomalyPool[i], "IntegrityStatus") == "hash_mismatch" {
 			ai += 100
 		}
-		if anomalyPool[j].SignatureChanged || anomalyPool[j].IntegrityStatus == "hash_mismatch" {
+		if obsGetBool(anomalyPool[j], "SignatureChanged") || obsGetStr(anomalyPool[j], "IntegrityStatus") == "hash_mismatch" {
 			aj += 100
 		}
 		if ai != aj {
 			return ai > aj
 		}
-		return anomalyPool[i].SizeJumpPct > anomalyPool[j].SizeJumpPct
+		return obsGetInt(anomalyPool[i], "SizeJumpPct") > obsGetInt(anomalyPool[j], "SizeJumpPct")
 	})
 
 	offlineHOF := buildObsRefs(offlinePool, 12, func(it OutputItem) string { return "بدون صلاحية إنترنت" })
 	slimmest := buildObsRefs(slimPool, 12, func(it OutputItem) string { return fmt.Sprintf("%.2f MB", it.APKSizeMB) })
 	hiddenGems := buildObsRefs(gemPool, 12, func(it OutputItem) string { return fmt.Sprintf("★ %d • Score %d", it.Stars, it.RadarScore) })
 	anomalies := buildObsRefs(anomalyPool, 12, func(it OutputItem) string {
-		if it.SignatureChanged {
+		if obsGetBool(it, "SignatureChanged") {
 			return "تغيّرت شهادة التوقيع"
 		}
-		if it.IntegrityStatus == "hash_mismatch" {
+		if obsGetStr(it, "IntegrityStatus") == "hash_mismatch" {
 			return "عدم تطابق البصمة"
 		}
-		if it.SizeJumpPct >= 50 {
-			return fmt.Sprintf("قفزة حجم +%d%%", it.SizeJumpPct)
+		if obsGetInt(it, "SizeJumpPct") >= 50 {
+			return fmt.Sprintf("قفزة حجم +%d%%", obsGetInt(it, "SizeJumpPct"))
 		}
 		return "versionName=1.0 vs tag"
 	})
@@ -3033,14 +3194,14 @@ func computeObservatory(items []OutputItem, cats []OutputCategory, stats OutputS
 		return false
 	})
 
-	vitality := clamp0to100(int(math.Round(pctOf(activeCount, total)*0.35 + pctOf(fresh90Count, total)*0.25 + scoreStats.P50*0.25 + pctOf(multiContribCount, total)*0.15)))
+	vitality := obsClamp100(int(math.Round(pctOf(activeCount, total)*0.35 + pctOf(fresh90Count, total)*0.25 + scoreStats.P50*0.25 + pctOf(multiContribCount, total)*0.15)))
 	privDenom := obsMaxInt(1, inspectedCount)
 	privScore := pctOf(offlineCount, privDenom)*0.35 + pctOf(cleanAntiCount, total)*0.40 + pctOf(osiCount, total)*0.25
 	if exodusActive {
-		privScore = pctOf(offlineCount, privDenom)*0.25 + pctOf(cleanAntiCount, total)*0.30 + pctOf(osiCount, total)*0.20 + pctOf(exodusCleanCount, obsMaxInt(1, stats.ExodusCheckedCount))*0.25
+		privScore = pctOf(offlineCount, privDenom)*0.25 + pctOf(cleanAntiCount, total)*0.30 + pctOf(osiCount, total)*0.20 + pctOf(exodusCleanCount, obsMaxInt(1, obsGetInt(stats, "ExodusCheckedCount")))*0.25
 	}
-	privacy := clamp0to100(int(math.Round(privScore)))
-	modernity := clamp0to100(int(math.Round(pctOf(arm64OrUnivCount, obsMaxInt(1, apkCount))*0.35 + pctOf(v2PlusCount, obsMaxInt(1, inspectedCount))*0.25 + pctOf(target34Count, obsMaxInt(1, inspectedCount))*0.25 + pctOf(inspectedCount, obsMaxInt(1, apkCount))*0.15)))
+	privacy := obsClamp100(int(math.Round(privScore)))
+	modernity := obsClamp100(int(math.Round(pctOf(arm64OrUnivCount, obsMaxInt(1, apkCount))*0.35 + pctOf(v2PlusCount, obsMaxInt(1, inspectedCount))*0.25 + pctOf(target34Count, obsMaxInt(1, inspectedCount))*0.25 + pctOf(inspectedCount, obsMaxInt(1, apkCount))*0.15)))
 
 	pulse := ObservatoryPulse{
 		Vitality:       vitality,
@@ -3204,7 +3365,7 @@ func buildObsRefs(pool []OutputItem, limit int, reasonFn func(OutputItem) string
 func renderObservatoryCardSVG(d ObservatoryData) string {
 	const w, h = 1200, 380
 	bar := func(x, y, bw, val int, col string) string {
-		fill := bw * clamp0to100(val) / 100
+		fill := bw * obsClamp100(val) / 100
 		return fmt.Sprintf(`<rect x="%d" y="%d" width="%d" height="10" rx="5" fill="#1a263d"/><rect x="%d" y="%d" width="%d" height="10" rx="5" fill="%s"/>`, x, y, bw, x, y, fill, col)
 	}
 	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="Open Android Radar FOSS Observatory">
@@ -3431,12 +3592,7 @@ func generateObservatory(items []OutputItem, cats []OutputCategory, stats Output
 	}
 	_ = writeFileAtomic(observatoryCardFile, []byte(renderObservatoryCardSVG(data)))
 
-	if ogPNG, err := renderOGCardPNG(
-		"FOSS OBSERVATORY 2.0",
-		fmt.Sprintf("%d PROJECTS - %d APKS INSPECTED", data.TotalProjects, data.APKInspected),
-		fmt.Sprintf("MED %.1f - PCA %.0f%% - ALPHA %.2f", data.ScoreStats.P50, data.PCA.TotalVarPct, data.PowerLaw.Alpha),
-		data.Pulse.Vitality,
-	); err == nil {
+	if ogPNG, err := obsRenderOGPNG(data.Pulse.Vitality); err == nil {
 		_ = writeFileAtomic(observatoryOGFile, ogPNG)
 	}
 	_ = writeFileAtomic(filepath.Join(observatoryDir, "index.html"), []byte(renderObservatoryHTML(data, "ar")))
