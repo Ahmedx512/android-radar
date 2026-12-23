@@ -757,11 +757,83 @@
         setTimeout(() => { ev.currentTarget.textContent = T("نسخ بطاقة README", "Copy README Card"); }, 1800);
       } catch {}
     });
+    hydrateTicker(d);
+    bindMotionFX();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+
+
+  // ---- Studio-Grade Motion Engine: Cursor Spotlight, Scroll Reveal & Live Ticker ----
+  function bindMotionFX() {
+    if (REDUCED_MOTION) return;
+    // Cursor spotlight coordinates (--mx, --my) on glass cards & sections
+    document.addEventListener("pointermove", (ev) => {
+      const card = ev.target.closest?.(".obs-sec, .obs-kpi");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${(ev.clientX - r.left).toFixed(1)}px`);
+      card.style.setProperty("--my", `${(ev.clientY - r.top).toFixed(1)}px`);
+    }, { passive: true });
+
+    // Scroll-triggered reveal animations
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) {
+            en.target.classList.add("obs-reveal");
+            io.unobserve(en.target);
+          }
+        }
+      }, { threshold: 0.08 });
+      document.querySelectorAll(".obs-sec").forEach((el) => io.observe(el));
+    }
+  }
+
+  function hydrateTicker(d) {
+    const tr = document.getElementById("obs-ticker-track");
+    if (!tr || !d) return;
+    const items = [
+      `● PROJECTS: ${d.total_projects}`,
+      `● APKs INSPECTED: ${d.apk_inspected}`,
+      `● MEDIAN SCORE: ${d.score_stats?.p50 ?? 0}/100`,
+      `● JACOBI-PCA VAR: ${d.pca?.total_var_pct ?? 0}%`,
+      `● POWER-LAW α: ${d.power_law?.alpha ?? 0}`,
+      `● GINI STARS: ${d.star_concentration?.gini ?? 0}`,
+      `● SILHOUETTE: ${d.global_silhouette ?? 0}`,
+      `● MODULARITY Q: ${d.perm_graph?.modularity_q ?? 0}`,
+      `● OSI LICENSES: ${d.licenses?.osi_pct ?? 0}%`,
+      `● OFFLINE PURE: ${d.offline_count ?? 0}`
+    ];
+    const html = items.map((s) => `<span>${esc(s)}</span>`).join("");
+    // Duplicate seamlessly for infinite CSS marquee loop
+    tr.innerHTML = html + html;
+  }
+
+  function animateHeroKPIs() {
+    if (REDUCED_MOTION) return;
+    document.querySelectorAll("#obs-hero-kpis .obs-kpi-val").forEach((el) => {
+      const raw = el.textContent.trim();
+      const m = raw.match(/^([0-9]+(?:\.[0-9]+)?)(%?)$/);
+      if (!m) return;
+      const target = parseFloat(m[1]);
+      const suffix = m[2] || "";
+      const decimals = (m[1].split(".")[1] || "").length;
+      const start = performance.now();
+      const dur = 850;
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = (target * eased).toFixed(decimals) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
   }
 
   async function init() {
     bindTheme();
+    animateHeroKPIs();
+    bindMotionFX();
     try {
       const res = await fetch(`${ROOT}observatory/observatory.json?t=${Date.now()}`, { cache: "default" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

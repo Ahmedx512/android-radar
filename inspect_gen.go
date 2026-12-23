@@ -61,13 +61,14 @@ func renderInspectHTML(lang string) string {
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="%sicon.svg" />
   <link rel="stylesheet" href="%sfonts/fonts.css" />
-  <link rel="stylesheet" href="%sstyle.css?v=14" />
-  <link rel="stylesheet" href="%sobservatory.css?v=14" />
+  <link rel="stylesheet" href="%sstyle.css?v=14.1" />
+  <link rel="stylesheet" href="%sobservatory.css?v=14.1" />
   <script type="application/ld+json">%s</script>
-  <script src="%sjs/boot.js?v=14"></script>
+  <script src="%sjs/boot.js?v=14.1"></script>
 </head>
 <body class="obs-body" data-insp-lang="%s" data-insp-root="%s">
-  <div class="obs-ambient" aria-hidden="true"></div>
+  <div class="obs-ambient" aria-hidden="true"><div class="obs-aurora obs-aurora-1"></div><div class="obs-aurora obs-aurora-2"></div><div class="obs-aurora obs-aurora-3"></div></div>
+  <div class="obs-scanline" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap top-nav">
       <a class="brand-btn" href="%s">
@@ -97,7 +98,7 @@ func renderInspectHTML(lang string) string {
         <button type="button" class="obs-tab" data-imode="diff">Side-by-Side APK Diff (A vs B)</button>
       </div>
       <div id="insp-single-wrap">
-        <label class="insp-dropzone" id="insp-dropzone" for="insp-file-input">
+        <label class="insp-dropzone insp-radar-zone" id="insp-dropzone" for="insp-file-input"><div class="insp-sonar" aria-hidden="true"><span></span><span></span><span></span></div>
           <input type="file" id="insp-file-input" accept=".apk,.apks,.zip,application/vnd.android.package-archive" hidden />
           <strong>%s</strong>
           <span>%s</span>
@@ -126,7 +127,7 @@ func renderInspectHTML(lang string) string {
   <footer class="site-footer wrap">
     %s • <a href="%s">%s</a> • <a href="%s%s">%s</a>
   </footer>
-  <script src="%sjs/apk-inspector.js?v=14" defer></script>
+  <script src="%sjs/apk-inspector.js?v=14.1" defer></script>
 </body>
 </html>
 `,

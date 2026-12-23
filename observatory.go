@@ -2113,9 +2113,6 @@ func abiListToMask(abis []string) int {
 }
 
 func obsAppName(it OutputItem) string {
-	if strings.TrimSpace(it.DisplayName) != "" {
-		return it.DisplayName
-	}
 	return it.Name
 }
 
@@ -3304,13 +3301,14 @@ func renderObservatoryHTML(d ObservatoryData, lang string) string {
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="%sicon.svg" />
   <link rel="stylesheet" href="%sfonts/fonts.css" />
-  <link rel="stylesheet" href="%sstyle.css?v=14" />
-  <link rel="stylesheet" href="%sobservatory.css?v=14" />
+  <link rel="stylesheet" href="%sstyle.css?v=14.1" />
+  <link rel="stylesheet" href="%sobservatory.css?v=14.1" />
   <script type="application/ld+json">%s</script>
-  <script src="%sjs/boot.js?v=14"></script>
+  <script src="%sjs/boot.js?v=14.1"></script>
 </head>
 <body class="obs-body" data-obs-lang="%s" data-obs-root="%s">
-  <div class="obs-ambient" aria-hidden="true"></div>
+  <div class="obs-ambient" aria-hidden="true"><div class="obs-aurora obs-aurora-1"></div><div class="obs-aurora obs-aurora-2"></div><div class="obs-aurora obs-aurora-3"></div></div>
+  <div class="obs-scanline" aria-hidden="true"></div>
   <header class="site-header">
     <div class="wrap top-nav">
       <a class="brand-btn" href="%s">
@@ -3357,6 +3355,7 @@ func renderObservatoryHTML(d ObservatoryData, lang string) string {
       </div>
     </section>
 
+    <div class="obs-ticker" aria-label="Live Telemetry Ticker"><div class="obs-ticker-track" id="obs-ticker-track"><span>● OPEN ANDROID RADAR v14.1</span><span>● JACOBI-5x5 PCA EIGEN-CORE</span><span>● CLAUSE-SHALIZI-NEWMAN POWER-LAW MLE</span><span>● KAPLAN-MEIER SURVIVAL ANALYSIS</span><span>● ZERO-UPLOAD ELF64 16KB FORENSIC LAB</span><span>● SHANNON ENTROPY SCANNER</span><span>● NEWMAN-GIRVAN MODULARITY Q</span><span>● DETERMINISTIC BOOTSTRAP 95%% CI</span></div></div>
     <div class="obs-callout" id="obs-disclaimer">%s</div>
 
     <div id="obs-root">
@@ -3369,7 +3368,7 @@ func renderObservatoryHTML(d ObservatoryData, lang string) string {
     %s • <a href="%s">%s</a> • <a href="%s%s">%s</a> • <a href="%sstatus.json">Status</a> • <a href="%sobservatory/card.svg">card.svg</a> • <a href="%sobservatory/observatory.json">observatory.json</a>
   </footer>
   <div id="obs-tooltip" class="obs-tooltip" role="tooltip" hidden></div>
-  <script src="%sjs/observatory.js?v=14" defer></script>
+  <script src="%sjs/observatory.js?v=14.1" defer></script>
 </body>
 </html>
 `,

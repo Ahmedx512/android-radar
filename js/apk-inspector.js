@@ -391,6 +391,15 @@
   }
 
   function init() {
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      document.addEventListener("pointermove", (ev) => {
+        const card = ev.target.closest?.(".obs-sec, .obs-kpi");
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${(ev.clientX - r.left).toFixed(1)}px`);
+        card.style.setProperty("--my", `${(ev.clientY - r.top).toFixed(1)}px`);
+      }, { passive: true });
+    }
     document.getElementById("insp-theme-btn")?.addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "obsidian";
       const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
