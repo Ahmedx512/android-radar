@@ -1,0 +1,7 @@
+{
+  "version": "14.2.0",
+  "flags": {
+    "observatory": true,
+    "local_apk_inspector": true
+  }
+}
