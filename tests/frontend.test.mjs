@@ -82,3 +82,12 @@ test("Taxonomy & Community Catalog & Windows Data Integrity", () => {
   const win = JSON.parse(fs.readFileSync("data/windows.json", "utf8"));
   assert.ok(Array.isArray(win.apps) && win.apps.length >= 30);
 });
+
+test("v14 Observatory 2.0 & Local APK Forensic Lab flags & assets present", () => {
+  const ff = JSON.parse(fs.readFileSync("config/features.json", "utf8"));
+  assert.equal(ff.flags.observatory, true);
+  assert.equal(ff.flags.local_apk_inspector, true);
+  assert.ok(fs.existsSync("js/observatory.js"));
+  assert.ok(fs.existsSync("js/apk-inspector.js"));
+  assert.ok(fs.existsSync("observatory.css"));
+});

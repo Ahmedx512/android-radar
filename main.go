@@ -88,22 +88,22 @@ type CategoriesFile struct {
 }
 
 type CategoryConfig struct {
-	ID            string              `json:"id"`
-	GroupID       string              `json:"group_id,omitempty"`
-	GroupLabel    string              `json:"group_label,omitempty"`
+	ID               string              `json:"id"`
+	GroupID          string              `json:"group_id,omitempty"`
+	GroupLabel       string              `json:"group_label,omitempty"`
 	Label            string              `json:"label"`
 	LabelEN          string              `json:"label_en,omitempty"`
 	Description      string              `json:"description"`
 	FDroidCategories []string            `json:"fdroid_categories,omitempty"`
 	Keywords         []string            `json:"keywords,omitempty"`
-	Type          string              `json:"type"`
-	RequireAPK    bool                `json:"require_apk"`
-	DaysActive    int                 `json:"days_active"`
-	MinStars      int                 `json:"min_stars"`
-	MaxCheck      int                 `json:"max_check"`
-	Subcategories []SubcategoryConfig `json:"subcategories,omitempty"`
-	Queries       []string            `json:"queries"`
-	Pinned        []string            `json:"pinned"`
+	Type             string              `json:"type"`
+	RequireAPK       bool                `json:"require_apk"`
+	DaysActive       int                 `json:"days_active"`
+	MinStars         int                 `json:"min_stars"`
+	MaxCheck         int                 `json:"max_check"`
+	Subcategories    []SubcategoryConfig `json:"subcategories,omitempty"`
+	Queries          []string            `json:"queries"`
+	Pinned           []string            `json:"pinned"`
 }
 
 type OutputSubcategory struct {
@@ -144,105 +144,105 @@ type ScoreBreakdown struct {
 }
 
 type OutputItem struct {
-	ID                  string         `json:"id"`
-	GitHubID            int64          `json:"github_id,omitempty"`
-	Name                string         `json:"name"`
-	FullName            string         `json:"full_name"`
-	Owner               string         `json:"owner"`
-	Description         string         `json:"description"`
-	HTMLURL             string         `json:"html_url"`
-	Homepage            string         `json:"homepage,omitempty"`
-	PrimaryURL          string         `json:"primary_url"`
-	Type                string         `json:"type"`
-	HasRelease          bool           `json:"has_release"`
-	HasAPK              bool           `json:"has_apk"`
-	Pinned              bool           `json:"pinned"`
-	Stars               int            `json:"stars"`
-	Stars24h            int            `json:"stars_24h"`
-	Stars24hDays        int            `json:"stars_24h_days,omitempty"`
-	Stars7d             int            `json:"stars_7d"`
-	Stars30d            int            `json:"stars_30d,omitempty"`
-	Stars90d            int            `json:"stars_90d,omitempty"`
-	StarsDeltaDays      int            `json:"stars_delta_days"`
-	TrendStatus         string         `json:"trend_status,omitempty"`
-	TrendLabel          string         `json:"trend_label,omitempty"`
-	IsNew24h            bool           `json:"is_new_24h"`
-	Forks               int            `json:"forks"`
-	OpenIssues          int            `json:"open_issues"`
-	Language            string         `json:"language"`
-	License             string         `json:"license"`
-	Topics              []string       `json:"topics"`
-	Categories          []string       `json:"categories"`
-	Subcategories       []string       `json:"subcategories,omitempty"`
-	Tag                 string         `json:"tag"`
-	ReleaseChannel      string         `json:"release_channel,omitempty"`
-	ReleaseDate         string         `json:"release_date"`
-	ReleaseNotes        string         `json:"release_notes,omitempty"`
-	PushedAt            string         `json:"pushed_at"`
-	CreatedAt           string         `json:"created_at,omitempty"`
-	LastCheckedAt       string         `json:"last_checked_at,omitempty"`
-	LastSuccessfulCheck string         `json:"last_successful_check,omitempty"`
-	CheckStatus         string         `json:"check_status,omitempty"`
-	DataFreshness       string         `json:"data_freshness,omitempty"`
-	AssetRemovedAlert   bool           `json:"asset_removed_alert,omitempty"`
-	ActivityStatus      string         `json:"activity_status"`
-	HealthLabel         string         `json:"health_label,omitempty"`
-	Prerelease          bool           `json:"prerelease"`
-	APKSizeMB           float64        `json:"apk_size_mb"`
-	APKSource           string         `json:"apk_source,omitempty"`
-	APKABIs             []string       `json:"apk_abis,omitempty"`
-	APKVariants         []string       `json:"apk_variants,omitempty"`
-	PrimarySHA256       string         `json:"primary_sha256,omitempty"`
-	SignatureStatus     string         `json:"signature_status,omitempty"`
-	MinSDK              int            `json:"min_sdk,omitempty"`
-	TargetSDK           int            `json:"target_sdk,omitempty"`
-	Assets              []OutputAsset  `json:"assets"`
-	RadarScore          int            `json:"radar_score"`
-	ScoreLabel          string         `json:"score_label"`
-	ScoreBreakdown      ScoreBreakdown `json:"score_breakdown"`
-	SourceForge         string         `json:"source_forge,omitempty"`
-	PackageName         string         `json:"package_name,omitempty"`
-	IconURL             string         `json:"icon_url,omitempty"`
-	Screenshots         []string       `json:"screenshots,omitempty"`
-	VisualSource        string         `json:"visual_source,omitempty"`
-	StoreSource         string         `json:"store_source,omitempty"`
-	StoreURL            string         `json:"store_url,omitempty"`
-	AntiFeatures        []string       `json:"anti_features,omitempty"`
-	Permissions         []string       `json:"permissions,omitempty"`
-	SensitivePerms      []string       `json:"sensitive_perms,omitempty"`
-	NoInternetVerified  bool           `json:"no_internet_verified,omitempty"`
-	APKInspected        bool           `json:"apk_inspected,omitempty"`
-	CertSHA256          string         `json:"cert_sha256,omitempty"`
-	CertSubject         string         `json:"cert_subject,omitempty"`
-	SignatureChanged    bool           `json:"signature_changed_alert,omitempty"`
-	Slug                string               `json:"slug,omitempty"`
-	StaticURL           string               `json:"static_url,omitempty"`
-	StaticURLEN         string               `json:"static_url_en,omitempty"`
-	VersionName         string               `json:"version_name,omitempty"`
-	VersionCode         int64                `json:"version_code,omitempty"`
-	ScoringProfile      string               `json:"scoring_profile,omitempty"`
-	ScoreExplanation    *ScoreExplanation    `json:"score_explanation,omitempty"`
-	DataConfidence      int                  `json:"data_confidence"`
-	SourceConfidence    SourceConfidence     `json:"source_confidence"`
-	IntegrityStatus     string               `json:"integrity_status,omitempty"`
-	IntegrityWarnings   []IntegrityWarning   `json:"integrity_warnings,omitempty"`
-	PermissionDetails   []PermissionDetail   `json:"permission_details,omitempty"`
-	AddedPerms          []string             `json:"added_perms,omitempty"`
-	RemovedPerms        []string             `json:"removed_perms,omitempty"`
-	PackageChanged      bool                 `json:"package_changed_alert,omitempty"`
-	ChannelRegression   bool                 `json:"channel_regression_alert,omitempty"`
-	PrevTag             string               `json:"prev_tag,omitempty"`
-	PrevAPKSizeMB       float64              `json:"prev_apk_size_mb,omitempty"`
-	SizeJumpPct         int                  `json:"size_jump_pct,omitempty"`
-	ReleaseHistory      []ReleaseHistoryItem `json:"release_history,omitempty"`
-	ExodusStatus        string               `json:"exodus_status,omitempty"`
-	TrackersCount       int                  `json:"trackers_count"`
-	Trackers            []string             `json:"trackers,omitempty"`
-	ExodusURL           string               `json:"exodus_url,omitempty"`
-	AlternativeTo       []string             `json:"alternative_to,omitempty"`
-	DiscoveryTags       []string             `json:"discovery_tags,omitempty"`
-	Closed90            int                  `json:"closed_90,omitempty"`
-	Opened90            int                  `json:"opened_90,omitempty"`
+	ID                       string               `json:"id"`
+	GitHubID                 int64                `json:"github_id,omitempty"`
+	Name                     string               `json:"name"`
+	FullName                 string               `json:"full_name"`
+	Owner                    string               `json:"owner"`
+	Description              string               `json:"description"`
+	HTMLURL                  string               `json:"html_url"`
+	Homepage                 string               `json:"homepage,omitempty"`
+	PrimaryURL               string               `json:"primary_url"`
+	Type                     string               `json:"type"`
+	HasRelease               bool                 `json:"has_release"`
+	HasAPK                   bool                 `json:"has_apk"`
+	Pinned                   bool                 `json:"pinned"`
+	Stars                    int                  `json:"stars"`
+	Stars24h                 int                  `json:"stars_24h"`
+	Stars24hDays             int                  `json:"stars_24h_days,omitempty"`
+	Stars7d                  int                  `json:"stars_7d"`
+	Stars30d                 int                  `json:"stars_30d,omitempty"`
+	Stars90d                 int                  `json:"stars_90d,omitempty"`
+	StarsDeltaDays           int                  `json:"stars_delta_days"`
+	TrendStatus              string               `json:"trend_status,omitempty"`
+	TrendLabel               string               `json:"trend_label,omitempty"`
+	IsNew24h                 bool                 `json:"is_new_24h"`
+	Forks                    int                  `json:"forks"`
+	OpenIssues               int                  `json:"open_issues"`
+	Language                 string               `json:"language"`
+	License                  string               `json:"license"`
+	Topics                   []string             `json:"topics"`
+	Categories               []string             `json:"categories"`
+	Subcategories            []string             `json:"subcategories,omitempty"`
+	Tag                      string               `json:"tag"`
+	ReleaseChannel           string               `json:"release_channel,omitempty"`
+	ReleaseDate              string               `json:"release_date"`
+	ReleaseNotes             string               `json:"release_notes,omitempty"`
+	PushedAt                 string               `json:"pushed_at"`
+	CreatedAt                string               `json:"created_at,omitempty"`
+	LastCheckedAt            string               `json:"last_checked_at,omitempty"`
+	LastSuccessfulCheck      string               `json:"last_successful_check,omitempty"`
+	CheckStatus              string               `json:"check_status,omitempty"`
+	DataFreshness            string               `json:"data_freshness,omitempty"`
+	AssetRemovedAlert        bool                 `json:"asset_removed_alert,omitempty"`
+	ActivityStatus           string               `json:"activity_status"`
+	HealthLabel              string               `json:"health_label,omitempty"`
+	Prerelease               bool                 `json:"prerelease"`
+	APKSizeMB                float64              `json:"apk_size_mb"`
+	APKSource                string               `json:"apk_source,omitempty"`
+	APKABIs                  []string             `json:"apk_abis,omitempty"`
+	APKVariants              []string             `json:"apk_variants,omitempty"`
+	PrimarySHA256            string               `json:"primary_sha256,omitempty"`
+	SignatureStatus          string               `json:"signature_status,omitempty"`
+	MinSDK                   int                  `json:"min_sdk,omitempty"`
+	TargetSDK                int                  `json:"target_sdk,omitempty"`
+	Assets                   []OutputAsset        `json:"assets"`
+	RadarScore               int                  `json:"radar_score"`
+	ScoreLabel               string               `json:"score_label"`
+	ScoreBreakdown           ScoreBreakdown       `json:"score_breakdown"`
+	SourceForge              string               `json:"source_forge,omitempty"`
+	PackageName              string               `json:"package_name,omitempty"`
+	IconURL                  string               `json:"icon_url,omitempty"`
+	Screenshots              []string             `json:"screenshots,omitempty"`
+	VisualSource             string               `json:"visual_source,omitempty"`
+	StoreSource              string               `json:"store_source,omitempty"`
+	StoreURL                 string               `json:"store_url,omitempty"`
+	AntiFeatures             []string             `json:"anti_features,omitempty"`
+	Permissions              []string             `json:"permissions,omitempty"`
+	SensitivePerms           []string             `json:"sensitive_perms,omitempty"`
+	NoInternetVerified       bool                 `json:"no_internet_verified,omitempty"`
+	APKInspected             bool                 `json:"apk_inspected,omitempty"`
+	CertSHA256               string               `json:"cert_sha256,omitempty"`
+	CertSubject              string               `json:"cert_subject,omitempty"`
+	SignatureChanged         bool                 `json:"signature_changed_alert,omitempty"`
+	Slug                     string               `json:"slug,omitempty"`
+	StaticURL                string               `json:"static_url,omitempty"`
+	StaticURLEN              string               `json:"static_url_en,omitempty"`
+	VersionName              string               `json:"version_name,omitempty"`
+	VersionCode              int64                `json:"version_code,omitempty"`
+	ScoringProfile           string               `json:"scoring_profile,omitempty"`
+	ScoreExplanation         *ScoreExplanation    `json:"score_explanation,omitempty"`
+	DataConfidence           int                  `json:"data_confidence"`
+	SourceConfidence         SourceConfidence     `json:"source_confidence"`
+	IntegrityStatus          string               `json:"integrity_status,omitempty"`
+	IntegrityWarnings        []IntegrityWarning   `json:"integrity_warnings,omitempty"`
+	PermissionDetails        []PermissionDetail   `json:"permission_details,omitempty"`
+	AddedPerms               []string             `json:"added_perms,omitempty"`
+	RemovedPerms             []string             `json:"removed_perms,omitempty"`
+	PackageChanged           bool                 `json:"package_changed_alert,omitempty"`
+	ChannelRegression        bool                 `json:"channel_regression_alert,omitempty"`
+	PrevTag                  string               `json:"prev_tag,omitempty"`
+	PrevAPKSizeMB            float64              `json:"prev_apk_size_mb,omitempty"`
+	SizeJumpPct              int                  `json:"size_jump_pct,omitempty"`
+	ReleaseHistory           []ReleaseHistoryItem `json:"release_history,omitempty"`
+	ExodusStatus             string               `json:"exodus_status,omitempty"`
+	TrackersCount            int                  `json:"trackers_count"`
+	Trackers                 []string             `json:"trackers,omitempty"`
+	ExodusURL                string               `json:"exodus_url,omitempty"`
+	AlternativeTo            []string             `json:"alternative_to,omitempty"`
+	DiscoveryTags            []string             `json:"discovery_tags,omitempty"`
+	Closed90                 int                  `json:"closed_90,omitempty"`
+	Opened90                 int                  `json:"opened_90,omitempty"`
 	TechStack                string               `json:"tech_stack,omitempty"`
 	RuntimeBadges            []string             `json:"runtime_badges,omitempty"`
 	SigScheme                string               `json:"sig_scheme,omitempty"`
@@ -263,29 +263,29 @@ type FreshnessDist struct {
 }
 
 type OutputStats struct {
-	Total              int           `json:"total"`
-	AppsCount          int           `json:"apps_count"`
-	EnginesCount       int           `json:"engines_count"`
-	WithAPKCount       int           `json:"with_apk_count"`
-	PinnedCount        int           `json:"pinned_count"`
-	Released24h        int           `json:"released_24h"`
-	Released7d         int           `json:"released_7d"`
-	RisingCount        int           `json:"rising_count"`
-	HistoryDays        int           `json:"history_days"`
-	CategoriesCount    int           `json:"categories_count"`
-	FeedItems          int           `json:"feed_items"`
-	StoreEnriched      int           `json:"store_enriched"`
-	VisualEnriched     int           `json:"visual_enriched"`
-	WithScreenshots    int           `json:"with_screenshots"`
-	APKInspectedCount  int           `json:"apk_inspected_count"`
-	NoInternetCount    int           `json:"no_internet_count"`
-	ExternalForgeCount int           `json:"external_forge_count"`
-	CertAlertCount     int           `json:"cert_alert_count"`
-	StaticPages            int           `json:"static_pages"`
-	AlternativePages       int           `json:"alternative_pages"`
-	ObtainiumPacks         int           `json:"obtainium_packs"`
-	ExodusCheckedCount     int           `json:"exodus_checked_count"`
-	TrackerFreeCount       int           `json:"tracker_free_count"`
+	Total                  int                `json:"total"`
+	AppsCount              int                `json:"apps_count"`
+	EnginesCount           int                `json:"engines_count"`
+	WithAPKCount           int                `json:"with_apk_count"`
+	PinnedCount            int                `json:"pinned_count"`
+	Released24h            int                `json:"released_24h"`
+	Released7d             int                `json:"released_7d"`
+	RisingCount            int                `json:"rising_count"`
+	HistoryDays            int                `json:"history_days"`
+	CategoriesCount        int                `json:"categories_count"`
+	FeedItems              int                `json:"feed_items"`
+	StoreEnriched          int                `json:"store_enriched"`
+	VisualEnriched         int                `json:"visual_enriched"`
+	WithScreenshots        int                `json:"with_screenshots"`
+	APKInspectedCount      int                `json:"apk_inspected_count"`
+	NoInternetCount        int                `json:"no_internet_count"`
+	ExternalForgeCount     int                `json:"external_forge_count"`
+	CertAlertCount         int                `json:"cert_alert_count"`
+	StaticPages            int                `json:"static_pages"`
+	AlternativePages       int                `json:"alternative_pages"`
+	ObtainiumPacks         int                `json:"obtainium_packs"`
+	ExodusCheckedCount     int                `json:"exodus_checked_count"`
+	TrackerFreeCount       int                `json:"tracker_free_count"`
 	IntegrityWarningsCount int                `json:"integrity_warnings_count"`
 	ActiveCount            int                `json:"active_count"`
 	LowActivityCount       int                `json:"low_activity_count"`
@@ -295,28 +295,28 @@ type OutputStats struct {
 	ConflictsCount         int                `json:"conflicts_count"`
 	QuarantinedCount       int                `json:"quarantined_count"`
 	Adapters               []AdapterRunReport `json:"adapters,omitempty"`
-	FailedChecks       int           `json:"failed_checks"`
-	PendingDiscoveries int           `json:"pending_discoveries"`
-	Freshness          FreshnessDist `json:"freshness_dist"`
-	RateLimitRemaining int           `json:"rate_limit_remaining"`
-	SearchIndexVersion string        `json:"search_index_version"`
-	ETagHits           int64         `json:"etag_hits"`
-	APICalls           int64         `json:"api_calls"`
-	DurationMs         int64         `json:"duration_ms"`
-	AvgScore           float64       `json:"avg_score"`
+	FailedChecks           int                `json:"failed_checks"`
+	PendingDiscoveries     int                `json:"pending_discoveries"`
+	Freshness              FreshnessDist      `json:"freshness_dist"`
+	RateLimitRemaining     int                `json:"rate_limit_remaining"`
+	SearchIndexVersion     string             `json:"search_index_version"`
+	ETagHits               int64              `json:"etag_hits"`
+	APICalls               int64              `json:"api_calls"`
+	DurationMs             int64              `json:"duration_ms"`
+	AvgScore               float64            `json:"avg_score"`
 }
 
 type RadarOutput struct {
-	SchemaVersion int              `json:"schema_version"`
-	GeneratedAt   string           `json:"generated_at"`
-	Engine        string           `json:"engine"`
+	SchemaVersion    int                `json:"schema_version"`
+	GeneratedAt      string             `json:"generated_at"`
+	Engine           string             `json:"engine"`
 	FeedURL          string             `json:"feed_url"`
 	ShardsManifest   string             `json:"shards_manifest,omitempty"`
 	Stats            OutputStats        `json:"stats"`
 	CategoryCoverage []CategoryCoverage `json:"category_coverage,omitempty"`
-	Groups        []GroupConfig    `json:"groups,omitempty"`
-	Categories    []OutputCategory `json:"categories"`
-	Apps          []OutputItem     `json:"apps"`
+	Groups           []GroupConfig      `json:"groups,omitempty"`
+	Categories       []OutputCategory   `json:"categories"`
+	Apps             []OutputItem       `json:"apps"`
 }
 
 type DiscoveryCandidate struct {
@@ -462,16 +462,16 @@ type cachedRelease struct {
 }
 
 type cacheEntry struct {
-	UpdatedAt           string         `json:"updated_at"`
-	LastSuccessfulCheck string         `json:"last_successful_check,omitempty"`
-	RepoETag            string         `json:"repo_etag,omitempty"`
-	Repo                *ghRepo        `json:"repo,omitempty"`
-	ReleaseETag         string         `json:"release_etag,omitempty"`
-	ReleasesETag        string         `json:"releases_etag,omitempty"`
-	ReleaseFound        bool           `json:"release_found"`
-	HadAPKPrev          bool              `json:"had_apk_prev,omitempty"`
-	Release             *cachedRelease    `json:"release,omitempty"`
-	APKInspect          *APKInspectResult `json:"apk_inspect,omitempty"`
+	UpdatedAt           string               `json:"updated_at"`
+	LastSuccessfulCheck string               `json:"last_successful_check,omitempty"`
+	RepoETag            string               `json:"repo_etag,omitempty"`
+	Repo                *ghRepo              `json:"repo,omitempty"`
+	ReleaseETag         string               `json:"release_etag,omitempty"`
+	ReleasesETag        string               `json:"releases_etag,omitempty"`
+	ReleaseFound        bool                 `json:"release_found"`
+	HadAPKPrev          bool                 `json:"had_apk_prev,omitempty"`
+	Release             *cachedRelease       `json:"release,omitempty"`
+	APKInspect          *APKInspectResult    `json:"apk_inspect,omitempty"`
 	PrevCertSHA256      string               `json:"prev_cert_sha256,omitempty"`
 	PrevPackageName     string               `json:"prev_package_name,omitempty"`
 	PrevPerms           []string             `json:"prev_perms,omitempty"`
@@ -491,9 +491,9 @@ type HistoryStore struct {
 }
 
 type CacheStore struct {
-	Version int                   `json:"version"`
-	Entries map[string]cacheEntry `json:"entries"`
-	History HistoryStore          `json:"history"`
+	Version           int                   `json:"version"`
+	Entries           map[string]cacheEntry `json:"entries"`
+	History           HistoryStore          `json:"history"`
 	FDroid            storeRepoCache        `json:"fdroid"`
 	Izzy              storeRepoCache        `json:"izzy"`
 	FDroidFull        FullStoreCache        `json:"fdroid_full"`
@@ -3096,16 +3096,16 @@ func main() {
 	}
 
 	out := RadarOutput{
-		SchemaVersion: schemaVersion,
-		GeneratedAt:   nowISO,
-		Engine:        engineVersion,
+		SchemaVersion:    schemaVersion,
+		GeneratedAt:      nowISO,
+		Engine:           engineVersion,
 		FeedURL:          siteURL + feedFile,
 		ShardsManifest:   siteURL + shardsManifestRel,
 		Stats:            stats,
 		CategoryCoverage: catCoverage,
-		Groups:        cfg.Groups,
-		Categories:    outCats,
-		Apps:          items,
+		Groups:           cfg.Groups,
+		Categories:       outCats,
+		Apps:             items,
 	}
 
 	// Keep monolithic apps.json fast & compact on mobile (full verbose details live in data/shards/cat-<id>.json!)

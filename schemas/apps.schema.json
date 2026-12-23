@@ -205,6 +205,13 @@
     },
     "shards_manifest": {
       "type": "string"
+    },
+    "observatory_url": {
+      "type": "string"
+    },
+    "inspect_url": {
+      "type": "string"
     }
-  }
+  },
+  "description": "Formal JSON Schema for Open Android Radar catalog (go-radar/14.0, schema_version 9)."
 }

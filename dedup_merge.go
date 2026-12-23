@@ -21,12 +21,12 @@ const (
 )
 
 type SourceConflict struct {
-	Field     string `json:"field"`
-	SourceA   string `json:"source_a"`
-	ValueA    string `json:"value_a"`
-	SourceB   string `json:"source_b"`
-	ValueB    string `json:"value_b"`
-	Detected  string `json:"detected_at"`
+	Field    string `json:"field"`
+	SourceA  string `json:"source_a"`
+	ValueA   string `json:"value_a"`
+	SourceB  string `json:"source_b"`
+	ValueB   string `json:"value_b"`
+	Detected string `json:"detected_at"`
 }
 
 type ConflictReportEntry struct {
@@ -61,13 +61,13 @@ type CategoryShardPayload struct {
 }
 
 type EvolutionSnapshot struct {
-	Date         string  `json:"date"`
-	Stars        int     `json:"stars,omitempty"`
-	Tag          string  `json:"tag,omitempty"`
-	APKSizeMB    float64 `json:"apk_size_mb,omitempty"`
-	PermCount    int     `json:"perm_count,omitempty"`
-	RadarScore   int     `json:"radar_score,omitempty"`
-	MaintStatus  string  `json:"maintenance_status,omitempty"`
+	Date        string  `json:"date"`
+	Stars       int     `json:"stars,omitempty"`
+	Tag         string  `json:"tag,omitempty"`
+	APKSizeMB   float64 `json:"apk_size_mb,omitempty"`
+	PermCount   int     `json:"perm_count,omitempty"`
+	RadarScore  int     `json:"radar_score,omitempty"`
+	MaintStatus string  `json:"maintenance_status,omitempty"`
 }
 
 // genericWebsiteHosts must never be used as a deduplication signal!

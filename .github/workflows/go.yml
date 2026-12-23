@@ -64,6 +64,10 @@ jobs:
           if [ ! -f history.json ]; then
             curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/history.json" -o history.json || true
           fi
+          mkdir -p observatory
+          if [ ! -f observatory/history.json ]; then
+            curl -fsSL --max-time 15 "https://ahmedx512.github.io/android-radar/observatory/history.json" -o observatory/history.json || true
+          fi
 
       - name: Vet, Test (-race), and Build Go Engine
         run: |
@@ -115,7 +119,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          for f in index.html style.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json sitemap.xml robots.txt; do
+          for f in index.html style.css observatory.css app.js sw.js icon.svg manifest.json apps.json feed.xml history.json pending_review.json sitemap.xml robots.txt; do
             if [ -f "$f" ]; then
               cp "$f" _site/
             fi

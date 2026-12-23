@@ -31,24 +31,24 @@ const (
 )
 
 type APKInspectResult struct {
-	AssetURL          string   `json:"asset_url,omitempty"`
-	PackageName       string   `json:"package_name,omitempty"`
-	VersionName       string   `json:"version_name,omitempty"`
-	VersionCode       int64    `json:"version_code,omitempty"`
-	MinSDK            int      `json:"min_sdk,omitempty"`
-	TargetSDK         int      `json:"target_sdk,omitempty"`
-	Permissions       []string `json:"permissions,omitempty"`
-	SensitivePerms    []string `json:"sensitive_perms,omitempty"`
-	HasInternetPerm   bool     `json:"has_internet_perm"`
-	NoInternetVerif   bool     `json:"no_internet_verified,omitempty"`
-	CertSHA256        string   `json:"cert_sha256,omitempty"`
-	CertSubject       string   `json:"cert_subject,omitempty"`
-	SigScheme         string   `json:"sig_scheme,omitempty"`
-	TechStack         string   `json:"tech_stack,omitempty"`
-	VerifiedABIs      []string `json:"verified_abis,omitempty"`
-	RuntimeBadges     []string `json:"runtime_badges,omitempty"`
-	InspectedAt       string   `json:"inspected_at,omitempty"`
-	Inspected         bool     `json:"inspected"`
+	AssetURL        string   `json:"asset_url,omitempty"`
+	PackageName     string   `json:"package_name,omitempty"`
+	VersionName     string   `json:"version_name,omitempty"`
+	VersionCode     int64    `json:"version_code,omitempty"`
+	MinSDK          int      `json:"min_sdk,omitempty"`
+	TargetSDK       int      `json:"target_sdk,omitempty"`
+	Permissions     []string `json:"permissions,omitempty"`
+	SensitivePerms  []string `json:"sensitive_perms,omitempty"`
+	HasInternetPerm bool     `json:"has_internet_perm"`
+	NoInternetVerif bool     `json:"no_internet_verified,omitempty"`
+	CertSHA256      string   `json:"cert_sha256,omitempty"`
+	CertSubject     string   `json:"cert_subject,omitempty"`
+	SigScheme       string   `json:"sig_scheme,omitempty"`
+	TechStack       string   `json:"tech_stack,omitempty"`
+	VerifiedABIs    []string `json:"verified_abis,omitempty"`
+	RuntimeBadges   []string `json:"runtime_badges,omitempty"`
+	InspectedAt     string   `json:"inspected_at,omitempty"`
+	Inspected       bool     `json:"inspected"`
 }
 
 var sensitivePermSet = map[string]bool{
@@ -371,10 +371,10 @@ func (c *radarClient) inspectRemoteAPK(apkURL string, now time.Time) (outRes *AP
 // Pure Go Android Binary XML (AXML) Parser
 
 type AXMLManifestMeta struct {
-	PackageName string
-	VersionName string
-	VersionCode int64
-	MinSDK      int
+	PackageName   string
+	VersionName   string
+	VersionCode   int64
+	MinSDK        int
 	TargetSDK     int
 	Permissions   []string
 	RuntimeBadges []string

@@ -17,23 +17,23 @@ type ClassificationResult struct {
 }
 
 type CategoryCoverage struct {
-	ID                     string  `json:"id"`
-	Label                  string  `json:"label"`
-	LabelEN                string  `json:"label_en,omitempty"`
-	GroupID                string  `json:"group_id,omitempty"`
-	TotalDiscovered        int     `json:"total_discovered"`
-	VerifiedApps           int     `json:"verified_apps"`
-	WithAPK                int     `json:"with_apk"`
-	WithoutAPK             int     `json:"without_apk"`
-	ActiveProjects         int     `json:"active_projects"`
-	LowActivityProjects    int     `json:"low_activity_projects"`
-	ArchivedProjects       int     `json:"archived_projects"`
-	UnknownStatusProjects  int     `json:"unknown_status_projects"`
-	NewDiscoveries         int     `json:"new_discoveries"`
-	DuplicateCandidates    int     `json:"duplicate_candidates"`
-	PendingReview          int     `json:"pending_review"`
-	DataCompleteness       float64 `json:"data_completeness"`
-	UnderrepresentedScore  int     `json:"underrepresented_priority"`
+	ID                    string  `json:"id"`
+	Label                 string  `json:"label"`
+	LabelEN               string  `json:"label_en,omitempty"`
+	GroupID               string  `json:"group_id,omitempty"`
+	TotalDiscovered       int     `json:"total_discovered"`
+	VerifiedApps          int     `json:"verified_apps"`
+	WithAPK               int     `json:"with_apk"`
+	WithoutAPK            int     `json:"without_apk"`
+	ActiveProjects        int     `json:"active_projects"`
+	LowActivityProjects   int     `json:"low_activity_projects"`
+	ArchivedProjects      int     `json:"archived_projects"`
+	UnknownStatusProjects int     `json:"unknown_status_projects"`
+	NewDiscoveries        int     `json:"new_discoveries"`
+	DuplicateCandidates   int     `json:"duplicate_candidates"`
+	PendingReview         int     `json:"pending_review"`
+	DataCompleteness      float64 `json:"data_completeness"`
+	UnderrepresentedScore int     `json:"underrepresented_priority"`
 }
 
 // Mapping from F-Droid native categories to candidate Radar category IDs (baseline hint only; keywords refine!)

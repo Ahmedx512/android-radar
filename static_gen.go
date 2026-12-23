@@ -161,7 +161,6 @@ func staticTruncateRunes(s string, max int) string {
 	return strings.TrimSpace(string(r[:max-3])) + "..."
 }
 
-
 func findLocalIconRel(it OutputItem, rootRel string) string {
 	candidates := []string{it.Name, it.ID}
 	if it.ID == "bitwarden/android" {
